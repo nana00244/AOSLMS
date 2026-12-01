@@ -1,0 +1,3 @@
+# Reviewed false positives: localStorage identifier and intentionally public Supabase publishable key.
+2bf0d7445f120bb9718b64c09ece8f363e2d528e:src/nacca/quizEngine.ts:generic-api-key:83
+4ee0505a890de1ab99a75ae414754ecd75370f0d:src/supabase-project.json:generic-api-key:2

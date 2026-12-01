@@ -4,6 +4,16 @@ import { normalizeTeachingAccess } from './accountRules.ts';
 import { removeStudents } from './studentRecords.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+function assertActiveUser(user: User): void {
+  if (!user.active) throw new Error('Account is inactive');
+  if (!['Administrator', 'Teacher', 'Student', 'Accountant'].includes(user.role))
+    throw new Error('Account role is not supported');
+}
+function isCurrentTerm(state: State, key: string, value: any): boolean {
+  if (!['resources', 'assignments'].includes(key) || value?.term == null || value.term === '')
+    return true;
+  return [String(state.settings.term), `Term ${state.settings.term}`].includes(String(value.term));
+}
 const finance = new Set([
   'payments',
   'expenses',
@@ -71,28 +81,7 @@ function readable(state: State, user: User, key: string, id: string, value: any)
   if (key === 'teacherAssignments') return value.teacherUserId === user.id;
   if (key === 'logs') return false;
   // Non-administrators are locked to the active term and cannot access resources or coursework of other terms.
-  if (
-    key === 'resources' &&
-    value?.term !== undefined &&
-    value?.term !== null &&
-    value?.term !== ''
-  ) {
-    const resTerm = String(value.term);
-    if (resTerm !== String(state.settings.term) && resTerm !== `Term ${state.settings.term}`) {
-      return false;
-    }
-  }
-  if (
-    key === 'assignments' &&
-    value?.term !== undefined &&
-    value?.term !== null &&
-    value?.term !== ''
-  ) {
-    const asgnTerm = String(value.term);
-    if (asgnTerm !== String(state.settings.term) && asgnTerm !== `Term ${state.settings.term}`) {
-      return false;
-    }
-  }
+  if (!isCurrentTerm(state, key, value)) return false;
   if (user.role === 'Accountant') return finance.has(key) || key === 'students';
   if (user.role === 'Teacher') {
     if (finance.has(key)) return false;
@@ -130,7 +119,7 @@ function materialize(key: string, rows: Map<string, any>): any {
   return maps.has(key) ? Object.fromEntries(rows) : [...rows.values()];
 }
 export function projectWorkspace(state: State, user: User): State {
-  if (!user.active) throw new Error('Account is inactive');
+  assertActiveUser(user);
   const result: any = emptyState();
   for (const [key, value] of Object.entries(state)) {
     if (key === 'version') continue;
@@ -174,7 +163,7 @@ export function changesBetween(before: State, after: State): Change[] {
 
 /** Enforces authorization on both the original and replacement record, before merging. */
 export function applyChanges(state: State, user: User, changes: Change[]): State {
-  if (!user.active) throw new Error('Account is inactive');
+  assertActiveUser(user);
   if (!Array.isArray(changes) || changes.length > 10000) throw new Error('Invalid change set');
   const next = structuredClone(state);
   for (const change of changes) {
@@ -209,6 +198,13 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
       }
     }
     if (!same(old, before)) throw new Error('Conflict: records changed. Reload and try again.');
+    if (
+      after !== undefined &&
+      !maps.has(key) &&
+      !['settings', 'classes'].includes(key) &&
+      (typeof after === 'string' ? after : after?.id) !== id
+    )
+      throw new Error('Record identity cannot be changed');
     if (user.role !== 'Administrator') {
       if (user.role === 'Accountant') {
         if (!finance.has(key)) throw new Error('Finance permission required');
@@ -226,6 +222,8 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
           }
         }
         for (const row of [old, after].filter((v) => v !== undefined)) {
+          if (!isCurrentTerm(state, key, row))
+            throw new Error('Only current-term coursework may be changed');
           if (
             !classScope(state, key, id, row).every((c) =>
               canTeach(user, c, subjectScope(state, key, id, row)),
@@ -250,6 +248,8 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
           (old && old.assignmentId !== after.assignmentId)
         )
           throw new Error('Assignment is not in your class');
+        if (!isCurrentTerm(state, 'assignments', assignment))
+          throw new Error('Only current-term coursework may be changed');
         if (
           old?.score !== undefined ||
           assignment.scores?.[user.studentId || '']?.score !== undefined ||

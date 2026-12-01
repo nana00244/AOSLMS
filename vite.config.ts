@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { validatePublicEnvironment } from './scripts/public-environment';
+import deployment from './vercel.json';
 
 /** Build the offline inventory from emitted files, including lazy chunks and local fonts. */
 function offlineApp(): Plugin {
@@ -12,6 +14,7 @@ function offlineApp(): Plugin {
     apply: 'build',
     enforce: 'post',
     configResolved(config) {
+      validatePublicEnvironment(config.env);
       publicDir = config.publicDir;
     },
     generateBundle(_, bundle) {
@@ -23,6 +26,8 @@ function offlineApp(): Plugin {
       const visit = (directory: string, prefix = '') => {
         for (const entry of readdirSync(directory, { withFileTypes: true })) {
           const name = `${prefix}${entry.name}`;
+          if (entry.name.startsWith('.') || /\.(env|pem|key|sql|map|log|bak|md)$/i.test(name))
+            throw new Error(`Private or authoring file must not be deployed from public/: ${name}`);
           if (entry.isDirectory()) visit(join(directory, entry.name), `${name}/`);
           else if (entry.isFile()) contents.set(name, readFileSync(join(directory, entry.name)));
         }
@@ -100,13 +105,18 @@ self.addEventListener('fetch', event => {
 export default defineConfig({
   base: './',
   plugins: [react(), offlineApp()],
+  build: { sourcemap: false },
   server: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
     port: 3000,
-    allowedHosts: true,
+    allowedHosts: ['localhost'],
+    cors: false,
   },
   preview: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
     port: 3000,
+    headers: Object.fromEntries(
+      deployment.headers[0].headers.map(({ key, value }) => [key, value]),
+    ),
   },
 });

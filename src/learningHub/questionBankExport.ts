@@ -34,10 +34,13 @@ export function buildQuestionBankDocument(
         : '';
       const rubric = question.rubric?.criteria?.length
         ? `<p><strong>Rubric:</strong> ${question.rubric.criteria
-            .map((criterion) => `${escapeHtml(criterion.description)} (${criterion.marks} marks)`)
+            .map(
+              (criterion) =>
+                `${escapeHtml(criterion.description)} (${escapeHtml(criterion.marks)} marks)`,
+            )
             .join('; ')}</p>`
         : '';
-      return `<article class="question"><h2>${index + 1}. ${escapeHtml(question.stem)}</h2><p class="meta">${escapeHtml(question.indicator_code)} · ${escapeHtml(question.strand || '')} · ${escapeHtml(question.type)} · Difficulty ${question.difficulty}</p>${options}${rubric}</article>`;
+      return `<article class="question"><h2>${index + 1}. ${escapeHtml(question.stem)}</h2><p class="meta">${escapeHtml(question.indicator_code)} · ${escapeHtml(question.strand || '')} · ${escapeHtml(question.type)} · Difficulty ${escapeHtml(question.difficulty)}</p>${options}${rubric}</article>`;
     })
     .join('\n');
   const answerMarkup = questions

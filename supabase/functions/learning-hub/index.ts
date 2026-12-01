@@ -1,4 +1,4 @@
-import { authenticate, json } from '../_shared/http.ts';
+import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import type { HubLesson } from '../../../src/learningHub/types.ts';
 import catalog from './lesson-catalog.json' with { type: 'json' };
 import { gradePractice, learnerLesson, manages, profileUser, requestSchema } from './rules.ts';
@@ -7,10 +7,12 @@ import bank from './adaptive-bank.json' with { type: 'json' };
 import type { NaccaQuestion } from '../../../src/nacca/types.ts';
 import { evaluateAnswer } from '../../../src/nacca/answerChecker.ts';
 import { indicatorLessonId } from '../../../src/learningHub/indicatorLessonId.ts';
-const indicators = new Map(bank.indicators.map(i => [indicatorLessonId(i.subject, i.code), i]));
-const questions = new Map(bank.questions.map(q => [q.id, q]));
-const catalogBytes = Uint8Array.from(atob(catalog), char => char.charCodeAt(0));
-const catalogStream = new Blob([catalogBytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+const indicators = new Map(bank.indicators.map((i) => [indicatorLessonId(i.subject, i.code), i]));
+const questions = new Map(bank.questions.map((q) => [q.id, q]));
+const catalogBytes = Uint8Array.from(atob(catalog), (char) => char.charCodeAt(0));
+const catalogStream = new Blob([catalogBytes])
+  .stream()
+  .pipeThrough(new DecompressionStream('gzip'));
 const hubLessons: HubLesson[] = await new Response(catalogStream).json();
 
 const assignmentView = (r: any) => ({
@@ -44,22 +46,24 @@ async function rows(query: () => any) {
   }
 }
 
-Deno.serve(async (request) => {
+serveApi(async (request) => {
   if (request.method === 'OPTIONS') return json({});
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
-    const { client, profile } = await authenticate(request);
+    const { client, profile } = await authenticate(request, 'learning-hub');
     const user = profileUser(profile);
     if (!['Administrator', 'Teacher', 'Student'].includes(user.role))
       return json({ error: 'Learning Hub access is unavailable for this role' }, 403);
-    const input = requestSchema.parse(await request.json());
+    const input = requestSchema.parse(await readJson(request, 1024 * 1024));
     // The hub only needs enrolment. Reconstructing the entire workspace also loads every
     // grade and attachment and can time out before a learner can open an assignment.
-    const roster: { id: string; classId: string }[] = await rows(() => client
-      .from('workspace_entries')
-      .select('id:value->>id,classId:value->>classId')
-      .eq('section', 'students')
-      .order('entry_key'));
+    const roster: { id: string; classId: string }[] = await rows(() =>
+      client
+        .from('workspace_entries')
+        .select('id:value->>id,classId:value->>classId')
+        .eq('section', 'students')
+        .order('entry_key'),
+    );
     const student = roster.find((s) => s.id === user.studentId);
     if (user.role === 'Student' && !student)
       return json({ error: 'Your account must be linked to an existing student record' }, 403);
@@ -97,7 +101,12 @@ Deno.serve(async (request) => {
         const lesson = lessonById.get(r.lesson_id);
         const owner = roster.find((s) => s.id === r.student_id);
         const subject = lesson?.subject ?? indicators.get(r.lesson_id)?.subject;
-        if (!owner || !subject || (!visibleLessonIds.has(r.lesson_id) && !indicators.has(r.lesson_id))) return false;
+        if (
+          !owner ||
+          !subject ||
+          (!visibleLessonIds.has(r.lesson_id) && !indicators.has(r.lesson_id))
+        )
+          return false;
         if (r.assignment_id && !visibleAssignments.some((a) => a.id === r.assignment_id))
           return false;
         return user.role === 'Student'
@@ -116,7 +125,11 @@ Deno.serve(async (request) => {
                     roster.some(
                       (s) =>
                         s.id === id &&
-                        manages(user, s.classId, (lessonById.get(a.lesson_id) ?? indicators.get(a.lesson_id))!.subject),
+                        manages(
+                          user,
+                          s.classId,
+                          (lessonById.get(a.lesson_id) ?? indicators.get(a.lesson_id))!.subject,
+                        ),
                     ),
                   ),
           }),
@@ -147,29 +160,56 @@ Deno.serve(async (request) => {
     }
     if (input.action === 'submit-adaptive') {
       const indicator = indicators.get(input.lessonId);
-      if (user.role !== 'Student' || !student || !indicator) return json({ error: 'Practice unavailable' }, 403);
-      if (input.assignmentId && !visibleAssignments.some(a => a.id === input.assignmentId && a.lesson_id === input.lessonId))
+      if (user.role !== 'Student' || !student || !indicator)
+        return json({ error: 'Practice unavailable' }, 403);
+      if (
+        input.assignmentId &&
+        !visibleAssignments.some(
+          (a) => a.id === input.assignmentId && a.lesson_id === input.lessonId,
+        )
+      )
         return json({ error: 'Assignment unavailable' }, 403);
       const ids = new Set<string>();
       let correct = 0;
       for (const response of input.responses) {
         const q = questions.get(response.questionId);
-        if (!q || q.subject !== indicator.subject || q.indicator_code !== indicator.code ||
-            !['mcq','numeric','short_answer'].includes(q.type) || ids.has(q.id))
+        if (
+          !q ||
+          q.subject !== indicator.subject ||
+          q.indicator_code !== indicator.code ||
+          !['mcq', 'numeric', 'short_answer'].includes(q.type) ||
+          ids.has(q.id)
+        )
           return json({ error: 'Invalid practice question' }, 400);
         ids.add(q.id);
-        const question = { ...q, options: q.optionCount ? Array(q.optionCount).fill('') : undefined } as NaccaQuestion;
+        const question = {
+          ...q,
+          options: q.optionCount ? Array(q.optionCount).fill('') : undefined,
+        } as NaccaQuestion;
         if (evaluateAnswer(question, response).isCorrect) correct++;
       }
       const total = ids.size;
-      const saved = await client.from('learning_hub_attempts').upsert({
-        id: input.attemptId, student_id: student.id, lesson_id: input.lessonId,
-        assignment_id: input.assignmentId ?? null, created_at: input.completedAt,
-        correct, total, score: Math.round(correct * 100 / total),
-      }, { onConflict: 'id', ignoreDuplicates: true });
+      const saved = await client.from('learning_hub_attempts').upsert(
+        {
+          id: input.attemptId,
+          student_id: student.id,
+          lesson_id: input.lessonId,
+          assignment_id: input.assignmentId ?? null,
+          created_at: input.completedAt,
+          correct,
+          total,
+          score: Math.round((correct * 100) / total),
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      );
       if (saved.error) throw saved.error;
-      const row = await client.from('learning_hub_attempts').select('*').eq('id', input.attemptId)
-        .eq('student_id', student.id).eq('lesson_id', input.lessonId).single();
+      const row = await client
+        .from('learning_hub_attempts')
+        .select('*')
+        .eq('id', input.attemptId)
+        .eq('student_id', student.id)
+        .eq('lesson_id', input.lessonId)
+        .single();
       if (row.error) throw row.error;
       return json(activityView(row.data));
     }
@@ -243,8 +283,6 @@ Deno.serve(async (request) => {
     if (saved.error) throw saved.error;
     return json({ attempt: activityView(saved.data), feedback: graded.feedback }, 201);
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : (error as any)?.message || 'Learning request failed';
-    return json({ error: message }, message === 'Unauthorized' ? 401 : 400);
+    return errorResponse(error, 'Learning request failed');
   }
 });

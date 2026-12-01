@@ -121,7 +121,8 @@ test('report attitude dropdowns save, reopen, print and remain term-specific', a
   await dialog.getByLabel('Class Teacher’s Remarks').fill('Steady progress.');
   await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(dialog).not.toBeVisible();
-  expect(saveRequests).toBe(1);
+  // The form closes after durable local acceptance; cloud confirmation is asynchronous.
+  await expect.poll(() => saveRequests).toBe(1);
   expect(state.remarks['S1|1']).toBe('Steady progress.');
   expect(state.conduct['S1|1'].attitudes).toEqual(
     Object.fromEntries(attitudeItems.map(({ key, options }) => [key, options[0]])),

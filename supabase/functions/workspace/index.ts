@@ -3,7 +3,7 @@ import { normalizePhotoChanges, storeStudentPhotos } from '../../../src/studentP
 import { signStudentPhotos } from './photos.ts';
 import { scopedSave } from './scopedSave.ts';
 import { createSnapshotCache } from '../../../src/workspaceSnapshotCache.ts';
-import { authenticate, json } from '../_shared/http.ts';
+import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import { applyChanges, projectWorkspace } from '../../../src/backendAccess.ts';
 import { workspaceSchema } from '../../../src/validation.ts';
 import { emptyState } from '../../../src/emptyState.ts';
@@ -26,12 +26,12 @@ export const toUser = (p: any) => ({
 
 const snapshotCache = createSnapshotCache();
 
-Deno.serve(async (request) => {
+serveApi(async (request) => {
   if (request.method === 'OPTIONS') return json({});
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
-    const { client, profile } = await authenticate(request);
-    const input = await request.json();
+    const { client, profile } = await authenticate(request, 'workspace');
+    const input = await readJson(request, 20 * 1024 * 1024);
     if (input.action === 'photo-urls')
       return json(await signStudentPhotos(client, profile, input.photos));
     if (
@@ -64,10 +64,11 @@ Deno.serve(async (request) => {
         : null,
     );
     if (stored.unchanged) return json({ unchanged: true, revision: stored.revision });
-    const profiles = stored.profiles;
+    // Snapshot caching must never preserve an actor's revoked role/class privileges.
+    const profiles = stored.profiles.map((p: any) => (p.id === profile.id ? profile : p));
     const snapshotProfile = profiles.find((p: any) => p.id === profile.id);
     if (!snapshotProfile?.active) return json({ error: 'Account is inactive' }, 403);
-    const user = toUser(snapshotProfile);
+    const user = toUser(profile);
     let state = { ...emptyState(), ...stored.document, users: profiles.map(toUser) };
     if (input.action === 'preview-recovery') {
       const saves = parsePendingRecovery(JSON.stringify(input.saves), profile.id);
@@ -249,7 +250,7 @@ Deno.serve(async (request) => {
     // Loads reuse the snapshot already read. Only writes need a post-commit read.
     const current = savedSnapshot || (requestWasSave ? await readSnapshot() : stored);
     snapshotCache.remember(current);
-    const currentProfiles = current.profiles;
+    const currentProfiles = current.profiles.map((p: any) => (p.id === profile.id ? profile : p));
     const currentUser = currentProfiles.find((p: any) => p.id === profile.id);
     if (!currentUser?.active) return json({ error: 'Account is inactive' }, 403);
     state = { ...emptyState(), ...current.document, users: currentProfiles.map(toUser), logs: [] };
@@ -273,19 +274,6 @@ Deno.serve(async (request) => {
       revision: current.revision,
     });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : (error as any)?.message || 'Workspace request failed';
-    return json(
-      { error: message, code: (error as any)?.code },
-      message.includes('Conflict')
-        ? 409
-        : message === 'Unauthorized'
-          ? 401
-          : ['57014', '55P03', '53300'].includes((error as any)?.code)
-            ? 503
-            : 400,
-    );
+    return errorResponse(error, 'Workspace request failed');
   }
 });

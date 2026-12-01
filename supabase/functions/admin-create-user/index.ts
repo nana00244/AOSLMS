@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { authenticate, json } from '../_shared/http.ts';
+import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import {
   normalizeUsername,
   usernameAuthEmail,
@@ -20,14 +20,14 @@ const inputSchema = z.object({
   classAllowedSubjects: z.record(z.string(), z.array(z.string())).default({}),
 });
 
-Deno.serve(async (request) => {
+serveApi(async (request) => {
   if (request.method === 'OPTIONS') return json({});
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
-    const { client, profile } = await authenticate(request);
+    const { client, profile } = await authenticate(request, 'admin-create-user');
     if (profile.role !== 'Administrator')
       return json({ error: 'Administrator access required' }, 403);
-    const input = inputSchema.parse(await request.json());
+    const input = inputSchema.parse(await readJson(request, 64 * 1024));
     if (
       input.id === profile.id &&
       (input.action === 'deactivate' || !input.active || input.role !== 'Administrator')
@@ -156,8 +156,6 @@ Deno.serve(async (request) => {
       input.action === 'create' ? 201 : 200,
     );
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : (error as any)?.message || 'Account request failed';
-    return json({ error: message }, message === 'Unauthorized' ? 401 : 400);
+    return errorResponse(error, 'Account request failed');
   }
 });

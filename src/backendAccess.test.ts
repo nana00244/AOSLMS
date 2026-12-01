@@ -26,6 +26,81 @@ const teacher: User = {
 const accountant: User = { ...teacher, role: 'Accountant' };
 
 describe('server-side workspace access', () => {
+  it('fails closed for unknown roles instead of treating them as students', () => {
+    const unknown = { ...student, role: 'Guest' } as unknown as User;
+    expect(() => projectWorkspace(base, unknown)).toThrow('role');
+    expect(() => applyChanges(base, unknown, [])).toThrow('role');
+  });
+  it('rejects replacing a record under a different identity', () => {
+    const assignment = base.assignments.find((a) => a.classId === first.classId)!;
+    expect(() =>
+      applyChanges(base, teacher, [
+        {
+          collection: 'assignments',
+          id: assignment.id,
+          before: assignment,
+          after: { ...assignment, id: 'different-id' },
+        },
+      ]),
+    ).toThrow('identity');
+  });
+  it('rejects student submissions and teacher edits to hidden other-term coursework', () => {
+    const state = structuredClone(base);
+    state.settings.term = 1;
+    const assignment = {
+      ...base.assignments[0],
+      id: 'hidden',
+      classId: first.classId,
+      term: 'Term 2',
+    };
+    state.assignments.push(assignment);
+    expect(() =>
+      applyChanges(state, student, [
+        {
+          collection: 'submissions',
+          id: 'new',
+          after: {
+            id: 'new',
+            assignmentId: assignment.id,
+            studentId: first.id,
+            text: 'Work',
+            link: '',
+            date: '',
+          },
+        },
+      ]),
+    ).toThrow('current-term');
+    expect(() =>
+      applyChanges(state, teacher, [
+        {
+          collection: 'assignments',
+          id: assignment.id,
+          before: assignment,
+          after: { ...assignment, title: 'Changed' },
+        },
+      ]),
+    ).toThrow('current-term');
+    expect(() =>
+      applyChanges(state, teacher, [
+        {
+          collection: 'assignments',
+          id: assignment.id,
+          before: assignment,
+        },
+      ]),
+    ).toThrow('current-term');
+    const admin: User = { ...teacher, role: 'Administrator' };
+    expect(
+      applyChanges(state, admin, [
+        {
+          collection: 'assignments',
+          id: assignment.id,
+          before: assignment,
+          after: { ...assignment, title: 'Administrator edit' },
+        },
+      ]).assignments.find((a) => a.id === assignment.id)?.title,
+    ).toBe('Administrator edit');
+  });
   it('preserves historical coursework when a student transfers class', () => {
     const transferred = structuredClone(base);
     transferred.students[0].classId = other.classId;

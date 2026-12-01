@@ -1,7 +1,9 @@
 import { beforeAll, afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { seed } from './data';
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), dahlKey: false }));
-vi.mock('../supabase/functions/_shared/http.ts', () => ({
+vi.mock('../supabase/functions/_shared/http.ts', async () => ({
+  ...(await import('../supabase/functions/_shared/security')),
+  serveApi: (callback: (request: Request) => Promise<Response>) => (handler = callback),
   authenticate: mocks.authenticate,
   json: (body: unknown, status = 200) => Response.json(body, { status }),
 }));
@@ -55,6 +57,7 @@ function setup(status = 200) {
   vi.stubGlobal('fetch', fetch);
   const request = new Request('http://localhost/remark', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       studentId: state.students[0].id,
       term: state.settings.term,

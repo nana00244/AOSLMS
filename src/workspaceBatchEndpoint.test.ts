@@ -2,7 +2,9 @@ import { beforeAll, afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { seed } from './data';
 import { attitudeItems } from './reportAttitudes';
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn() }));
-vi.mock('../supabase/functions/_shared/http.ts', () => ({
+vi.mock('../supabase/functions/_shared/http.ts', async () => ({
+  ...(await import('../supabase/functions/_shared/security')),
+  serveApi: (callback: (request: Request) => Promise<Response>) => (handler = callback),
   authenticate: mocks.authenticate,
   json: (body: unknown, status = 200) => Response.json(body, { status }),
 }));
@@ -23,6 +25,7 @@ test('report attitudes and remarks commit together and return all eight choices'
   const response = await handler(
     new Request('http://localhost/workspace', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'save-pending',
         operationId: op1,
@@ -52,6 +55,7 @@ test.each([{ conduct: 'INVALID' }, { unknown: 'EXEMPLARY' }, { conduct: 'FLUENT'
     const response = await handler(
       new Request('http://localhost/workspace', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'save-pending',
           operationId: op1,
@@ -105,6 +109,7 @@ function setup(completed: string[] = []) {
   const request = () =>
     new Request('http://localhost/workspace', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'save-batch', saves }),
     });
   return { rpc, state, key, saves, request, profile };
@@ -158,6 +163,7 @@ test('recovery preview checks authenticated ownership and never invokes a write 
   const make = (items: unknown) =>
     new Request('http://localhost/workspace', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'preview-recovery', saves: items }),
     });
   const response = await handler(make(entries));
@@ -174,6 +180,7 @@ test('photo saves use record deltas and reuse the committed snapshot', async () 
   const response = await handler(
     new Request('http://localhost/workspace', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'save-pending',
         operationId: op1,

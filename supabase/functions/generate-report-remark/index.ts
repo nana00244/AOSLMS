@@ -1,4 +1,4 @@
-import { authenticate, json } from '../_shared/http.ts';
+import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import {
   reportRemarkScores,
   geminiRemarkRequest,
@@ -7,40 +7,20 @@ import {
   reportRemarkInstructions,
 } from '../../../src/reportRemarks.ts';
 
-Deno.serve(async (request) => {
+serveApi(async (request) => {
   if (request.method === 'OPTIONS') return json({});
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   let session;
   try {
-    session = await authenticate(request);
-  } catch {
-    return json({ error: 'Sign in with an active staff account.' }, 401);
+    session = await authenticate(request, 'generate-report-remark');
+  } catch (error) {
+    return errorResponse(error, 'Sign in with an active staff account.');
   }
   const { client, profile } = session;
   if (!['Administrator', 'Teacher'].includes(profile.role))
     return json({ error: 'Staff access required.' }, 403);
   try {
-    const reader = request.body?.getReader();
-    if (!reader) return json({ error: 'Invalid request.' }, 400);
-    let raw = '';
-    let bytes = 0;
-    const decoder = new TextDecoder();
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      bytes += value.length;
-      if (bytes > 1024) {
-        await reader.cancel();
-        return json({ error: 'Request too large.' }, 413);
-      }
-      raw += decoder.decode(value, { stream: true });
-    }
-    let input;
-    try {
-      input = JSON.parse(raw + decoder.decode());
-    } catch {
-      return json({ error: 'Invalid request.' }, 400);
-    }
+    const input = await readJson(request, 1024);
     if (
       !input ||
       input.provider !== 'gemini' ||
@@ -138,7 +118,8 @@ Deno.serve(async (request) => {
     }
     const remark = extractReportRemark(await response.json());
     return json({ remark, scores, provider: 'gemini' });
-  } catch {
+  } catch (error) {
+    if ((error as { status?: number })?.status) return errorResponse(error);
     return json(
       { error: 'Unable to generate a remark. Please try again or enter one manually.' },
       503,

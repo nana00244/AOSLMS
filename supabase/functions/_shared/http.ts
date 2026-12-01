@@ -1,30 +1,33 @@
 import { createClient } from '@supabase/supabase-js';
+import { allowedOrigins, HttpError, secureHandler } from './security.ts';
+export { json, readJson, errorResponse } from './security.ts';
 
-export const headers = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json',
-  'Cache-Control': 'no-store',
-};
-export const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers });
+export function serveApi(handler: (request: Request) => Promise<Response>) {
+  const local = /^http:\/\/(localhost|127\.0\.0\.1|kong)(:|\/)/.test(
+    Deno.env.get('SUPABASE_URL') || '',
+  );
+  Deno.serve(secureHandler(handler, allowedOrigins(Deno.env.get('ALLOWED_ORIGINS'), local)));
+}
 export function serviceClient() {
   return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
-export async function authenticate(request: Request) {
+export async function authenticate(request: Request, endpoint: string) {
   const client = serviceClient();
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
-  if (!token) throw new Error('Unauthorized');
+  if (!token || token.length > 8192) throw new HttpError(401, 'Unauthorized');
   const { data, error } = await client.auth.getUser(token);
-  if (error || !data.user) throw new Error('Unauthorized');
+  if (error || !data.user) throw new HttpError(401, 'Unauthorized');
   const { data: profile, error: profileError } = await client
     .from('profiles')
     .select('*')
     .eq('id', data.user.id)
     .single();
-  if (profileError || !profile?.active) throw new Error('Account is inactive or unavailable');
+  if (profileError || !profile?.active)
+    throw new HttpError(403, 'Account is inactive or unavailable');
+  const limit = await client.rpc('reserve_api_request', { actor: data.user.id, endpoint });
+  if (limit.error) throw new HttpError(503, 'Request protection unavailable. Please try again.');
+  if (!limit.data) throw new HttpError(429, 'Request limit reached. Please try again in a minute.');
   return { client, profile, authUser: data.user };
 }

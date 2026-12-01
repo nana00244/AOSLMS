@@ -2,7 +2,9 @@ import { beforeAll, beforeEach, afterAll, expect, test, vi } from 'vitest';
 import { seed } from './data';
 
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn() }));
-vi.mock('../supabase/functions/_shared/http.ts', () => ({
+vi.mock('../supabase/functions/_shared/http.ts', async () => ({
+  ...(await import('../supabase/functions/_shared/security')),
+  serveApi: (callback: (request: Request) => Promise<Response>) => (handler = callback),
   authenticate: mocks.authenticate,
   json: (body: unknown, status = 200) => Response.json(body, { status }),
 }));
@@ -15,7 +17,11 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => vi.clearAllMocks());
 const request = (body: unknown) =>
-  new Request('http://localhost/workspace', { method: 'POST', body: JSON.stringify(body) });
+  new Request('http://localhost/workspace', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 function fixture() {
   const state = seed();
   const admin = state.users.find((u) => u.role === 'Administrator')!;
@@ -60,6 +66,21 @@ test('unknown actions are rejected before reading the workspace', async () => {
   const { rpc } = fixture();
   expect((await handler(request({ action: 'unknown' }))).status).toBe(400);
   expect(rpc).not.toHaveBeenCalled();
+});
+
+test('fresh profile permissions override a cached administrator snapshot', async () => {
+  fixture();
+  const current = await mocks.authenticate();
+  mocks.authenticate.mockResolvedValue({
+    ...current,
+    profile: { ...current.profile, role: 'Teacher', classes: [] },
+  });
+  const response = await handler(request({ action: 'load' }));
+  expect(response.status).toBe(200);
+  const { state } = await response.json();
+  expect(state.users.find((user: any) => user.id === current.profile.id).role).toBe('Teacher');
+  expect(state.students).toEqual([]);
+  expect(state.payments).toEqual([]);
 });
 test('database timeout is a retryable service error with its database code', async () => {
   const { rpc } = fixture();
