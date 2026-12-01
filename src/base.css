@@ -1,0 +1,27 @@
+/* Hallmark · shared accessibility foundation · theme: brand · v2.0.0 */
+/* Existing LMS typography and print layouts retain their own scope. */
+html,
+body {
+  overflow-x: clip;
+}
+html {
+  scrollbar-color: var(--color-muted) var(--color-paper);
+}
+.school-site,
+.school-admin {
+  caret-color: var(--color-ink);
+}
+.school-site ::selection,
+.school-admin ::selection {
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+.school-site [hidden],
+.school-admin [hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

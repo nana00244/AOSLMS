@@ -173,7 +173,13 @@ export interface SchoolWebsiteElement {
   url: string;
   width: 'full' | 'half' | 'third';
 }
-export interface SchoolWebsiteBlock {
+export interface SchoolImagePresentation {
+  imageDisplay?: 'background' | 'inline';
+  imagePosition?: 'center' | 'top' | 'bottom' | 'left' | 'right';
+  imageOverlay?: number;
+  textPosition?: 'left' | 'center' | 'right';
+}
+export interface SchoolWebsiteBlock extends SchoolImagePresentation {
   id: string;
   kind: 'text' | 'cards' | 'quote' | 'cta' | 'gallery' | 'carousel' | 'faq' | 'divider' | 'blank';
   mediaLayout?: WebsiteMediaLayout;
@@ -204,7 +210,7 @@ export interface SchoolWebsiteBlock {
   image: string;
   textStyles?: Record<string, { fontFamily: string; fontSize: number; color: string }>;
 }
-export interface SchoolWebsitePage {
+export interface SchoolWebsitePage extends SchoolImagePresentation {
   mediaLayout?: WebsiteMediaLayout;
   eyebrow: string;
   title: string;

@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type ButtonHTMLAttributes,
 } from 'react';
-import { X, Search, ArrowUpRight, Inbox, Check } from 'lucide-react';
+import { X, Search, Inbox, Check } from 'lucide-react';
 import { initials } from '../data';
 export function Button({
   children,
@@ -40,9 +40,9 @@ export function PageHeader({
   return (
     <header className="page-header">
       <div>
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1>{title}</h1>
         <p>{description}</p>
+        {eyebrow && <div className="page-context">{eyebrow}</div>}
       </div>
       <div className="header-actions">{actions}</div>
     </header>
@@ -100,12 +100,7 @@ export function Stat({
     <Card className="stat">
       <div className="stat-top">
         <span className={`icon-tile ${tone}`}>{icon}</span>
-        {detail && (
-          <span className={`stat-detail ${tone}`}>
-            <ArrowUpRight size={13} />
-            {detail}
-          </span>
-        )}
+        {detail && <span className={`stat-detail ${tone}`}>{detail}</span>}
       </div>
       <strong className={String(value).length > 8 ? 'stat-value-long' : undefined}>{value}</strong>
       <span className="stat-label">{label}</span>
@@ -113,12 +108,7 @@ export function Stat({
   );
 }
 export function Badge({ children, tone = 'green' }: { children: ReactNode; tone?: string }) {
-  return (
-    <span className={`badge ${tone}`}>
-      <span />
-      {children}
-    </span>
-  );
+  return <span className={`badge ${tone}`}>{children}</span>;
 }
 export function Avatar({ name, photo }: { name: string; photo?: string }) {
   return photo ? (

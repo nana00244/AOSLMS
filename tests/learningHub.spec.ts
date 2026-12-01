@@ -687,3 +687,30 @@ test('completed adaptive practice and earlier device history appear in student P
   await expect(history).toHaveCount(2);
   expect(hub.attempts).toHaveLength(1);
 });
+test('mobile practice keeps the question, answers and controls within the screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, 'Student');
+  await page.goto('/#/learning-hub?tab=Courses&practice=B6.5.4.1.1&subject=Science');
+  const stem = page.locator('.practice-arena-stem-text');
+  await expect(stem).toBeVisible();
+  for (const locator of [
+    stem,
+    page.locator('.practice-arena-option-row').first(),
+    page.getByRole('button', { name: 'Check', exact: true }),
+  ]) {
+    const bounds = await locator.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+  }
+  expect((await stem.boundingBox())!.width).toBeGreaterThan(250);
+  await page.locator('.practice-arena-option-row').first().click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect(page.locator('.practice-arena-next-btn')).toBeVisible();
+  await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+  await expect(page.locator('.practice-arena-sidebar')).toBeHidden();
+  await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
+  await expect(page.locator('.practice-arena-sidebar')).toBeVisible();
+});

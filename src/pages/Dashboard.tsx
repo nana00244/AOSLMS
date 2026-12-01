@@ -13,7 +13,6 @@ import {
   Landmark,
   Download,
   GraduationCap,
-  Sun,
   CheckCircle2,
   FileText,
   Clock3,
@@ -77,11 +76,8 @@ export function Dashboard() {
         }
       />
       <div className="welcome-banner">
-        <div className="welcome-icon">
-          <Sun size={27} />
-        </div>
         <div>
-          <strong>A connected school. A brighter future.</strong>
+          <strong>{data.settings.name}</strong>
           <p>Term {data.settings.term} is underway. Let’s make every school day count.</p>
         </div>
         <div className="welcome-term">
@@ -167,7 +163,7 @@ export function Dashboard() {
       <div className="dashboard-grid">
         <div>
           <CardTitle
-            title={learner ? 'Your learning journey' : 'Make things happen'}
+            title={learner ? 'Your learning' : 'School desk'}
             description={
               learner
                 ? 'Everything you need for a great term.'
@@ -331,7 +327,7 @@ export function Dashboard() {
                 <div
                   className="donut"
                   style={{
-                    background: `conic-gradient(#3c896f 0 ${percent}%, #edf1f3 ${percent}% 100%)`,
+                    background: `conic-gradient(var(--lms-chart-fill) 0 ${percent}%, var(--lms-chart-track) ${percent}% 100%)`,
                   }}
                 >
                   <div>
@@ -421,7 +417,7 @@ export function Dashboard() {
           <div className="icon-tile amber">
             <CalendarDays />
           </div>
-          <h2>A term full of possibility.</h2>
+          <h2>Academic calendar</h2>
           <p>Keep learning on track with your school calendar and important dates.</p>
           <div className="term-date">
             <Clock3 size={16} />

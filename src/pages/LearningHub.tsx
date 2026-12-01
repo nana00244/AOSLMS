@@ -345,12 +345,7 @@ export function LearningHub() {
                 <>
                   <section className="lh-hero">
                     <div>
-                      <span className="lh-eyebrow">YOUR NEXT STEP STARTS HERE</span>
-                      <h2>
-                        A little practice.
-                        <br />
-                        <em>A world of possibility.</em>
-                      </h2>
+                      <h2>Your Ayisatu Owen workbook</h2>
                       <p>
                         Explore Ghana’s curriculum, understand new ideas, and build your
                         confidence—one skill at a time.
@@ -372,14 +367,22 @@ export function LearningHub() {
                         )}
                       </div>
                     </div>
-                    <div className="lh-hero-art" aria-hidden="true">
-                      <div className="lh-orbit" />
-                      <div className="lh-math">a² + b²</div>
-                      <div className="lh-book">
-                        <BookOpen size={78} />
-                      </div>
-                      <div className="lh-star">✦</div>
-                      <span className="lh-art-caption">Learn. Practise. Grow.</span>
+                    <div className="lh-subject-directory">
+                      <h3>Find a subject</h3>
+                      {subjects.map((name) => (
+                        <button
+                          key={name}
+                          onClick={() => {
+                            setSubject(name);
+                            document
+                              .getElementById('hub-courses')
+                              ?.scrollIntoView({ behavior: 'instant' });
+                          }}
+                        >
+                          {name}
+                          <ArrowRight size={16} />
+                        </button>
+                      ))}
                     </div>
                   </section>
                   <div className="lh-summary">
@@ -404,31 +407,15 @@ export function LearningHub() {
                   <section id="hub-courses" className="lh-course-section">
                     <div className="lh-section-heading">
                       <div>
-                        <span className="lh-eyebrow">FIND YOUR PATH</span>
                         <h2>Explore courses</h2>
                       </div>
                       <p>Original lessons aligned to published NaCCA standards.</p>
                     </div>
 
-                    <div
-                      style={{
-                        background: '#eef5fc',
-                        border: '1px solid #cce2f9',
-                        borderRadius: 10,
-                        padding: '14px 18px',
-                        marginBottom: 20,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        flexWrap: 'wrap',
-                        gap: 12,
-                      }}
-                    >
+                    <div className="lh-bank-note">
                       <div>
-                        <strong style={{ color: '#174ea6', display: 'block', marginBottom: 2 }}>
-                          🇬🇭 Ghana NaCCA Question Bank Active
-                        </strong>
-                        <span style={{ fontSize: 13, color: '#3c4043' }}>
+                        <strong>Ghana NaCCA question bank</strong>
+                        <span>
                           {questionBankSummary.questionCount.toLocaleString()} questions across{' '}
                           {questionBankSummary.indicatorCount.toLocaleString()} indicators, all
                           loaded levels ({questionBankSummary.levels.join(', ')}) and subjects (

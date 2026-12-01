@@ -8,6 +8,7 @@ import {
   websiteMediaAccept,
 } from '../schoolWebsiteAssets';
 import { createSiteItem, sectionTemplates } from './siteTemplates';
+import { SchoolImageControls } from '../components/SchoolImageControls';
 
 type Item = SchoolWebsiteBlock['items'][number];
 type Typography = NonNullable<SchoolWebsitePage['textStyles']>[string];
@@ -651,10 +652,12 @@ function BlockSettings({
   block,
   edit,
   pending,
+  images,
 }: {
   block: SchoolWebsiteBlock;
   edit: Edit<SchoolWebsiteBlock>;
   pending?: UploadPending;
+  images: { url: string; label: string }[];
 }) {
   const design = block.design || {};
   const patchDesign = (patch: Partial<typeof design>) =>
@@ -680,12 +683,20 @@ function BlockSettings({
           )}
           <StyledField label="Section title" field="title" target={block} edit={edit} size={32} />
           <StyledField label="Section text" field="body" target={block} edit={edit} multiline />
-          {block.kind === 'text' && (
+          {
             <ImageField
               label="Section image or video"
               value={block.image}
               pending={pending}
               apply={(image) => edit((current) => ({ ...current, image }))}
+            />
+          }
+          {!isWebsiteVideo(block.image) && (
+            <SchoolImageControls
+              label="Section background and image"
+              value={block}
+              images={images}
+              onChange={(patch) => edit((current) => ({ ...current, ...patch }))}
             />
           )}
           {block.kind === 'cta' && (
@@ -785,6 +796,20 @@ export function SiteInspector({
   onUploadPending?: UploadPending;
 }) {
   const page = site.pages[pageKey];
+  const images = Array.from(
+    new Map(
+      Object.entries(site.pages)
+        .flatMap(([key, entry]) => [
+          { url: entry.image, label: `${key}: page image` },
+          ...entry.blocks.flatMap((block) => [
+            { url: block.image, label: block.title },
+            ...block.items.map((item) => ({ url: item.image, label: item.title })),
+          ]),
+        ])
+        .filter((image) => image.url && !isWebsiteVideo(image.url))
+        .map((image) => [image.url, image]),
+    ).values(),
+  );
   if (selectedId === 'site')
     return <SiteSettings site={site} edit={onChange} pending={onUploadPending} />;
   if (!page) return null;
@@ -814,6 +839,15 @@ export function SiteInspector({
           pending={onUploadPending}
           apply={(image) => editPage((current) => ({ ...current, image }))}
         />
+        {!isWebsiteVideo(page.image) && (
+          <SchoolImageControls
+            label="Page background and image"
+            value={page}
+            defaultDisplay={pageKey === 'home' ? 'background' : 'inline'}
+            images={images}
+            onChange={(patch) => editPage((current) => ({ ...current, ...patch }))}
+          />
+        )}
       </>
     );
   const block = page.blocks.find((section) => section.id === selectedId);
@@ -826,6 +860,12 @@ export function SiteInspector({
       ),
     }));
   return (
-    <BlockSettings key={selectedId} block={block} edit={editBlock} pending={onUploadPending} />
+    <BlockSettings
+      key={selectedId}
+      block={block}
+      edit={editBlock}
+      pending={onUploadPending}
+      images={images}
+    />
   );
 }

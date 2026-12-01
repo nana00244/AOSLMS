@@ -124,10 +124,20 @@ export function PracticeArenaQuizPlayer({
 
   const prepareSound = useAnswerSounds();
   const handleSubmit = () => {
-    const result = submitQuiz(quiz, studentId, studentName, responses, undefined, questions.map((q) => q.id));
+    const result = submitQuiz(
+      quiz,
+      studentId,
+      studentName,
+      responses,
+      undefined,
+      questions.map((q) => q.id),
+    );
     const outcomes = result.answers.flatMap((answer): Outcome[] => {
-      const filled = answer.selectedOption !== undefined || answer.numericInput?.trim() ||
-        answer.shortAnswerInput?.trim() || answer.writtenAnswer?.trim();
+      const filled =
+        answer.selectedOption !== undefined ||
+        answer.numericInput?.trim() ||
+        answer.shortAnswerInput?.trim() ||
+        answer.writtenAnswer?.trim();
       if (!filled) return ['skipped'];
       return answer.isAutoScored ? [answer.isCorrect ? 'correct' : 'wrong'] : [];
     });
@@ -151,7 +161,9 @@ export function PracticeArenaQuizPlayer({
               <ArrowLeft size={16} /> Exit Assessment
             </button>
             <div className="practice-arena-brand-logo">
-              <span className="practice-arena-leaf-icon">🌿</span>
+              <span className="practice-arena-leaf-icon">
+                <Award size={20} />
+              </span>
               <span className="practice-arena-logo-text">
                 Practice Arena <em>NaCCA</em>
               </span>
@@ -487,7 +499,9 @@ export function PracticeArenaQuizPlayer({
             <ArrowLeft size={16} /> Exit Assessment
           </button>
           <div className="practice-arena-brand-logo">
-            <span className="practice-arena-leaf-icon">🌿</span>
+            <span className="practice-arena-leaf-icon">
+              <Award size={20} />
+            </span>
             <span className="practice-arena-logo-text">
               Practice Arena <em>NaCCA</em>
             </span>

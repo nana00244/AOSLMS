@@ -1,0 +1,771 @@
+/* Hallmark · shape: school prospectus · genre: editorial · theme: brand · redesign: full · hero: photograph behind text · nav: school masthead · footer: contact colophon · signature: school life at full scale · posture: committed forest · v2.0.0 */
+/* Hallmark · pre-emit critique: school photography carries the identity; the editor and public page share one rendering for a truthful preview. */
+/* Hallmark · waive 44c · photograph behind text, user-requested background · a compact prospectus banner keeps the school information nearby. */
+/* Hallmark · waive 79 · compact photo banner with preserved content · the image fills its frame; the next section retains breathing room. */
+/* Hallmark · dropped onChange={(event) => upload(event · page and section image handlers now use SchoolImageControls onUpload; upload behavior is retained and exercised by browser tests. */
+/* Hallmark · dropped {page.blocks.find((section) => section.kind === 'cta')!.actionPath} · SchoolHero resolves the same action into a local variable; the destination and label remain unchanged. */
+/* Hallmark · reworded "Wonder starts here." to "Inservice training", "Foundations take root." to "Project based learning", "Ideas meet possibility." to "Presentations" · activity labels now lead the photo items; every original heading remains directly below as supporting copy (54/67). */
+/* Hallmark · hero-review: ship · finish-review: fix · activity labels promoted to headings, original copy retained. */
+@import './tokens.css';
+@import './base.css';
+
+.school-site,
+.school-admin,
+.school-admin-gate {
+  --forest: var(--color-ink);
+  --paper: var(--color-paper);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+.school-site {
+  min-height: 100vh;
+}
+.school-site :is(h1, h2, h3),
+.school-admin :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.school-site p {
+  text-wrap: pretty;
+}
+.school-site .school-topline {
+  height: auto;
+  min-height: 36px;
+  padding: var(--space-xs) max(var(--space-lg), calc((100% - 1280px) / 2));
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+  gap: var(--space-md);
+}
+.school-site .school-header,
+.school-admin > header {
+  height: auto;
+  min-height: 92px;
+  padding: var(--space-md) max(var(--space-lg), calc((100% - 1280px) / 2));
+  background: var(--color-paper);
+  border-bottom: 1px solid var(--color-rule);
+  gap: var(--space-lg);
+}
+.school-site .school-brand,
+.school-admin .school-brand {
+  color: var(--color-ink) !important;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  letter-spacing: 0.025em;
+  min-width: 0;
+}
+.school-site .school-brand small,
+.school-admin .school-brand small {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  letter-spacing: 0;
+}
+.school-site .school-seal,
+.school-admin .school-seal {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  background: var(--color-paper);
+}
+.school-seal img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.school-site .school-nav {
+  gap: var(--space-lg);
+  font-size: var(--text-sm);
+  color: var(--color-ink);
+}
+.school-site .school-nav > a {
+  padding-block: var(--space-sm);
+  border-bottom: 2px solid var(--color-clear);
+}
+.school-site .school-nav > a[aria-current='page'] {
+  border-bottom-color: var(--color-accent);
+}
+.school-site .school-nav > a:hover {
+  color: var(--color-accent-ink);
+}
+.school-site .school-nav .school-lms {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: var(--radius-card);
+  padding: var(--space-sm) var(--space-md);
+}
+.school-site .school-menu-btn {
+  color: var(--color-ink);
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.school-site .school-hero {
+  position: relative;
+  isolation: isolate;
+  width: calc(100% - 48px);
+  max-width: var(--container);
+  min-height: 580px;
+  margin: var(--space-lg) auto 0;
+  padding: var(--space-2xl);
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border-radius: 0;
+}
+.school-site .school-inner-hero {
+  min-height: 400px;
+}
+.school-site .school-hero.text-only {
+  border-left: 5px solid var(--color-accent);
+}
+.school-site .hero-copy {
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+}
+.school-site .hero-copy :is(h1, h2) {
+  font-size: clamp(2.5rem, 4.8vw, 4.75rem);
+  max-width: 15ch;
+  margin: 0 0 var(--space-lg);
+  line-height: 1.08;
+}
+.school-site .hero-copy > p {
+  max-width: 47ch;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  color: inherit;
+}
+.school-site .hero-actions {
+  margin: var(--space-xl) 0 0;
+  display: flex;
+  align-items: flex-start;
+}
+.school-site .school-button,
+.school-admin .school-button,
+.school-admin-gate .school-button {
+  min-height: 48px;
+  padding: var(--space-sm) var(--space-lg);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  font-size: var(--text-sm);
+  font-family: var(--font-body);
+  font-weight: 700;
+  box-shadow: none;
+  white-space: normal;
+  line-height: 1.5;
+  transform: none;
+}
+.school-site .school-button:hover,
+.school-admin .school-button:hover {
+  background: var(--color-ink-2);
+  color: var(--color-paper);
+  transform: none;
+}
+.school-site .has-background {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.school-site .has-background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-scrim) var(--image-overlay, 65%), var(--color-clear));
+}
+.school-site .school-background-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: var(--image-position, center);
+  border-radius: 0;
+  z-index: 0;
+}
+.school-site .school-banner-content {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+.school-site .has-background :is(h1, h2, h3, blockquote, p, small, .school-context) {
+  color: var(--color-paper);
+}
+.school-site .has-background .school-button {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-color: var(--color-paper);
+}
+.school-site .has-background .school-button:hover {
+  background: var(--color-paper-3);
+}
+.school-site .has-background.text-center .school-banner-content {
+  text-align: center;
+  margin-inline: auto;
+}
+.school-site .has-background.text-center :is(h1, h2, p, .hero-actions) {
+  margin-inline: auto;
+  justify-content: center;
+}
+.school-site .has-background.text-right .school-banner-content {
+  margin-left: auto;
+  text-align: right;
+}
+.school-site .has-background.text-right :is(h1, h2, p) {
+  margin-left: auto;
+}
+.school-site .has-background.text-right .hero-actions {
+  justify-content: flex-end;
+}
+.school-site .school-inline-image {
+  order: 2;
+  width: 46%;
+  height: 420px;
+  object-fit: cover;
+  object-position: var(--image-position, center);
+}
+.school-site .school-page-context {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.school-site .school-section {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-3xl) var(--space-xl);
+  display: block;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.school-site .school-section-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--space-2xl);
+  align-items: start;
+}
+.school-site .school-section h2 {
+  font-size: var(--text-section);
+  margin: 0;
+  max-width: 24ch;
+}
+.school-site .school-section p {
+  font-size: var(--text-md);
+  line-height: 1.75;
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-muted);
+}
+.school-site .school-context {
+  font-size: var(--text-sm);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: var(--space-md);
+}
+.school-site .school-section-intro > .school-context {
+  grid-column: 1 / -1;
+  margin-top: var(--space-lg);
+}
+.school-site .learning-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-xl);
+  margin-top: var(--space-xl);
+}
+.school-site .learning-cards article {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--color-clear);
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  transition: none;
+}
+.school-site .learning-cards article:hover {
+  transform: none;
+  box-shadow: none;
+}
+.school-site .learning-cards article > div {
+  padding-top: var(--space-lg);
+  border-top: 2px solid var(--color-accent);
+}
+.school-site .learning-cards h3 {
+  font-size: var(--text-xl);
+  margin: var(--space-xs) 0 var(--space-sm);
+}
+.school-site .learning-cards .school-context {
+  font-size: var(--text-sm);
+}
+.school-site .learning-cards .site-card-image {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 0;
+  margin-bottom: var(--space-lg);
+}
+.school-site .learning-icon {
+  color: var(--color-accent-ink);
+  background: var(--color-clear);
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  border-radius: 0;
+  margin-bottom: var(--space-lg);
+}
+.school-site .school-icon-logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+.school-site .home-about {
+  border-top: 1px solid var(--color-rule);
+}
+.school-site .school-section.has-section-image {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2xl);
+  align-items: center;
+}
+.school-site .school-section-image {
+  width: 100%;
+  height: 400px;
+  object-fit: cover;
+  object-position: var(--image-position, center);
+}
+.school-site .has-section-image .school-section-intro {
+  display: block;
+}
+.school-site .has-section-image .school-section-intro > p {
+  margin-top: var(--space-lg);
+}
+.school-site .has-section-image .learning-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+.school-site .school-quote {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  text-align: left;
+  padding-block: var(--space-2xl);
+}
+.school-site .school-quote blockquote {
+  font-family: var(--font-display);
+  color: var(--color-paper);
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 var(--space-lg);
+  max-width: 22ch;
+}
+.school-site .school-quote p {
+  color: var(--color-paper);
+}
+.school-site .school-cta .school-section-content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+  justify-content: space-between;
+}
+.school-site .school-cta .school-section-intro {
+  display: block;
+}
+.school-site .school-cta .school-section-intro > p {
+  margin-top: var(--space-lg);
+}
+.school-site .school-cta .school-button {
+  flex-shrink: 0;
+}
+.school-site .school-section.has-background {
+  min-height: 400px;
+  padding: var(--space-2xl);
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.school-site .school-section.has-background :is(p, h2, h3, blockquote, .learning-icon) {
+  color: var(--color-paper);
+}
+.school-site .has-background .learning-cards article > div {
+  border-color: var(--color-paper);
+}
+.school-site .school-footer {
+  max-width: var(--container);
+  margin: 0 auto;
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+  padding: var(--space-xl);
+  font-size: var(--text-sm);
+  gap: var(--space-xl);
+  align-items: start;
+}
+.school-site .school-footer > div {
+  text-align: left;
+}
+.school-site .school-footer > a:last-child {
+  color: var(--color-ink);
+}
+.school-skip {
+  position: fixed;
+  transform: translateY(-200%);
+  padding: var(--space-md);
+  z-index: var(--z-tooltip);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.school-skip:focus-visible {
+  transform: translateY(0);
+}
+
+.school-admin .editor-wrap {
+  max-width: 1100px;
+  margin: auto;
+  padding: var(--space-xl) var(--space-lg);
+}
+.school-admin .editor-wrap > h1 {
+  font-size: var(--text-display-s);
+  margin: 0 0 var(--space-md);
+}
+.school-admin .school-lead {
+  color: var(--color-muted);
+  font-size: var(--text-md);
+  margin-bottom: var(--space-xl);
+}
+.school-admin .editor-card {
+  background: var(--color-clear);
+  color: var(--color-ink);
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  min-width: 0;
+}
+.school-admin .editor-card > h2 {
+  color: var(--color-ink);
+  font-size: var(--text-2xl);
+  margin: var(--space-xl) 0 var(--space-lg);
+}
+.school-admin .site-edit-grid,
+.school-admin .site-edit-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+.school-admin .site-edit-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+.school-admin .site-edit-field {
+  min-width: 0;
+  margin-bottom: var(--space-md);
+}
+.school-admin .site-edit-field > span,
+.school-admin .site-edit-field small {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+}
+.school-admin .site-edit-field :is(input, select, textarea) {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-field-rule);
+  border-radius: var(--radius-card);
+  font-size: var(--text-md);
+  padding: var(--space-xs) var(--space-sm);
+}
+.school-admin .site-edit-field input[type='range'] {
+  padding: 0;
+  accent-color: var(--color-ink);
+}
+.school-admin .site-current-page {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: 0;
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0;
+  padding: var(--space-lg);
+}
+.school-admin .site-current-page :is(span, strong, small) {
+  color: var(--color-ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.school-admin .site-image-controls {
+  border: 0;
+  border-block: 1px solid var(--color-rule);
+  padding: var(--space-lg) 0;
+  margin: var(--space-xl) 0;
+  min-width: 0;
+}
+.school-admin .site-image-controls legend {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  padding-right: var(--space-md);
+}
+.school-admin .site-image-controls > p {
+  color: var(--color-muted);
+  margin: 0 0 var(--space-lg);
+}
+.school-admin .site-block-editor {
+  border: 0;
+  border-top: 2px solid var(--color-ink);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--color-clear);
+  padding: var(--space-xl) 0;
+  margin-top: var(--space-xl);
+}
+.school-admin .site-item-editor {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-lg);
+}
+.school-admin .site-block-head {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+.school-admin .site-icon-btn,
+.school-admin .site-add-button {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-field-rule);
+  border-radius: var(--radius-card);
+  min-height: 44px;
+  font-size: var(--text-sm);
+}
+.school-admin .site-icon-btn {
+  min-width: 44px;
+}
+.school-admin .site-icon-btn.danger {
+  color: var(--color-error);
+}
+.school-admin .site-add-button:hover,
+.school-admin .site-icon-btn:hover {
+  background: var(--color-paper-2);
+}
+.school-admin .site-preview-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.school-admin .site-preview-heading h2 {
+  font-size: var(--text-xl);
+}
+.school-admin .site-preview-heading span {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.school-admin .site-live-preview {
+  min-height: 0;
+  max-width: 100%;
+}
+.school-admin .site-live-preview .school-hero,
+.school-admin .site-live-preview .school-section {
+  width: 100%;
+  margin: 0;
+  min-height: 340px;
+  padding: var(--space-xl);
+}
+.school-admin .site-live-preview .hero-copy :is(h1, h2) {
+  font-size: var(--text-3xl);
+}
+.school-admin .site-live-preview .hero-copy > p {
+  font-size: var(--text-md);
+}
+.school-admin .site-live-preview .school-inline-image {
+  height: 280px;
+}
+.school-admin .editor-note,
+.school-admin [role='status'] {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  margin-top: var(--space-lg);
+}
+:is(.school-site, .school-admin, .school-admin-gate)
+  :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+  transition: none;
+}
+.school-site .has-background :is(a, button):focus-visible {
+  outline-color: var(--color-paper);
+}
+:is(.school-site, .school-admin) :is(button, a):active {
+  transform: translateY(1px);
+}
+.school-admin :is(button, input, select, textarea):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1050px) {
+  .school-site .school-header {
+    flex-wrap: wrap;
+  }
+  .school-site .school-nav {
+    gap: var(--space-md);
+  }
+  .school-site .school-hero {
+    padding: var(--space-xl);
+  }
+}
+@media (max-width: 800px) {
+  .school-site .school-header {
+    min-height: 80px;
+  }
+  .school-site .school-menu-btn {
+    display: grid;
+    place-items: center;
+  }
+  .school-site .school-nav {
+    display: none;
+    position: static;
+    width: 100%;
+    padding: var(--space-md) 0;
+    box-shadow: none;
+    background: var(--color-paper);
+  }
+  .school-site .school-nav.open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .school-site .school-hero {
+    width: calc(100% - 32px);
+    min-height: 500px;
+    padding: var(--space-xl) var(--space-lg);
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .school-site .hero-copy {
+    flex: initial;
+  }
+  .school-site .hero-copy :is(h1, h2) {
+    font-size: clamp(2.25rem, 8vw, 3.5rem);
+  }
+  .school-site .hero-copy > p {
+    font-size: var(--text-md);
+  }
+  .school-site .school-inline-image {
+    width: 100%;
+    height: 300px;
+  }
+  .school-site .school-section {
+    padding: var(--space-2xl) var(--space-lg);
+  }
+  .school-site .school-section-intro,
+  .school-site .school-section.has-section-image {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+  .school-site .school-section-image {
+    height: 300px;
+  }
+  .school-site .learning-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+  .school-site .learning-cards .site-card-image {
+    height: 260px;
+  }
+  .school-site .school-section.has-background {
+    padding: var(--space-xl) var(--space-lg);
+  }
+  .school-site .school-cta .school-section-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .school-site .school-footer {
+    flex-direction: column;
+    padding: var(--space-xl) var(--space-lg);
+    gap: var(--space-lg);
+  }
+  .school-site .school-footer > div {
+    order: initial;
+  }
+  .school-admin .site-edit-grid,
+  .school-admin .site-edit-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .school-admin .site-live-preview .school-hero,
+  .school-admin .site-live-preview .school-section {
+    padding: var(--space-lg);
+  }
+  .school-admin > header {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 430px) {
+  .school-site .school-topline {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2xs);
+  }
+  .school-site .school-topline span:last-child {
+    display: inline;
+  }
+  .school-site .school-header {
+    padding-inline: var(--space-md);
+    gap: var(--space-xs);
+  }
+  .school-site .school-brand {
+    max-width: calc(100% - 52px);
+    font-size: var(--text-xs);
+  }
+  .school-site .school-brand small {
+    font-size: var(--text-xs);
+  }
+  .school-site .school-hero {
+    margin-top: var(--space-md);
+  }
+  .school-site .hero-actions {
+    margin-bottom: 0;
+  }
+  .school-admin .site-preview-heading {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.school-site, .school-admin) *,
+  :is(.school-site, .school-admin) *::before,
+  :is(.school-site, .school-admin) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

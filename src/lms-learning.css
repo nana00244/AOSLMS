@@ -1,0 +1,504 @@
+/* Hallmark · theme: brand · shape: app screen · genre: editorial · redesign: full · signature: the school workbook · v2.0.0 */
+/* Critique: subject navigation and readable exercises replace decorative book art; lesson content and answer states retain their meaning. */
+@media screen {
+  .app-shell .learning-hub {
+    --lh-navy: var(--lms-forest);
+    --lh-blue: var(--lms-ink);
+    --lh-green: var(--lms-positive);
+    --lh-line: var(--lms-rule);
+    --lh-paper: var(--lms-paper);
+    --lh-muted: var(--lms-muted);
+    color: var(--lms-ink);
+    background: var(--lms-paper);
+    font-family: var(--lms-body);
+    border: 0;
+    border-radius: 0;
+  }
+  .app-shell .lh-masthead {
+    background: var(--lms-forest);
+    color: var(--lms-on-forest);
+  }
+  .app-shell .lh-masthead h1 {
+    color: var(--lms-on-forest);
+  }
+  .app-shell .lh-brand > span {
+    background: var(--lms-clear);
+    color: var(--lms-active);
+    border-radius: 0;
+  }
+  .app-shell .lh-school {
+    color: var(--lms-on-forest-muted);
+  }
+  .app-shell .lh-hero {
+    display: grid;
+    background: var(--lms-well);
+    color: var(--lms-ink);
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--lms-space-xl);
+    padding: var(--lms-space-xl);
+  }
+  .app-shell .lh-hero h2 {
+    font-size: 38px;
+    font-weight: 700;
+    margin-top: 0;
+  }
+  .app-shell .lh-hero p {
+    color: var(--lms-muted);
+    font-size: 16px;
+  }
+  .app-shell .lh-subject-directory {
+    align-self: center;
+    border-left: 1px solid var(--lms-rule);
+    padding-left: var(--lms-space-xl);
+  }
+  .app-shell .lh-subject-directory h3 {
+    font-size: 18px;
+    margin: 0 0 var(--lms-space-sm);
+  }
+  .app-shell .lh-subject-directory button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    gap: var(--lms-space-md);
+    min-height: 44px;
+    padding: var(--lms-space-sm) 0;
+    background: var(--lms-clear);
+    color: var(--lms-ink);
+    border: 0;
+    border-bottom: 1px solid var(--lms-rule);
+    font: inherit;
+    cursor: pointer;
+  }
+  .app-shell .lh-subject-directory button:hover {
+    background: var(--lms-selected);
+  }
+  .app-shell .lh-tabs {
+    padding-inline: 0;
+  }
+  .app-shell .lh-bank-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--lms-space-md);
+    margin-bottom: var(--lms-space-lg);
+    padding: var(--lms-space-lg);
+    border-block: 1px solid var(--lms-rule);
+    background: var(--lms-well);
+  }
+  .app-shell .lh-bank-note strong {
+    display: block;
+    color: var(--lms-ink);
+    margin-bottom: var(--lms-space-xs);
+  }
+  .app-shell .lh-bank-note span {
+    color: var(--lms-muted);
+    font-size: 14px;
+  }
+  .app-shell .lh-tabs button[aria-current='page'] {
+    color: var(--lms-ink);
+    border-bottom-color: var(--lms-gold);
+  }
+  .app-shell .lh-course-section,
+  .app-shell .lh-section {
+    padding-inline: 0;
+  }
+  .app-shell .lh-course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .lh-course {
+    border: 0;
+    border-top: 2px solid var(--lms-gold);
+    border-radius: 0;
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+  }
+  .app-shell .lh-course > header,
+  .app-shell .lh-course > footer {
+    background: var(--lms-well);
+    color: var(--lms-muted);
+  }
+  .app-shell .lh-subject-icon {
+    background: var(--lms-clear);
+    color: var(--lms-ink);
+    border-radius: 0;
+    font-family: var(--lms-body);
+  }
+  .app-shell .lh-lesson-row {
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+  }
+  .app-shell .lh-lesson-row:hover {
+    background: var(--lms-selected);
+  }
+  .app-shell .lh-lesson-row small,
+  .app-shell .lh-course > footer,
+  .app-shell .lh-count {
+    font-size: 12px;
+    color: var(--lms-muted);
+  }
+  .app-shell .lh-summary {
+    justify-content: flex-start;
+    gap: var(--lms-space-xl);
+    padding-inline: 0;
+  }
+  .app-shell .lh-summary strong {
+    color: var(--lms-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .app-shell
+    :is(
+      .lh-curriculum-note,
+      .lh-footer,
+      .lh-outline,
+      .lh-standard,
+      .lh-tip,
+      .lh-metrics,
+      .lh-question-editor
+    ) {
+    background: var(--lms-well);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+    border-radius: 0;
+  }
+  .app-shell
+    :is(
+      .lh-resource,
+      .lh-assignment,
+      .lh-article,
+      .lh-history > div,
+      .nacca-card,
+      .nacca-question-card
+    ) {
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+    border-radius: var(--lms-radius);
+    box-shadow: none;
+  }
+  .app-shell :is(.lh-resource, .lh-assignment, .lh-history, .nacca-question-card) :is(p, small) {
+    color: var(--lms-muted);
+  }
+  .app-shell
+    :is(.lh-reading, .lh-article-heading, .lh-outline, .lh-standard, .lh-tip)
+    :is(p, h2, h3, small) {
+    color: var(--lms-ink);
+  }
+  .app-shell .lh-outline > button {
+    color: var(--lms-muted);
+  }
+  .app-shell .lh-outline > button.active {
+    background: var(--lms-selected);
+    color: var(--lms-ink);
+  }
+  .app-shell .lh-question > label {
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-field-rule);
+  }
+  .app-shell .lh-question > label.selected {
+    background: var(--lms-selected);
+    color: var(--lms-ink);
+    border-color: var(--lms-ink);
+  }
+  .app-shell .lh-question > label.correct {
+    background: var(--lms-selected);
+    color: var(--lms-positive);
+    border-color: var(--lms-positive);
+  }
+  .app-shell .lh-eyebrow {
+    color: var(--lms-muted);
+    letter-spacing: 0;
+    font-weight: 400;
+    font-size: 13px;
+  }
+  .app-shell .nacca-hero {
+    background: var(--lms-forest);
+    color: var(--lms-on-forest);
+    border-radius: 0;
+  }
+  .app-shell .nacca-hero :is(h2, em, p) {
+    color: var(--lms-on-forest);
+    font-style: normal;
+  }
+  .app-shell .nacca-pill {
+    background: var(--lms-clear);
+    color: var(--lms-on-forest);
+    border-color: var(--lms-forest-rule);
+    border-radius: var(--lms-radius);
+  }
+  .app-shell .nacca-question-card:hover {
+    box-shadow: none;
+  }
+  .app-shell .practice-arena-app-container {
+    background: var(--lms-paper);
+    color: var(--lms-ink);
+    font-family: var(--lms-body);
+  }
+  .app-shell .practice-arena-top-header {
+    background: var(--lms-forest);
+    color: var(--lms-on-forest);
+    border-color: var(--lms-forest-rule);
+    min-height: 60px;
+    height: auto;
+    padding-block: var(--lms-space-sm);
+  }
+  .app-shell
+    .practice-arena-top-header
+    :is(
+      .practice-arena-logo-text,
+      em,
+      .practice-arena-explore-badge,
+      .practice-arena-curriculum-tag
+    ) {
+    color: var(--lms-on-forest);
+    font-style: normal;
+  }
+  .app-shell .practice-arena-role-badge {
+    background: var(--lms-active);
+    color: var(--lms-active-ink);
+  }
+  .app-shell .practice-arena-header-back {
+    color: var(--lms-on-forest) !important;
+  }
+  .app-shell .practice-arena-sidebar {
+    background: var(--lms-well);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+    transition: none;
+  }
+  .app-shell .practice-arena-sidebar-header {
+    background: var(--lms-well);
+  }
+  .app-shell
+    .practice-arena-sidebar
+    :is(
+      h4,
+      h5,
+      small,
+      .practice-arena-unit-breadcrumb,
+      .practice-arena-item-name,
+      .practice-arena-item-code,
+      .practice-arena-list-heading
+    ) {
+    color: var(--lms-ink);
+    letter-spacing: 0;
+  }
+  .app-shell .practice-arena-course-icon {
+    background: var(--lms-clear);
+    color: var(--lms-ink);
+    border-radius: 0;
+  }
+  .app-shell :is(.practice-arena-sidebar-footer, .practice-arena-mode-tabs) {
+    background: var(--lms-well);
+    color: var(--lms-muted);
+    border-color: var(--lms-rule);
+  }
+  .app-shell .practice-arena-sidebar-toggle {
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-field-rule);
+    box-shadow: none;
+    transition: none;
+  }
+  .app-shell .practice-arena-mode-tabs button {
+    color: var(--lms-muted);
+    transition: none;
+  }
+  .app-shell .practice-arena-mode-tabs button.active {
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-gold);
+  }
+  .app-shell .practice-arena-exercise-item {
+    color: var(--lms-ink);
+  }
+  .app-shell .practice-arena-exercise-item:hover,
+  .app-shell .practice-arena-exercise-item.active {
+    background: var(--lms-selected);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+  }
+  .app-shell .practice-arena-main-stage {
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+  }
+  .app-shell
+    :is(.practice-arena-stem-text, .practice-arena-instruction-label, .practice-arena-opt-text) {
+    color: var(--lms-ink);
+  }
+  .app-shell .practice-arena-question-header-rule {
+    background: var(--lms-rule);
+  }
+  .app-shell .practice-arena-option-row {
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-field-rule);
+    border-radius: var(--lms-radius);
+    transition: none;
+  }
+  .app-shell .practice-arena-option-row:hover,
+  .app-shell .practice-arena-option-row.selected {
+    background: var(--lms-selected);
+    color: var(--lms-ink);
+    border-color: var(--lms-ink);
+    box-shadow: none;
+  }
+  .app-shell .practice-arena-option-row.correct {
+    background: var(--lms-selected);
+    color: var(--lms-ink);
+    border-color: var(--lms-positive);
+    box-shadow: none;
+  }
+  .app-shell .practice-arena-option-row.incorrect {
+    background: var(--lms-danger-well);
+    color: var(--lms-ink);
+    border-color: var(--lms-negative);
+    box-shadow: none;
+  }
+  .app-shell .practice-arena-opt-badge {
+    color: var(--lms-ink);
+    border-color: var(--lms-field-rule);
+    transition: none;
+  }
+  .app-shell .practice-arena-option-row.selected .practice-arena-opt-badge {
+    background: var(--lms-forest);
+    color: var(--lms-on-forest);
+    border-color: var(--lms-forest);
+  }
+  .app-shell .practice-arena-bottom-bar {
+    position: static;
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: var(--lms-space-md);
+    padding: var(--lms-space-md);
+    background: var(--lms-well);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+    box-shadow: none;
+  }
+  .app-shell :is(.practice-arena-hint-btn, .practice-arena-skip-btn, .practice-arena-restart-btn) {
+    background: var(--lms-clear);
+    color: var(--lms-ink);
+    border-color: var(--lms-field-rule);
+  }
+  .app-shell :is(.practice-arena-check-btn, .practice-arena-next-btn, .practice-arena-retry-btn) {
+    background: var(--lms-forest);
+    color: var(--lms-on-forest);
+    border-color: var(--lms-forest);
+  }
+  .app-shell
+    :is(
+      .practice-arena-hint-bubble,
+      .practice-arena-explanation-display,
+      .practice-arena-teacher-task-box,
+      .practice-arena-score-box
+    ) {
+    background: var(--lms-well);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+  }
+  .app-shell
+    :is(.learning-hub, .practice-arena-app-container)
+    :is(button, a, input, select, textarea):focus-visible {
+    outline: 3px solid var(--lms-focus);
+    outline-offset: 3px;
+    transition: none;
+  }
+  .app-shell :is(.learning-hub, .practice-arena-app-container) button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .app-shell :is(.learning-hub, .practice-arena-app-container) button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+  @media (max-width: 800px) {
+    .app-shell .practice-arena-top-header,
+    .app-shell .practice-arena-header-left,
+    .app-shell .practice-arena-header-right {
+      flex-wrap: wrap;
+      min-width: 0;
+      gap: var(--lms-space-sm);
+    }
+    .app-shell .practice-arena-top-header {
+      height: auto;
+      padding: var(--lms-space-md);
+    }
+    .app-shell .practice-arena-explore-badge {
+      flex-wrap: wrap;
+      padding: 0;
+    }
+    .app-shell .practice-arena-layout {
+      flex-direction: column;
+    }
+    .app-shell .practice-arena-main-stage {
+      order: 1;
+      width: 100%;
+    }
+    .app-shell .practice-arena-sidebar {
+      order: 2;
+      width: 100%;
+      border-right: 0;
+      border-top: 1px solid var(--lms-rule);
+    }
+    .app-shell .practice-arena-layout.sidebar-collapsed .practice-arena-sidebar {
+      display: none;
+    }
+    .app-shell .practice-arena-sidebar-toggle {
+      position: static;
+      order: 0;
+      align-self: flex-end;
+      width: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding-inline: var(--lms-space-md);
+      gap: var(--lms-space-sm);
+      border-radius: var(--lms-radius);
+      margin: var(--lms-space-sm);
+    }
+    .app-shell .practice-arena-sidebar-toggle::after {
+      content: 'Topics';
+    }
+    .app-shell .practice-arena-question-content {
+      padding: var(--lms-space-lg);
+      overflow-wrap: anywhere;
+    }
+    .app-shell .practice-arena-question-header-rule {
+      margin-inline: var(--lms-space-lg);
+    }
+    .app-shell .practice-arena-option-row {
+      padding: var(--lms-space-md);
+    }
+    .app-shell .practice-arena-bar-center,
+    .app-shell .practice-arena-bar-right {
+      flex-wrap: wrap;
+    }
+    .app-shell .lh-hero,
+    .app-shell .lh-course-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell .lh-hero {
+      padding: var(--lms-space-lg);
+    }
+    .app-shell .lh-subject-directory {
+      padding: 0;
+      border: 0;
+    }
+    .app-shell .lh-hero h2 {
+      font-size: 30px;
+    }
+    .app-shell .lh-summary {
+      gap: var(--lms-space-md);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app-shell :is(.learning-hub, .practice-arena-app-container) * {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

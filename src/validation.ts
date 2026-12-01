@@ -30,6 +30,13 @@ const url = z
   .string()
   .refine((value) => !value || /^https?:\/\//i.test(value))
   .optional();
+const schoolImagePresentation = {
+  imageDisplay: z.enum(['background', 'inline']).optional(),
+  imagePosition: z.enum(['center', 'top', 'bottom', 'left', 'right']).optional(),
+  imageOverlay: z.number().int().min(60).max(90).optional(),
+  textPosition: z.enum(['left', 'center', 'right']).optional(),
+};
+
 export const workspaceSchema = z
   .object({
     version: z.literal(1),
@@ -303,6 +310,7 @@ export const workspaceSchema = z
             pages: z.record(
               z.string(),
               z.object({
+                ...schoolImagePresentation,
                 eyebrow: text,
                 title: text,
                 intro: text,
@@ -332,6 +340,7 @@ export const workspaceSchema = z
                       'divider',
                       'blank',
                     ]),
+                    ...schoolImagePresentation,
                     eyebrow: text,
                     mediaLayout,
                     slideSeconds: z.number().int().min(2).max(30).optional(),

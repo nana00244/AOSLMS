@@ -39,6 +39,7 @@ import { moveWebsiteElement } from './websiteElementMove';
 import { SiteInspector } from './SiteInspector';
 import { createSection, sectionTemplates } from './siteTemplates';
 import { useWebsiteDraft } from './useWebsiteDraft';
+import { readPendingSaves } from '../pendingSaves';
 import './website-studio.css';
 
 const dragType = 'application/x-school-section';
@@ -73,7 +74,7 @@ export function SchoolWebsiteBuilder({
   published: Site;
   source: Settings['publicSite'];
 }) {
-  const { update } = useStore();
+  const { update, retrySaves } = useStore();
   const version = useMemo(() => siteVersion(source), [source]);
   const { history, dispatch, problem } = useWebsiteDraft(owner, published, version);
   const site = history.current;
@@ -228,7 +229,13 @@ export function SchoolWebsiteBuilder({
           throw Error('The published site changed. Reload it before publishing.');
         return { ...state, settings: { ...state.settings, publicSite: next } };
       }, 'Published school website');
-      if (ok) {
+      // Workspace saves first acknowledge durable local storage. Publication
+      // additionally needs the cloud queue to confirm the settings change.
+      if (ok) await retrySaves();
+      const awaitingCloud = (await readPendingSaves(owner)).some((save) =>
+        save.changes.some((change) => change.collection === 'settings'),
+      );
+      if (ok && !awaitingCloud) {
         dispatch({ type: 'reset', site: next, base: nextVersion });
         setNotice('Website published.');
       } else

@@ -225,7 +225,7 @@ function Login() {
             )}
           </span>
           <div>
-            AYISATU OWEN<small>SCHOOLS</small>
+            Ayisatu Owen<small>Schools</small>
           </div>
           <button
             className="icon-btn theme-toggle login-theme-toggle"
@@ -237,37 +237,27 @@ function Login() {
           </button>
         </div>
         <div className="login-story-main">
-          <span className="story-tag">ONE SCHOOL. ENDLESS POSSIBILITIES.</span>
           <h1>
-            A little more
+            Your school day,
             <br />
-            connected.
-            <br />
-            <em>A lot more possible.</em>
+            all in one place.
           </h1>
           <p>
             A thoughtful space for learning, teaching, and everything that makes your school thrive.
           </p>
-          <div className="school-art" aria-hidden="true">
-            <div className="art-ring" />
-            <div className="art-building">
-              <GraduationCap size={68} />
-              <div className="art-windows">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <i key={i} />
-                ))}
-              </div>
+          <dl className="school-register">
+            <div>
+              <dt>Every day counts</dt>
+              <dd>Attendance, made simple</dd>
             </div>
-            <div className="art-card art-card-one">
-              <ClipboardCheck /> Every day counts<span>Attendance, made simple</span>
+            <div>
+              <dt>Room to grow</dt>
+              <dd>Celebrate every achievement</dd>
             </div>
-            <div className="art-card art-card-two">
-              <Award /> Room to grow<span>Celebrate every achievement</span>
-            </div>
-          </div>
+          </dl>
         </div>
         <div className="login-footer">
-          Knowledge is Power <span>Est. for a brighter tomorrow</span>
+          {data.settings.motto} <span>Ayisatu Owen Schools</span>
         </div>
       </section>
       <section className="login-panel">
@@ -280,7 +270,6 @@ function Login() {
             src={data.settings.crest || './crest.svg'}
             alt="School logo"
           />
-          <div className="eyebrow">WELCOME TO YOUR SCHOOL</div>
           <h2>Good to have you here.</h2>
           <p>
             Sign in with the credentials provided by your school administrator to access your
@@ -501,7 +490,7 @@ function Shell() {
             )}
           </span>
           <div>
-            Ayisatu Owen<small>SCHOOLS · SIS & LMS</small>
+            Ayisatu Owen<small>School workspace</small>
           </div>
         </Link>
         <button
@@ -511,7 +500,7 @@ function Shell() {
         >
           <X />
         </button>
-        <div className="nav-caption">YOUR WORKSPACE</div>
+        <div className="nav-caption">Your workspace</div>
         <nav aria-label="Main navigation">
           {items.map(({ label, path, icon: Icon }, i) => (
             <NavLink
@@ -532,9 +521,9 @@ function Shell() {
         </nav>
         <div className="sidebar-bottom">
           <div className="term-card">
-            <span className="live-dot" /> ACTIVE ACADEMIC TERM
+            Academic term
             <strong>
-              Term {data.settings.term} <span>·</span> {data.settings.year}
+              Term {data.settings.term} <span>/</span> {data.settings.year}
             </strong>
             <small>Growing together, every day.</small>
           </div>
@@ -593,7 +582,6 @@ function Shell() {
               className="notification"
             >
               <Bell size={19} />
-              <i />
             </Link>
             <Avatar name={me} />
           </div>

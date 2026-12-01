@@ -586,7 +586,9 @@ export function PracticeArenaPlayer({
 
         <div className="practice-arena-header-center">
           <div className="practice-arena-brand-logo">
-            <span className="practice-arena-leaf-icon">🌿</span>
+            <span className="practice-arena-leaf-icon">
+              <BookOpen size={20} />
+            </span>
             <span className="practice-arena-logo-text">
               AYISATU OWEN · <em>NaCCA LMS</em>
             </span>
@@ -946,9 +948,7 @@ export function PracticeArenaPlayer({
                     style={{
                       fontSize: 12,
                       fontWeight: 600,
-                      color: '#64748b',
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.5,
+                      color: 'var(--lms-muted)',
                     }}
                   >
                     {teacherTask
@@ -959,8 +959,8 @@ export function PracticeArenaPlayer({
                   <span
                     style={{
                       fontSize: 12,
-                      color: '#1865f2',
-                      background: '#eff6ff',
+                      color: 'var(--lms-ink)',
+                      background: 'var(--lms-well)',
                       padding: '2px 8px',
                       borderRadius: 4,
                       fontWeight: 500,

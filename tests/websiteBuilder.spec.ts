@@ -85,6 +85,70 @@ async function openEditor(page: Page, rejectPublish = false) {
   return { backend, saves: () => saves };
 }
 
+test('photo backgrounds preview and survive draft reload and publication', async ({
+  page,
+  browser,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const fixture = await openEditor(page);
+  await page.getByRole('button', { name: 'Edit page hero', exact: true }).click();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 96;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = 'teal';
+    ctx.fillRect(0, 0, 96, 64);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page.getByLabel('Page hero image or video', { exact: true }).setInputFiles({
+    name: 'school.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(page.locator('.school-photo-hero .school-backdrop')).toBeVisible();
+  await page.getByLabel('Keep this part of the photo visible').selectOption('right');
+  await page.getByRole('combobox', { name: 'Text position', exact: true }).selectOption('center');
+  await page.getByLabel('Image darkening:').fill('80');
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit page hero', exact: true }).click();
+  await expect(page.getByLabel('Image darkening:')).toHaveValue('80');
+  await expect(page.locator('.school-photo-hero')).toHaveAttribute('data-text-position', 'center');
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
+  await page.getByRole('button', { name: 'Text and image', exact: true }).click();
+  await page.getByLabel('Reuse a website image').selectOption({ index: 1 });
+  await page.getByLabel('Image layout').selectOption('background');
+  await page.getByRole('combobox', { name: 'Text position', exact: true }).selectOption('right');
+  await expect(page.locator('[data-photo-background="true"]')).toHaveCSS('text-align', 'right');
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect.poll(fixture.saves).toBeGreaterThan(0);
+  const visitor = await browser.newPage({
+    baseURL: new URL(page.url()).origin,
+    viewport: { width: 375, height: 812 },
+  });
+  try {
+    await visitor.route('https://*.supabase.co/**', fixture.backend);
+    await visitor.goto('/#/school');
+    const hero = visitor.locator('.school-photo-hero');
+    await expect(hero.locator('.school-backdrop')).toBeVisible();
+    await expect(hero).toHaveAttribute('data-text-position', 'center');
+    await expect(hero).toHaveCSS('--image-overlay', '80%');
+    await expect(visitor.locator('[data-photo-background="true"] .school-backdrop')).toBeVisible();
+    const bounds = await hero.boundingBox();
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);
+  } finally {
+    await visitor.close();
+  }
+  await page.getByRole('button', { name: 'Edit page hero', exact: true }).click();
+  await page.getByLabel('Image layout').selectOption('inline');
+  await expect(page.locator('.school-photo-hero')).toHaveCount(0);
+  await page
+    .getByRole('group', { name: 'Page background and image' })
+    .getByRole('button', { name: 'Remove image' })
+    .click();
+  await expect(page.getByLabel('Reuse a website image')).toHaveValue('');
+});
+
 test('a school website draft can be composed, restored, previewed on mobile and published', async ({
   page,
   browser,

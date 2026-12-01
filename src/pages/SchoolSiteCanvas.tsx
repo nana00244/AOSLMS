@@ -35,6 +35,8 @@ import { useCanvasElementDrag } from './useCanvasElementDrag';
 import type { WebsiteElementMove } from './websiteElementMove';
 import { schoolLinkDestination } from './schoolSiteLinks';
 import './school-site-canvas.css';
+import { imagePresentation, imagePresentationStyle } from '../schoolImagePresentation';
+import { isWebsiteVideo } from '../schoolWebsiteAssets';
 
 type CanvasProps = {
   site: SchoolWebsiteContent;
@@ -333,6 +335,10 @@ function CanvasSection({
   dropTarget: ReturnType<typeof useCanvasElementDrag>['target'];
 }) {
   const ref = useRef<HTMLElement>(null);
+  const presentation = imagePresentation(section);
+  const background = Boolean(
+    section.image && !isWebsiteVideo(section.image) && presentation.display === 'background',
+  );
   const effect = section.design?.effect;
   useEffect(() => {
     const node = ref.current;
@@ -364,18 +370,23 @@ function CanvasSection({
       data-effect={effect}
       data-hide-mobile={section.design?.hideOnMobile}
       data-background={Boolean(section.design?.background)}
+      data-photo-background={background}
+      data-text-position={presentation.text}
       style={
         {
+          ...imagePresentationStyle(section),
           backgroundColor: section.design?.background,
-          textAlign: section.design?.align,
+          textAlign: background ? presentation.text : section.design?.align,
           '--section-ink': contrastingInk(section.design?.background),
         } as CSSProperties
       }
     >
+      {background && <img className="school-backdrop" src={section.image} alt="" />}
+      {background && <div className="school-backdrop-shade" aria-hidden="true" />}
       {onSelect && (
         <EditButton label={section.title || section.kind} onClick={() => onSelect(section.id)} />
       )}
-      <BlockContent site={site} section={section} />
+      <BlockContent site={site} section={background ? { ...section, image: '' } : section} />
       {onSelect && section.kind === 'blank' && !section.elements?.length && (
         <button type="button" className="school-blank-section" onClick={() => onSelect(section.id)}>
           Add elements to this section
@@ -408,6 +419,10 @@ export function SchoolSiteCanvas({
   const page = site.pages[pageKey] || site.pages.home;
   const drag = useCanvasElementDrag(page.blocks, onSelect ? onMoveElement : undefined);
   const home = pageKey === 'home';
+  const presentation = imagePresentation(page, home ? 'background' : 'inline');
+  const background = Boolean(
+    page.image && !isWebsiteVideo(page.image) && presentation.display === 'background',
+  );
   const [menu, setMenu] = useState(false);
   const navId = useId();
   const cta = page.blocks.find(
@@ -533,13 +548,19 @@ export function SchoolSiteCanvas({
         </nav>
       </header>
       <section
-        className={`school-region ${home ? 'school-hero' : 'school-page-hero'}`}
+        className={`school-region ${home ? 'school-hero' : 'school-page-hero'} ${background ? 'school-photo-hero' : ''}`}
+        data-text-position={presentation.text}
+        style={imagePresentationStyle(page)}
         data-edit-id="hero"
         data-studio-id={onSelect ? 'hero' : undefined}
         data-selected={Boolean(onSelect && selectedId === 'hero')}
       >
+        {background && (
+          <img className="school-backdrop" src={page.image} alt="" fetchPriority="high" />
+        )}
+        {background && <div className="school-backdrop-shade" aria-hidden="true" />}
         {onSelect && <EditButton label="page hero" onClick={() => onSelect('hero')} />}
-        {home ? (
+        {home || background ? (
           <div className="hero-copy">
             {heroText}
             {cta && (
@@ -551,11 +572,9 @@ export function SchoolSiteCanvas({
         ) : (
           heroText
         )}
-        {page.image ? (
+        {page.image && !background ? (
           <WebsiteMedia variant="hero" src={page.image} target={{}} layout={page.mediaLayout} />
-        ) : (
-          home && <SchoolIllustration site={site} />
-        )}
+        ) : null}
       </section>
       {page.blocks.map((section) => (
         <CanvasSection
