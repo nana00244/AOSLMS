@@ -92,6 +92,8 @@ test('photo backgrounds preview and survive draft reload and publication', async
   await page.setViewportSize({ width: 1440, height: 900 });
   const fixture = await openEditor(page);
   await page.getByRole('button', { name: 'Edit page hero', exact: true }).click();
+  await page.getByText('Page title typography', { exact: true }).click();
+  await page.getByLabel('Page title colour', { exact: true }).fill('#183f35');
   const png = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 96;
@@ -133,9 +135,11 @@ test('photo backgrounds preview and survive draft reload and publication', async
     await expect(hero.locator('.school-backdrop')).toBeVisible();
     await expect(hero).toHaveAttribute('data-text-position', 'center');
     await expect(hero).toHaveCSS('--image-overlay', '80%');
+    await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(249, 247, 241)');
     await expect(visitor.locator('[data-photo-background="true"] .school-backdrop')).toBeVisible();
     const bounds = await hero.boundingBox();
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);
+    expect(bounds!.width).toBe(375);
   } finally {
     await visitor.close();
   }

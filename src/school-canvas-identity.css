@@ -45,7 +45,9 @@
 .school-canvas[data-theme-color]
   [data-photo-background='true']
   :is(h2, h3, p, small, blockquote, summary) {
-  color: var(--color-paper);
+  /* Existing inline typography colours can be dark. Photo mode needs light
+     text over its dark scrim; inline media keeps the saved text colours. */
+  color: var(--color-paper) !important;
 }
 .school-canvas
   [data-photo-background='true']
@@ -110,10 +112,14 @@
 @container school-canvas (max-width: 800px) {
   .school-canvas .school-photo-hero {
     min-height: 500px;
+    width: 100%;
     margin: 0;
     padding: var(--space-lg);
   }
   .school-canvas .school-photo-hero .hero-copy h1 {
-    font-size: clamp(36px, 9cqw, 56px);
+    font-size: clamp(36px, 9cqw, 56px) !important;
+  }
+  .school-canvas .school-photo-hero .hero-copy p:not(.school-kicker) {
+    font-size: 18px !important;
   }
 }
