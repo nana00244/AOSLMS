@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-01",
+  "scope": "School website and LMS colour restyle",
+  "authority": "Owner explicitly specified white and blue; this replaces the former forest, cream and gold palette in design.md.",
+  "sources": ["design.md:10", "src/tokens.css:1", "src/lms-identity.css:3", "src/school-identity.css:9", "src/main.tsx:17"],
+  "preserved": ["School content and photographs", "Routes and data wiring", "Website editor typography controls", "Existing layouts and typefaces", "Semantic status colours", "Print layouts"],
+  "introduced": ["Shared white and royal-blue colour primitives", "Navy text and image scrims", "Pale-blue selection and focus states", "Navy dark mode", "Matching installed-app theme colours"],
+  "palette": {"white": "#ffffff", "blue": "#1457c6", "navy": "#102d54"},
+  "tone": "Clear school prospectus and practical school register",
+  "material": "Existing school photographs, crest, published content and synthetic LMS records used only for verification"
+}

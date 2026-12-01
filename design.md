@@ -6,13 +6,14 @@ The school website and LMS share a school-specific identity. Preserve the crest,
 
 - Public site: school prospectus, real school photographs and clear admissions access.
 - LMS: school register, practical tables, restrained controls and clear term context.
-- Palette: forest ink, warm cream and gold. Photographs remain natural beneath the adjustable text overlay.
+- Palette: school white (#ffffff) and royal blue (#1457c6), as requested by the owner. Navy text and overlays, pale-blue secondary surfaces and blue focus/selection states support the two school colours. Photographs remain natural beneath the adjustable text overlay.
+- Dark mode: navy canvas and sheets, light text and pale-blue actions. Semantic success, warning and error colours retain their meaning.
 - Public typography: Manrope headings, DM Sans body. Both are bundled locally.
 - LMS typography: the same families with a fixed, compact scale suitable for working screens.
 
 ## Sources
 
-- `src/tokens.css`: public palette, spacing and typography.
+- `src/tokens.css`: shared school colour primitives, public palette, spacing and typography. Legacy LMS forest/gold token names alias the blue palette for compatibility.
 - `src/school-identity.css`: public website and content studio.
 - `src/lms-identity.css`: LMS palette, dark theme and interface.
 - `src/lms-learning.css`: subject directory, workbook and responsive practice screens.

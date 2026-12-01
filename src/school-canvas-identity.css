@@ -1,4 +1,5 @@
-/* Hallmark · school prospectus · integration with the visual website studio */
+/* Hallmark · school prospectus · theme: school white and blue · redesign: restyle · surface: absolute · integration with the visual website studio */
+/* Critique: keep editable school photography legible with white text and focus rings against a navy scrim. */
 .school-canvas .school-photo-hero,
 .school-canvas .school-canvas-section[data-photo-background='true'] {
   position: relative;
@@ -79,6 +80,10 @@
   background: var(--color-paper);
   color: var(--color-ink);
   border-color: var(--color-paper);
+}
+.school-canvas .school-photo-hero :is(a, button):focus-visible,
+.school-canvas [data-photo-background='true'] :is(a, button):focus-visible {
+  outline-color: var(--school-white);
 }
 .school-canvas .school-select-region {
   z-index: 3;

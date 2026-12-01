@@ -1,4 +1,4 @@
-/* Hallmark · shared accessibility foundation · theme: brand · v2.0.0 */
+/* Hallmark · shared accessibility foundation · theme: school white and blue · surface: absolute · v2.0.0 */
 /* Existing LMS typography and print layouts retain their own scope. */
 html,
 body {
@@ -14,7 +14,7 @@ html {
 .school-site ::selection,
 .school-admin ::selection {
   background: var(--color-accent);
-  color: var(--color-ink);
+  color: var(--color-paper);
 }
 .school-site [hidden],
 .school-admin [hidden] {

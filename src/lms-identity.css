@@ -1,31 +1,32 @@
-/* Hallmark · theme: brand · shape: app screen · genre: editorial · redesign: full · signature: the school register · posture: committed forest navigation, restrained gold signal · v2.0.0 */
-/* Critique: a school register gives records, dates and working tools a common rhythm; the school identity replaces ornamental dashboard furniture. */
+/* Hallmark · theme: school white and blue (by request) · shape: app screen · genre: editorial · redesign: restyle · signature: the school register · posture: committed royal-blue navigation on white · modes: light+dark · surface: absolute · v2.0.0 */
+/* Critique: blue navigation ties the register to the public website; white sheets and blue-tinted selection keep busy records readable. */
 :root {
-  --lms-paper: #f9f7f1;
-  --lms-sheet: #fffdf8;
-  --lms-well: #eeece3;
-  --lms-ink: #24392f;
-  --lms-muted: #5d675f;
-  --lms-rule: #d4d7cb;
-  --lms-field-rule: #7c8a7e;
-  --lms-forest: #183f35;
-  --lms-forest-hover: #245a49;
-  --lms-on-forest: #f9f7f1;
-  --lms-on-forest-muted: #c9d7cd;
-  --lms-forest-rule: #496b5e;
-  --lms-gold: #b58b4a;
-  --lms-active: #ecd7aa;
-  --lms-active-ink: #253b30;
-  --lms-selected: #e5ecdf;
+  --lms-paper: var(--school-white);
+  --lms-sheet: var(--school-white);
+  --lms-well: var(--school-blue-tint);
+  --lms-ink: var(--school-navy);
+  --lms-muted: var(--school-blue-muted);
+  --lms-rule: var(--school-blue-rule);
+  --lms-field-rule: var(--school-blue-field);
+  /* Legacy token names remain compatible with the LMS and learning styles. */
+  --lms-forest: var(--school-blue);
+  --lms-forest-hover: var(--school-blue-hover);
+  --lms-on-forest: var(--school-white);
+  --lms-on-forest-muted: #e1ecff;
+  --lms-forest-rule: #719be0;
+  --lms-gold: var(--school-blue);
+  --lms-active: var(--school-white);
+  --lms-active-ink: var(--school-blue-hover);
+  --lms-selected: var(--school-blue-soft);
   --lms-positive: #246744;
   --lms-positive-well: #e7f0e5;
   --lms-warning-well: #f3ead6;
   --lms-negative: #a33935;
   --lms-warning: #785813;
   --lms-danger-well: #f8e9e4;
-  --lms-focus: #796017;
-  --lms-chart-fill: #367559;
-  --lms-chart-track: #dfe4d8;
+  --lms-focus: var(--school-blue);
+  --lms-chart-fill: var(--school-blue);
+  --lms-chart-track: var(--school-blue-soft);
   --lms-body: 'DM Sans', Arial, sans-serif;
   --lms-heading: 'Manrope', 'DM Sans', sans-serif;
   --lms-clear: transparent;
@@ -38,25 +39,29 @@
   --lms-width: 1440px;
 }
 [data-theme='dark'] {
-  --lms-paper: #17241f;
-  --lms-sheet: #1f2f28;
-  --lms-well: #283b31;
-  --lms-ink: #eeeede;
-  --lms-muted: #c0cabd;
-  --lms-rule: #465a4a;
-  --lms-field-rule: #839780;
-  --lms-forest: #132e27;
-  --lms-forest-hover: #245a49;
-  --lms-selected: #354b3b;
+  --lms-paper: #0d182b;
+  --lms-sheet: #15243b;
+  --lms-well: #1d304c;
+  --lms-ink: #f2f6ff;
+  --lms-muted: #b7c7df;
+  --lms-rule: #354d70;
+  --lms-field-rule: #8099bc;
+  --lms-forest: var(--school-navy);
+  --lms-forest-hover: #194981;
+  --lms-forest-rule: #5477a8;
+  --lms-gold: #90baff;
+  --lms-active: #dfebff;
+  --lms-active-ink: #113d79;
+  --lms-selected: #29476d;
   --lms-positive: #a6d6ae;
   --lms-positive-well: #253f2e;
   --lms-warning-well: #463a24;
   --lms-negative: #ffb4a2;
   --lms-warning: #eed79e;
   --lms-danger-well: #4b3029;
-  --lms-focus: #ecd7aa;
-  --lms-chart-fill: #a5cba4;
-  --lms-chart-track: #465b49;
+  --lms-focus: #90baff;
+  --lms-chart-fill: #90baff;
+  --lms-chart-track: #354d70;
 }
 @media screen {
   html,
@@ -135,7 +140,7 @@
     border-radius: 2px;
     font-weight: 500;
     min-height: 44px;
-    margin-bottom: 2px;
+    margin-bottom: var(--space-3xs);
     box-shadow: none;
   }
   .app-shell .sidebar .nav-link:hover:not(.active) {
@@ -1025,7 +1030,7 @@
   .login-page .login-story {
     background: var(--lms-forest);
     color: var(--lms-on-forest);
-    padding: var(--lms-space-xl) clamp(24px, 4vw, 64px);
+    padding: var(--lms-space-xl) clamp(var(--space-lg), 4vw, var(--space-2xl));
   }
   .login-page .login-story .brand {
     color: var(--lms-on-forest);
@@ -1073,7 +1078,7 @@
     color: var(--lms-on-forest);
   }
   .login-page .school-register dd {
-    margin: 4px 0 0;
+    margin: var(--space-2xs) 0 0;
     font-size: 14px;
     color: var(--lms-on-forest-muted);
   }

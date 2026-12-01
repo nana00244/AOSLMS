@@ -135,7 +135,7 @@ test('photo backgrounds preview and survive draft reload and publication', async
     await expect(hero.locator('.school-backdrop')).toBeVisible();
     await expect(hero).toHaveAttribute('data-text-position', 'center');
     await expect(hero).toHaveCSS('--image-overlay', '80%');
-    await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(249, 247, 241)');
+    await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(visitor.locator('[data-photo-background="true"] .school-backdrop')).toBeVisible();
     const bounds = await hero.boundingBox();
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);

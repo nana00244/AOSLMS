@@ -1,0 +1,24 @@
+[
+ {
+  "date": "2026-12-01",
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "app",
+  "theme": "school white and blue (by request)",
+  "shape": "existing school prospectus and school register",
+  "hero": "existing school photography with navy scrim and white lettering",
+  "nav": "blue masthead and LMS sidebar",
+  "footer": "existing contact colophon",
+  "imagery": "existing owner school photographs",
+  "photos": [],
+  "signature": "school life photographs and blue school register",
+  "waived": [
+   "7b",
+   "23",
+   "44c",
+   "79"
+  ],
+  "prompt": "The school colours are white and blue. Use REA and Hallmark, populate the school website and the lms with the school colours",
+  "review": "In-thread ship; zero Floor failures and zero unwaived Reflex findings; see review.md"
+ }
+]

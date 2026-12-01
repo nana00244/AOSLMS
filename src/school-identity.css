@@ -1,5 +1,7 @@
-/* Hallmark · shape: school prospectus · genre: editorial · theme: brand · redesign: full · hero: photograph behind text · nav: school masthead · footer: contact colophon · signature: school life at full scale · posture: committed forest · v2.0.0 */
+/* Hallmark · shape: school prospectus · genre: editorial · theme: school white and blue (by request) · redesign: restyle · hero: photograph behind text · nav: school masthead · footer: contact colophon · signature: school life at full scale · posture: committed blue navigation on white · surface: absolute · v2.0.0 */
 /* Hallmark · pre-emit critique: school photography carries the identity; the editor and public page share one rendering for a truthful preview. */
+/* Hallmark · waive 7b · surface: absolute · the owner requested white across the website and LMS, including register sheets and lettering over blue panels or photo scrims. */
+/* Hallmark · waive 23 · posture: committed · school blue intentionally fills the masthead and the login story panel as the owner's identity. */
 /* Hallmark · waive 44c · photograph behind text, user-requested background · a compact prospectus banner keeps the school information nearby. */
 /* Hallmark · waive 79 · compact photo banner with preserved content · the image fills its frame; the next section retains breathing room. */
 /* Hallmark · dropped onChange={(event) => upload(event · page and section image handlers now use SchoolImageControls onUpload; upload behavior is retained and exercised by browser tests. */
@@ -12,7 +14,7 @@
 .school-site,
 .school-admin,
 .school-admin-gate {
-  --forest: var(--color-ink);
+  --forest: var(--school-blue);
   --paper: var(--color-paper);
   color: var(--color-ink);
   background: var(--color-paper);
@@ -37,11 +39,23 @@
 .school-site p {
   text-wrap: pretty;
 }
+.school-site .school-kicker,
+.school-site .learning-cards article > p {
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.school-site .school-kicker span {
+  display: none;
+}
 .school-site .school-topline {
   height: auto;
   min-height: 36px;
   padding: var(--space-xs) max(var(--space-lg), calc((100% - 1280px) / 2));
-  background: var(--color-ink);
+  background: var(--school-blue);
   color: var(--color-paper);
   font-size: var(--text-xs);
   letter-spacing: 0;
@@ -78,7 +92,7 @@
   width: 48px;
   height: 48px;
   border-color: var(--color-accent);
-  color: var(--color-accent-ink);
+  color: var(--color-link);
   background: var(--color-paper);
 }
 .school-seal img {
@@ -99,10 +113,10 @@
   border-bottom-color: var(--color-accent);
 }
 .school-site .school-nav > a:hover {
-  color: var(--color-accent-ink);
+  color: var(--color-link);
 }
 .school-site .school-nav .school-lms {
-  background: var(--color-ink);
+  background: var(--school-blue);
   color: var(--color-paper);
   border-radius: var(--radius-card);
   padding: var(--space-sm) var(--space-md);
@@ -164,9 +178,9 @@
 .school-admin-gate .school-button {
   min-height: 48px;
   padding: var(--space-sm) var(--space-lg);
-  background: var(--color-ink);
+  background: var(--school-blue);
   color: var(--color-paper);
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--school-blue);
   border-radius: var(--radius-card);
   font-size: var(--text-sm);
   font-family: var(--font-body);
@@ -178,7 +192,7 @@
 }
 .school-site .school-button:hover,
 .school-admin .school-button:hover {
-  background: var(--color-ink-2);
+  background: var(--school-blue-hover);
   color: var(--color-paper);
   transform: none;
 }
@@ -334,7 +348,7 @@
   margin-bottom: var(--space-lg);
 }
 .school-site .learning-icon {
-  color: var(--color-accent-ink);
+  color: var(--color-link);
   background: var(--color-clear);
   width: auto;
   height: auto;

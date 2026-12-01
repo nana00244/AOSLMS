@@ -1,4 +1,15 @@
+/* Hallmark · theme: school white and blue (by request) · redesign: restyle · genre: editorial · surface: absolute · posture: committed blue navigation on white · v2.0.0 */
+/* Critique: the school colours connect the prospectus and working screens; white keeps records clear while blue carries navigation and actions. */
 :root {
+  --school-white: #ffffff;
+  --school-blue: #1457c6;
+  --school-blue-hover: #0c439c;
+  --school-navy: #102d54;
+  --school-blue-tint: #eef5ff;
+  --school-blue-soft: #dfebff;
+  --school-blue-muted: #4b6180;
+  --school-blue-rule: #c8d8ee;
+  --school-blue-field: #7188a8;
   --space-3xs: 2px;
   --space-2xs: 4px;
   --space-xs: 8px;
@@ -43,19 +54,20 @@
   --z-modal: 400;
   --z-toast: 500;
   --z-tooltip: 600;
-  --color-paper: #f9f7f1;
-  --color-paper-2: #eeece3;
-  --color-paper-3: #e3dfd2;
-  --color-ink: #183f35;
-  --color-ink-2: #245a49;
-  --color-muted: #52645b;
-  --color-rule: #cdd3c7;
-  --color-field-rule: #7c8a7e;
+  --color-paper: var(--school-white);
+  --color-paper-2: var(--school-blue-tint);
+  --color-paper-3: var(--school-blue-soft);
+  --color-ink: var(--school-navy);
+  --color-ink-2: var(--school-blue);
+  --color-muted: var(--school-blue-muted);
+  --color-rule: var(--school-blue-rule);
+  --color-field-rule: var(--school-blue-field);
   --color-clear: transparent;
-  --color-scrim: #102d25;
-  --color-accent: #b58b4a;
-  --color-accent-ink: #102d25;
-  --color-focus: #8b651f;
+  --color-scrim: var(--school-navy);
+  --color-accent: var(--school-blue);
+  --color-accent-ink: var(--school-white);
+  --color-link: var(--school-blue-hover);
+  --color-focus: var(--school-blue);
   --font-display: 'Manrope', ui-serif, serif;
   --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-body);
