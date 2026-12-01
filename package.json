@@ -37,7 +37,7 @@
     "@types/papaparse": "5.5.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "4.7.0",
+    "@vitejs/plugin-react": "6.3.0",
     "prettier": "3.10.1",
     "supabase": "2.120.0",
     "typescript": "5.9.3",
