@@ -104,6 +104,8 @@ self.addEventListener('fetch', event => {
 
 export default defineConfig({
   base: './',
+  // Do not expose every VITE_* variable supplied by the host (including Vercel metadata).
+  envPrefix: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_DEMO_MODE'],
   plugins: [react(), offlineApp()],
   build: { sourcemap: false },
   server: {
