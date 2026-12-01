@@ -134,7 +134,10 @@ export function getStudentStream(state: State, studentUserId: string): StudentSt
         if (assignment.classId !== classId) return false;
         if (assignment.term) {
           const asgnTerm = String(assignment.term);
-          if (asgnTerm !== String(state.settings.term) && asgnTerm !== `Term ${state.settings.term}`) {
+          if (
+            asgnTerm !== String(state.settings.term) &&
+            asgnTerm !== `Term ${state.settings.term}`
+          ) {
             return false;
           }
         }
@@ -151,7 +154,10 @@ export function getStudentStream(state: State, studentUserId: string): StudentSt
       .filter((resource) => {
         if (resource.term !== undefined && resource.term !== null && resource.term !== '') {
           const resTerm = String(resource.term);
-          if (resTerm !== String(state.settings.term) && resTerm !== `Term ${state.settings.term}`) {
+          if (
+            resTerm !== String(state.settings.term) &&
+            resTerm !== `Term ${state.settings.term}`
+          ) {
             return false;
           }
         }

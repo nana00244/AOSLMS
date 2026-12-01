@@ -4,7 +4,14 @@ import { normalizeTeachingAccess } from './accountRules.ts';
 import { removeStudents } from './studentRecords.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const finance = new Set(['payments', 'expenses', 'payroll', 'fees', 'studentConcessions', 'studentBills']);
+const finance = new Set([
+  'payments',
+  'expenses',
+  'payroll',
+  'fees',
+  'studentConcessions',
+  'studentBills',
+]);
 const academic = new Set([
   'assignments',
   'submissions',
@@ -18,7 +25,15 @@ const academic = new Set([
   'certificates',
   'messages',
 ]);
-const maps = new Set(['attendance', 'grades', 'remarks', 'conduct', 'fees', 'studentConcessions', 'studentBills']);
+const maps = new Set([
+  'attendance',
+  'grades',
+  'remarks',
+  'conduct',
+  'fees',
+  'studentConcessions',
+  'studentBills',
+]);
 export function canTeach(user: User, classId: string, subject?: string): boolean {
   if (user.role !== 'Teacher' || !user.classes.includes(classId)) return false;
   const subjects = user.classAllowedSubjects?.[classId];
@@ -56,13 +71,23 @@ function readable(state: State, user: User, key: string, id: string, value: any)
   if (key === 'teacherAssignments') return value.teacherUserId === user.id;
   if (key === 'logs') return false;
   // Non-administrators are locked to the active term and cannot access resources or coursework of other terms.
-  if (key === 'resources' && value?.term !== undefined && value?.term !== null && value?.term !== '') {
+  if (
+    key === 'resources' &&
+    value?.term !== undefined &&
+    value?.term !== null &&
+    value?.term !== ''
+  ) {
     const resTerm = String(value.term);
     if (resTerm !== String(state.settings.term) && resTerm !== `Term ${state.settings.term}`) {
       return false;
     }
   }
-  if (key === 'assignments' && value?.term !== undefined && value?.term !== null && value?.term !== '') {
+  if (
+    key === 'assignments' &&
+    value?.term !== undefined &&
+    value?.term !== null &&
+    value?.term !== ''
+  ) {
     const asgnTerm = String(value.term);
     if (asgnTerm !== String(state.settings.term) && asgnTerm !== `Term ${state.settings.term}`) {
       return false;
@@ -94,7 +119,9 @@ function entries(key: string, value: any): [string, any][] {
   if (key === 'settings' || key === 'classes' || key === 'version') return [['singleton', value]];
   if (maps.has(key)) return Object.entries(value || {});
   if (!Array.isArray(value)) {
-    throw new Error(`Invalid workspace data: ${key} must be a list. Reload the page and try again.`);
+    throw new Error(
+      `Invalid workspace data: ${key} must be a list. Reload the page and try again.`,
+    );
   }
   return value.map((row: any) => [typeof row === 'string' ? row : row.id, row]);
 }

@@ -7,7 +7,10 @@ export function shuffled<T>(items: readonly T[]): T[] {
   return result;
 }
 
-export function shuffledOptionIndices(options?: readonly string[], previous?: readonly number[]): number[] {
+export function shuffledOptionIndices(
+  options?: readonly string[],
+  previous?: readonly number[],
+): number[] {
   if (previous && previous.length === options?.length && previous.length > 1) {
     // A non-zero rotation moves every choice away from its previous letter.
     const shift = 1 + Math.floor(Math.random() * (previous.length - 1));

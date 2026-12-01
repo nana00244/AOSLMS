@@ -190,15 +190,20 @@ describe('server-side workspace access', () => {
     } as any;
     const reassigned = structuredClone(before);
     reassigned.students[0].classId = other.classId;
-    expect(changesBetween(before, reassigned).some(
-      (change) => change.collection === 'students' && change.id === first.id,
-    )).toBe(true);
+    expect(
+      changesBetween(before, reassigned).some(
+        (change) => change.collection === 'students' && change.id === first.id,
+      ),
+    ).toBe(true);
 
     const deleted = structuredClone(before);
     deleted.students = deleted.students.filter((s: { id: string }) => s.id !== first.id);
-    expect(changesBetween(before, deleted).some(
-      (change) => change.collection === 'students' && change.id === first.id && change.after === undefined,
-    )).toBe(true);
+    expect(
+      changesBetween(before, deleted).some(
+        (change) =>
+          change.collection === 'students' && change.id === first.id && change.after === undefined,
+      ),
+    ).toBe(true);
   });
   it('allows admin to delete students and reassign them to another class with accurate change diffs', () => {
     const admin: User = {
@@ -216,12 +221,20 @@ describe('server-side workspace access', () => {
     next.students[0].classId = 'Basic 3 - Yellow';
 
     const changes = changesBetween(base, next);
-    expect(changes.some((c) => c.collection === 'students' && c.id === first.id && c.after === undefined)).toBe(true);
-    expect(changes.some((c) => c.collection === 'students' && c.after?.classId === 'Basic 3 - Yellow')).toBe(true);
+    expect(
+      changes.some(
+        (c) => c.collection === 'students' && c.id === first.id && c.after === undefined,
+      ),
+    ).toBe(true);
+    expect(
+      changes.some((c) => c.collection === 'students' && c.after?.classId === 'Basic 3 - Yellow'),
+    ).toBe(true);
 
     const merged = applyChanges(base, admin, changes);
     expect(merged.students.some((s) => s.id === first.id)).toBe(false);
-    expect(merged.students.find((s) => s.id === next.students[0].id)?.classId).toBe('Basic 3 - Yellow');
+    expect(merged.students.find((s) => s.id === next.students[0].id)?.classId).toBe(
+      'Basic 3 - Yellow',
+    );
   });
   it('deletes multiple students and cascades related records from saved workspace maps', () => {
     const source = structuredClone(base);

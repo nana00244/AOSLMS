@@ -4,7 +4,12 @@ import { canTeach } from '../backendAccess';
 import type { User } from '../data';
 import { computingIndicators, computingQuestions } from './computingBank';
 import { historyIndicators, historyQuestions } from './historyBank';
-import { creativeArtsIndicators, creativeArtsQuestions, rmeIndicators, rmeQuestions } from './primaryCurriculumBank';
+import {
+  creativeArtsIndicators,
+  creativeArtsQuestions,
+  rmeIndicators,
+  rmeQuestions,
+} from './primaryCurriculumBank';
 import { currentPracticeCode, indicatorLessonId } from './indicatorLessonId';
 import { naccaHubLessons, naccaLevels, naccaSubjects } from './naccaBank';
 import { getLessonPracticeIndicator } from './practiceNavigation';
@@ -73,7 +78,10 @@ describe.each([
         const qs = questions.filter((q) => q.indicator_code === i.code);
         expect(qs, i.code).toHaveLength(20);
         if (subject === 'Creative Arts') {
-          expect(qs.filter((q) => q.type === 'mcq'), i.code).toHaveLength(19);
+          expect(
+            qs.filter((q) => q.type === 'mcq'),
+            i.code,
+          ).toHaveLength(19);
           expect(i.source_page, i.code).toBeGreaterThan(0);
         }
         expect(new Set(qs.map((q) => q.stem.trim().toLowerCase())).size, i.code).toBe(20);
@@ -136,7 +144,9 @@ it('keeps repeated printed codes distinct and honours curriculum section placeme
   ]) {
     expect(creativeArtsIndicators.some((indicator) => indicator.code === current)).toBe(true);
     expect(currentPracticeCode('Creative Arts', previous)).toBe(current);
-    expect(indicatorLessonId('Creative Arts', current)).toBe(indicatorLessonId('Creative Arts', previous));
+    expect(indicatorLessonId('Creative Arts', current)).toBe(
+      indicatorLessonId('Creative Arts', previous),
+    );
   }
   expect(creativeArtsIndicators.filter((i) => i.code.startsWith('B6.2.3.4.2'))).toHaveLength(2);
   expect(computingIndicators.filter((i) => i.code.startsWith('B6.1.1.1.3'))).toHaveLength(2);

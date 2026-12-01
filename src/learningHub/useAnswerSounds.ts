@@ -60,7 +60,10 @@ export function useAnswerSounds() {
     try {
       for (const source of sources.current) source.stop();
       const audio = getContext();
-      const ready = audio.resume().then(() => true, () => false);
+      const ready = audio.resume().then(
+        () => true,
+        () => false,
+      );
       return (results: Outcome[]) => {
         void Promise.all([ready, Promise.all(results.map((outcome) => load(outcome, audio)))])
           .then(([enabled, sounds]) => {
@@ -75,11 +78,13 @@ export function useAnswerSounds() {
                 source.disconnect();
                 sources.current.delete(source);
               };
-              const duration = results[index] === 'practice' ? Math.min(3, buffer.duration) : buffer.duration;
+              const duration =
+                results[index] === 'practice' ? Math.min(3, buffer.duration) : buffer.duration;
               source.start(when, 0, duration);
               when += duration;
             }
-          }).catch(() => {});
+          })
+          .catch(() => {});
       };
     } catch {
       return () => {};
