@@ -4927,6 +4927,12 @@ td .person {
   border-color: #29384d;
   box-shadow: 0 -8px 28px #00000030;
 }
+/* Keep unverified student reports out of browser print and Save as PDF output. */
+@media print {
+  .student-report-unverified {
+    display: none !important;
+  }
+}
 @media print {
   .bottom-nav,
   .sidebar-backdrop {

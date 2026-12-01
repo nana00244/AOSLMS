@@ -12,6 +12,7 @@ export default defineConfig({
         '**/attendanceWeekdays.spec.ts',
         '**/learningHub.spec.ts',
         '**/websiteBuilder.spec.ts',
+        '**/studentAccess.spec.ts',
       ],
   fullyParallel: true,
   workers: process.env.AOS_CLOUD_TESTS ? 1 : 2,

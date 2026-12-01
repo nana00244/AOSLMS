@@ -452,7 +452,7 @@ export function StudentFees() {
 export function ReportCardView() {
   const { data, ownId } = useStore();
   const reports = reportCardService.getReportCardsForStudent(data, ownId);
-  const [term, setTerm] = useState(reports[0]?.term ?? 0);
+  const [term, setTerm] = useState(data.settings.term);
   const report = reports.find((item) => item.term === term) || reports[0];
   if (!data.students.some((student) => student.id === ownId))
     return <Empty title="Student profile unavailable" />;
@@ -462,49 +462,67 @@ export function ReportCardView() {
         <PageHeader
           eyebrow="MY ACADEMIC RECORD"
           title="Terminal report card"
-          description="Certified continuous assessment (SBA 50%) and terminal examination (50%) records."
+          description="Continuous assessment (SBA 50%) and terminal examination (50%) records."
         />
         <Card>
           <Empty
-            title="No certified report cards yet"
-            text="Your official report card will appear here after the school certifies it."
+            title="No report cards yet"
+            text="Your report card will appear here when it is available."
           />
         </Card>
       </>
     );
   return (
-    <>
+    <div
+      className={
+        report.certified ? 'student-report-view' : 'student-report-view student-report-unverified'
+      }
+    >
       <PageHeader
-        eyebrow="CERTIFIED ACADEMIC RECORD"
+        eyebrow={report.certified ? 'VERIFIED ACADEMIC RECORD' : 'UNVERIFIED REPORT · VIEW ONLY'}
         title="Terminal report card"
         description={`${report.studentName} · ${report.classId} · Term ${report.term}, ${report.year}`}
         actions={
           <>
             <select
-              aria-label="Certified report term"
+              aria-label="Report term"
               value={report.term}
               onChange={(e) => setTerm(Number(e.target.value))}
             >
               {reports.map((item) => (
                 <option value={item.term} key={item.id}>
-                  Term {item.term}
+                  Term {item.term} · {item.certified ? 'Verified' : 'Unverified'}
                 </option>
               ))}
             </select>
-            <Button onClick={() => window.print()}>
-              <Printer size={16} /> Print official report
+            <Button
+              disabled={!report.certified}
+              onClick={() => {
+                if (report.certified) window.print();
+              }}
+            >
+              <Printer size={16} /> Print / Save PDF
             </Button>
           </>
         }
       />
+      {!report.certified && (
+        <p role="status" className="notice">
+          This report is unverified and may change. You can view it now. Printing and downloading
+          will be available after the school verifies it.
+        </p>
+      )}
       <Card className="student-print-area print-area">
         <div className="student-report-heading">
           <img src={data.settings.crest || './crest.svg'} alt="School crest" width="50" />
           <div>
             <h2>{data.settings.name}</h2>
-            <p>Official Terminal Report Card · Academic year {report.year}</p>
+            <p>
+              {report.certified ? 'Official' : 'Unverified'} Terminal Report Card · Academic year{' '}
+              {report.year}
+            </p>
           </div>
-          <ShieldCheck size={28} />
+          {report.certified && <ShieldCheck size={28} />}
         </div>
         <div className="student-report-summary">
           <Person name={report.studentName} sub={`${ownId} · ${report.classId}`} />
@@ -547,10 +565,16 @@ export function ReportCardView() {
           </div>
         )}
         <p className="student-certified">
-          <CheckCircle2 size={16} /> Certified by the school
+          {report.certified ? (
+            <>
+              <CheckCircle2 size={16} /> Verified by the school
+            </>
+          ) : (
+            'Unverified · View only'
+          )}
         </p>
       </Card>
-    </>
+    </div>
   );
 }
 

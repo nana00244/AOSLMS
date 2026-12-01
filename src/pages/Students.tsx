@@ -667,7 +667,11 @@ function StudentForm({
       >
         <div className="form-grid">
           <Field label="Full name">
-            <input required value={s.name} onChange={(e) => setS({ ...s, name: e.target.value })} />
+            <input
+              required={!student.id}
+              value={s.name}
+              onChange={(e) => setS({ ...s, name: e.target.value })}
+            />
           </Field>
           <Field label="Admission number" hint="Leave blank to generate an ID.">
             <input
@@ -691,7 +695,7 @@ function StudentForm({
           </Field>
           <Field label="Date of birth">
             <input
-              required
+              required={!student.id}
               type="date"
               max={today()}
               value={s.dob}
@@ -700,7 +704,7 @@ function StudentForm({
           </Field>
           <Field label="Enrollment date">
             <input
-              required
+              required={!student.id}
               type="date"
               value={s.enrolled}
               onChange={(e) => setS({ ...s, enrolled: e.target.value })}
