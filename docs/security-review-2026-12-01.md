@@ -36,10 +36,10 @@ The first Vercel frontend build failed. A local reproduction confirmed that Verc
 ## Remaining owner/platform work
 
 1. Enroll administrator accounts in MFA, then enforce AAL2 on privileged actions through a tested enrollment/recovery flow. The aggregate check found two active administrators and no verified MFA factors; blindly enforcing MFA now would lock them out. Also enable MFA on GitHub, Vercel and Supabase owner accounts.
-2. Enable [Supabase leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) in the project's Auth settings (plan availability applies). The post-change advisor still reports it disabled.
+2. Completed December 2: enabled [Supabase leaked-password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) in the project's Email Auth settings. The dashboard confirmed the save, and a fresh security advisor check no longer reports the leaked-password warning.
 3. Review hosting firewall/bot protection and Auth rate-limit/CAPTCHA settings, configure monitoring and alert delivery, and test backup restoration. These account-level controls were not silently assumed enabled.
 4. Offline records remain on authorized devices by design. Use device encryption, screen locks and controlled shared-device access. Server-side authorization cannot erase data already downloaded to an offline device.
 
-5. After granting GitHub workflow permission, move docs/security-workflow.yml to .github/workflows/security.yml and push to enable the prepared checks.
+5. The prepared workflow has been moved locally to .github/workflows/security.yml, with a manual trigger and a 20-minute job timeout. Activation is pending GitHub CLI workflow-scope authorization and a successful push/run. On December 2 the local dependency audit found zero vulnerabilities, Gitleaks scanned 107 commits without leaks, database rate-limit tests passed, the production build passed, and the production CSP browser test passed. The Supabase owner account also still requires MFA enrollment; the account Security page is ready for the owner to complete setup with their authenticator.
 
 Reference: [Supabase product security](https://supabase.com/docs/guides/security/product-security), [CSP documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy), and [RLS no-policy advisor explanation](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
