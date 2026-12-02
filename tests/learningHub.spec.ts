@@ -673,6 +673,7 @@ test('starting student practice and skipping play their own clips', async ({ pag
 test('completed adaptive practice and earlier device history appear in student Progress', async ({
   page,
 }) => {
+  test.setTimeout(90000); // This scenario reloads the full curriculum three times.
   const { hub } = await setup(page, 'Student');
   await page.evaluate(() =>
     localStorage.setItem(
@@ -694,6 +695,12 @@ test('completed adaptive practice and earlier device history appear in student P
       ]),
     ),
   );
+  // Reopen the app with this pre-existing device history before starting a new attempt.
+  // A hash-only navigation keeps the current in-memory Learning Hub snapshot.
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: /Understanding equivalent fractions/ }),
+  ).toBeVisible({ timeout: 30000 });
   await page.goto('/#/learning-hub?tab=Courses&practice=B6.5.4.1.1&subject=Science');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await expect.poll(() => hub.attempts.length).toBe(1);
@@ -704,7 +711,7 @@ test('completed adaptive practice and earlier device history appear in student P
   await expect(history.first()).toContainText('0%');
   await expect(history.last()).toContainText('75%');
   await page.reload();
-  await expect(history).toHaveCount(2);
+  await expect(history).toHaveCount(2, { timeout: 30000 });
   expect(hub.attempts).toHaveLength(1);
 });
 test('mobile practice keeps the question, answers and controls within the screen', async ({

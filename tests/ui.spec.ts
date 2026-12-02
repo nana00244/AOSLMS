@@ -195,6 +195,9 @@ test('roster import is repeatable and admin can bulk reassign and delete', async
   await page.getByRole('button', { name: 'Reassign selected' }).click();
   await page.getByLabel('Destination class').selectOption('Basic 2');
   await page.getByRole('button', { name: 'Confirm reassignment' }).click();
+  await expect
+    .poll(() => backend.state().students.map((s) => s.classId))
+    .toEqual(['Basic 2', 'Basic 2']);
   await page.reload();
   await expect(page.locator('tbody')).toContainText('Ama Mensah');
   const saved = backend.state();
@@ -203,6 +206,7 @@ test('roster import is repeatable and admin can bulk reassign and delete', async
   await page.getByRole('checkbox', { name: 'Select all filtered students', exact: true }).check();
   await page.getByRole('button', { name: 'Delete selected' }).click();
   await page.getByRole('button', { name: 'Confirm deletion' }).click();
+  await expect.poll(() => backend.state().students.length).toBe(0);
   await page.reload();
   await expect(page.getByText('No students found', { exact: true })).toBeVisible();
 });
@@ -236,6 +240,7 @@ test('accountant explicitly bills a class and edits an individual bill', async (
   await page.getByLabel('Billed student').selectOption('A');
   await page.getByLabel('Tuition billed (GH₵)').fill('75');
   await page.getByRole('button', { name: 'Save student bills' }).click();
+  await expect.poll(() => backend.state().studentBills['A|2026/2027|1']?.items.Tuition).toBe(75);
   await page.reload();
   const bills = backend.state().studentBills;
   expect(bills['A|2026/2027|1'].items.Tuition).toBe(75);
@@ -286,6 +291,9 @@ test('monthly attendance CSV matches names and class and preserves unmatched rec
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Attendance date')).toHaveValue('2026-09-01');
   await expect(page.getByLabel('Register term')).toHaveValue('2');
+  await expect
+    .poll(() => backend.state().attendance[`2026-09-09|2|${fixture.first.id}`])
+    .toBe('Absent');
   await page.reload();
   const marks = backend.state().attendance;
   expect(marks[`2026-09-08|2|${fixture.first.id}`]).toBe('Present');
