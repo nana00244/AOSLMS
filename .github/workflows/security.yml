@@ -20,9 +20,11 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=moderate
       - run: node scripts/test-api-security.mjs
+      - run: node scripts/test-mfa-storage.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --config playwright.security.config.ts
+      - run: npx playwright test --config playwright.offline.config.ts
       - name: Scan Git history for secrets
         shell: bash
         run: |

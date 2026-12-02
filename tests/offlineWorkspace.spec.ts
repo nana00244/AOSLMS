@@ -6,7 +6,7 @@ const owner = '00000000-0000-4000-8000-000000000001';
 const authKey = 'sb-itqfnzqksuacbeemrqok-auth-token';
 function session(userId = owner) {
   return {
-    access_token: 'offline-test-token',
+    access_token: `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: userId, aal: 'aal2' })).toString('base64url')}.synthetic-signature`,
     refresh_token: 'offline-test-refresh',
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     token_type: 'bearer',
@@ -151,6 +151,23 @@ async function editSchool(page: Page, name: string) {
   await page.getByRole('button', { name: 'Save all changes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save all changes', exact: true })).toBeEnabled();
 }
+
+test('password-only admin session cannot reopen a cached workspace offline', async ({
+  page,
+  context,
+}) => {
+  await prepare(page, context);
+  await page.evaluate((authKey) => {
+    const value = JSON.parse(localStorage.getItem(authKey)!);
+    value.access_token = `eyJhbGciOiJIUzI1NiJ9.${btoa(JSON.stringify({ sub: value.user.id, aal: 'aal1' }))}.synthetic`;
+    localStorage.setItem(authKey, JSON.stringify(value));
+  }, authKey);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Verify your sign-in' })).toBeVisible();
+  await expect(page.getByLabel('School name', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Prepared school', { exact: true })).toHaveCount(0);
+});
 
 test('expired-session offline reload retains edits, reconnect confirms once, and confirmed state reopens offline', async ({
   page,

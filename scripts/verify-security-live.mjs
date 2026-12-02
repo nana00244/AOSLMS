@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID, randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
+import { totp } from './totp.mjs';
 const project = JSON.parse(readFileSync('src/supabase-project.json', 'utf8'));
 const args = [
   '--yes',
@@ -29,6 +30,8 @@ const service = createClient(project.url, key, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const owned = [];
+const sessions = [];
+const ownedFiles = [];
 const results = [];
 const origin = 'https://aoslms-liard.vercel.app';
 async function call(endpoint, body, token, requestOrigin = origin) {
@@ -62,6 +65,7 @@ async function account(role) {
   });
   const signed = await client.auth.signInWithPassword(credentials);
   if (signed.error) throw signed.error;
+  sessions.push(signed.data.session.access_token);
   return { id, client, token: signed.data.session.access_token };
 }
 try {
@@ -104,12 +108,47 @@ try {
     'Student denied account administration and direct database/RPC access; deactivation blocks existing token',
   );
   const admin = await account('Administrator');
+  for (const endpoint of [
+    'workspace',
+    'admin-create-user',
+    'learning-hub',
+    'generate-report-remark',
+  ]) {
+    const denied = await call(endpoint, { action: 'load' }, admin.token);
+    assert.equal(denied.status, 403, `password-only admin denied ${endpoint}`);
+    assert.equal((await denied.json()).code, 'MFA_REQUIRED');
+  }
+  const filePath = `${admin.id}/mfa-${randomUUID()}.txt`;
+  const deniedUpload = await admin.client.storage
+    .from('learning-files')
+    .upload(filePath, 'synthetic test', { contentType: 'text/plain' });
+  assert.ok(deniedUpload.error, 'password-only admin storage upload denied');
+  const enrollment = await admin.client.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName: 'Temporary verification device',
+  });
+  if (enrollment.error) throw enrollment.error;
+  const verified = await admin.client.auth.mfa.challengeAndVerify({
+    factorId: enrollment.data.id,
+    code: totp(enrollment.data.totp.secret),
+  });
+  if (verified.error) throw verified.error;
+  admin.token = verified.data.access_token;
+  sessions.push(admin.token);
+  ownedFiles.push(filePath);
+  const upload = await admin.client.storage
+    .from('learning-files')
+    .upload(filePath, 'synthetic test', { contentType: 'text/plain' });
+  if (upload.error) throw upload.error;
+  results.push(
+    'Password-only administrators denied all four private APIs and storage; TOTP enrollment and verification enable AAL2 storage access',
+  );
   const load = await call('workspace', { action: 'load' }, admin.token);
   assert.equal(load.status, 200, 'authenticated administrator workspace load');
   await load.arrayBuffer();
   // Anchor to the start of a minute so the 30-request check cannot cross the quota window.
   const remaining = 60000 - (Date.now() % 60000);
-  if (remaining < 45000) await new Promise((resolve) => setTimeout(resolve, remaining + 100));
+  await new Promise((resolve) => setTimeout(resolve, Math.min(remaining + 100, 60000)));
   for (let i = 0; i < 30; i++)
     assert.equal((await call('admin-create-user', {}, admin.token)).status, 400);
   const limited = await call('admin-create-user', {}, admin.token);
@@ -118,12 +157,29 @@ try {
   results.push(
     'Administrator can load workspace; account API returns 429 after 30 requests with Retry-After',
   );
+  const reset = await service.auth.admin.mfa.deleteFactor({
+    userId: admin.id,
+    id: enrollment.data.id,
+  });
+  if (reset.error) throw reset.error;
+  const afterReset = await call('workspace', { action: 'load' }, admin.token);
+  assert.equal(afterReset.status, 403, 'owner MFA reset does not leave an admin unlocked');
+  assert.equal((await afterReset.json()).code, 'MFA_REQUIRED');
+  results.push('Owner-controlled factor reset requires enrollment again before admin API access');
   writeFileSync('.temp/security-live-api-results.json', JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results));
 } finally {
+  const cleanupErrors = [];
+  if (ownedFiles.length) {
+    const removed = await service.storage.from('learning-files').remove(ownedFiles);
+    if (removed.error) cleanupErrors.push(removed.error);
+  }
+  for (const token of sessions) await service.auth.admin.signOut(token, 'global');
   for (const id of owned) {
     const result = await service.auth.admin.deleteUser(id);
-    if (result.error) throw result.error;
+    if (result.error) cleanupErrors.push(result.error);
   }
+  if (cleanupErrors.length)
+    throw new AggregateError(cleanupErrors, 'Temporary account cleanup failed');
   console.log('Temporary verification accounts removed');
 }

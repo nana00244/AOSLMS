@@ -10,6 +10,7 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
   ) {
     super(message);
   }
@@ -111,7 +112,11 @@ export async function readJson(request: Request, maximumBytes: number): Promise<
 
 /** Database/provider errors may contain SQL details or identifiers. Never echo them. */
 export function errorResponse(error: unknown, fallback = 'Request failed') {
-  if (error instanceof HttpError) return json({ error: error.message }, error.status);
+  if (error instanceof HttpError)
+    return json(
+      { error: error.message, ...(error.code ? { code: error.code } : {}) },
+      error.status,
+    );
   const code = (error as { code?: unknown } | null)?.code;
   if (['57014', '55P03', '53300'].includes(String(code)))
     return json({ error: 'Service is busy. Please try again.', code }, 503);

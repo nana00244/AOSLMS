@@ -8,12 +8,17 @@ export class BackendError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code?: string,
   ) {
     super(message);
   }
 }
 export const isAccessDenied = (error: unknown) =>
-  error instanceof BackendError && (error.status === 401 || error.status === 403);
+  error instanceof BackendError &&
+  !isMfaRequired(error) &&
+  (error.status === 401 || error.status === 403);
+export const isMfaRequired = (error: unknown) =>
+  error instanceof BackendError && error.status === 403 && error.code === 'MFA_REQUIRED';
 
 export async function invokeBackend(name: string, body: unknown, expectedOwner?: string) {
   if (!supabase) throw new Error('Supabase is not configured');
@@ -35,9 +40,16 @@ export async function invokeBackend(name: string, body: unknown, expectedOwner?:
   if (error) {
     if (error.context instanceof Response) {
       const detail = await error.context.json().catch(() => null);
+      if (
+        error.context.status === 403 &&
+        detail?.code === 'MFA_REQUIRED' &&
+        typeof window !== 'undefined'
+      )
+        window.dispatchEvent(new Event('aos-mfa-required'));
       throw new BackendError(
         detail?.error || `Request failed (${error.context.status})`,
         error.context.status,
+        detail?.code,
       );
     }
     throw error;

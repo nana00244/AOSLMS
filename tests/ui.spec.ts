@@ -1,15 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { seed } from '../src/data';
+import { seed, type Role } from '../src/data';
+import { mockWorkspace } from './helpers/workspace';
 import { emptyState } from '../src/emptyState';
 import { applyChanges } from '../src/backendAccess';
-async function login(page: Page, role = 'Administrator') {
-  await page.goto('/');
-  await page
-    .getByRole('button', { name: role + ' ', exact: false })
-    .first()
-    .click();
-  await page.getByRole('button', { name: `Explore as ${role}` }).click();
-  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+const backends = new WeakMap<Page, Awaited<ReturnType<typeof mockWorkspace>>>();
+async function login(page: Page, role: Role = 'Administrator') {
+  if (!backends.has(page)) backends.set(page, await mockWorkspace(page));
+  await backends.get(page)!.login(role);
+  return backends.get(page)!;
 }
 
 test('compact grading grid preserves edits through search and contains horizontal scrolling', async ({
@@ -105,6 +103,7 @@ test('compact grading grid preserves edits through search and contains horizonta
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Save scores', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => state.assignments.some((a) => !!a.slotScores?.['GRID-0'])).toBe(true);
   const saved = state;
   const entries = saved.assignments.flatMap(
     (a: {
@@ -125,10 +124,10 @@ test('compact grading grid preserves edits through search and contains horizonta
 
 test('supplied multi-sheet workbook imports all classes once', async ({ page }) => {
   test.skip(!process.env.AOS_ROSTER_SAMPLE_PATH, 'Optional private reference workbook');
-  await login(page);
+  const backend = await login(page);
   const state = emptyState();
   state.users = seed().users.filter((u) => u.role === 'Administrator');
-  await page.evaluate((s) => localStorage.setItem('aos-lms-demo-v1', JSON.stringify(s)), state);
+  backend.replace(state);
   await page.reload();
   await page.goto('/#/students');
   async function upload() {
@@ -140,14 +139,12 @@ test('supplied multi-sheet workbook imports all classes once', async ({ page }) 
   await upload();
   await expect(page.getByRole('dialog')).toContainText('239 new students', { timeout: 20000 });
   await page.getByRole('button', { name: 'Apply roster updates' }).click();
-  const counts = await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('aos-lms-demo-v1')!);
-    return {
-      students: s.students.length,
-      classes: s.classes.length,
-      bills: Object.keys(s.studentBills).length,
-    };
-  });
+  await expect.poll(() => backend.state().students.length).toBe(239);
+  const counts = {
+    students: backend.state().students.length,
+    classes: backend.state().classes.length,
+    bills: Object.keys(backend.state().studentBills).length,
+  };
   expect(counts).toEqual({ students: 239, classes: 9, bills: 0 });
   await upload();
   await expect(page.getByRole('dialog')).toContainText(
@@ -157,7 +154,7 @@ test('supplied multi-sheet workbook imports all classes once', async ({ page }) 
 });
 
 test('roster import is repeatable and admin can bulk reassign and delete', async ({ page }) => {
-  await login(page);
+  const backend = await login(page);
   const state = emptyState();
   state.users = seed().users.filter((u) => u.role === 'Administrator' || u.role === 'Accountant');
   state.classes = ['Basic 1', 'Basic 2'];
@@ -174,7 +171,7 @@ test('roster import is repeatable and admin can bulk reassign and delete', async
       enrolled: '2026-10-11',
     },
   ];
-  await page.evaluate((s) => localStorage.setItem('aos-lms-demo-v1', JSON.stringify(s)), state);
+  backend.replace(state);
   await page.reload();
   await page.goto('/#/students');
   const buffer = Buffer.from(
@@ -200,7 +197,7 @@ test('roster import is repeatable and admin can bulk reassign and delete', async
   await page.getByRole('button', { name: 'Confirm reassignment' }).click();
   await page.reload();
   await expect(page.locator('tbody')).toContainText('Ama Mensah');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('aos-lms-demo-v1')!));
+  const saved = backend.state();
   expect(saved.students.every((s: { classId: string }) => s.classId === 'Basic 2')).toBe(true);
   expect(saved.studentBills).toEqual({});
   await page.getByRole('checkbox', { name: 'Select all filtered students', exact: true }).check();
@@ -211,10 +208,10 @@ test('roster import is repeatable and admin can bulk reassign and delete', async
 });
 
 test('accountant explicitly bills a class and edits an individual bill', async ({ page }) => {
-  await page.goto('/');
   const state = emptyState();
   state.users = seed().users.filter((u) => u.role === 'Administrator' || u.role === 'Accountant');
   state.classes = ['Basic 1'];
+  state.settings.year = '2026/2027';
   state.fees = { 'Basic 1': { Tuition: 100 } };
   state.students = ['A', 'B'].map((id) => ({
     id,
@@ -227,11 +224,8 @@ test('accountant explicitly bills a class and edits an individual bill', async (
     status: 'Active' as const,
     enrolled: '2026-10-11',
   }));
-  await page.evaluate((s) => {
-    localStorage.setItem('aos-lms-demo-v1', JSON.stringify(s));
-    sessionStorage.setItem('aos-role', 'Accountant');
-  }, state);
-  await page.reload();
+  const backend = await mockWorkspace(page, state, 'Accountant');
+  await backend.login();
   await page.goto('/#/accountant/fees');
   await page.getByRole('button', { name: 'Issue or edit student bills' }).click();
   await expect(page.getByRole('dialog')).toContainText('2 student(s) will be billed');
@@ -243,38 +237,38 @@ test('accountant explicitly bills a class and edits an individual bill', async (
   await page.getByLabel('Tuition billed (GH₵)').fill('75');
   await page.getByRole('button', { name: 'Save student bills' }).click();
   await page.reload();
-  const bills = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('aos-lms-demo-v1')!).studentBills,
-  );
+  const bills = backend.state().studentBills;
   expect(bills['A|2026/2027|1'].items.Tuition).toBe(75);
   expect(bills['B|2026/2027|1'].items.Tuition).toBe(100);
 });
 test('attendance persists and updates report card', async ({ page }) => {
-  await login(page);
+  const backend = await login(page);
   await page.goto('/#/attendance');
+  await page
+    .getByLabel('Attendance date')
+    .selectOption(Object.keys(backend.state().attendance)[0].split('|')[0]);
   await page.getByRole('button', { name: 'Mark all present' }).click();
   await page.getByRole('button', { name: /Save register/ }).click();
-  await expect(page.getByRole('status')).toContainText('Attendance saved');
+  await expect(page.locator('.toast')).toContainText('Attendance saved');
   await page.reload();
   await expect(
     page.getByRole('button', { name: 'Present', exact: true, pressed: true }),
   ).toHaveCount(6);
   await page.goto('/#/reports');
-  await expect(page.locator('.report-summary')).toContainText('1 / 1 days');
+  await expect(page.locator('.assessment-bar')).toContainText('ATTENDANCE: 1 OUT OF 1 SESSIONS');
 });
 
 test('monthly attendance CSV matches names and class and preserves unmatched records', async ({
   page,
 }) => {
-  await login(page);
-  const fixture = await page.evaluate((state) => {
-    const students = state.students.filter(
-      (s: { classId: string }) => s.classId === 'Basic 1 - Green',
-    );
-    state.attendance[`2026-09-08|2|${students[1].id}`] = 'Excused';
-    localStorage.setItem('aos-lms-demo-v1', JSON.stringify(state));
-    return { first: students[0], missing: students[1] };
-  }, seed());
+  const backend = await login(page);
+  const state = seed();
+  const students = state.students.filter(
+    (s: { classId: string }) => s.classId === 'Basic 1 - Green',
+  );
+  state.attendance[`2026-09-08|2|${students[1].id}`] = 'Excused';
+  backend.replace(state);
+  const fixture = { first: students[0], missing: students[1] };
   await page.reload();
   await page.goto('/#/attendance');
   await page.getByRole('button', { name: 'Import attendance CSV', exact: true }).click();
@@ -293,9 +287,7 @@ test('monthly attendance CSV matches names and class and preserves unmatched rec
   await expect(page.getByLabel('Attendance date')).toHaveValue('2026-09-01');
   await expect(page.getByLabel('Register term')).toHaveValue('2');
   await page.reload();
-  const marks = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('aos-lms-demo-v1')!).attendance,
-  );
+  const marks = backend.state().attendance;
   expect(marks[`2026-09-08|2|${fixture.first.id}`]).toBe('Present');
   expect(marks[`2026-09-09|2|${fixture.first.id}`]).toBe('Absent');
   expect(marks[`2026-09-08|2|${fixture.missing.id}`]).toBe('Excused');
@@ -331,13 +323,19 @@ test('payment recalculates balance and produces receipt', async ({ page }) => {
 test('teacher cannot open finance and student resources are scoped', async ({ page }) => {
   await login(page, 'Teacher');
   await page.goto('/#/finance');
-  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/unauthorized$/);
   await page.getByRole('button', { name: /Sarah Mensah Teacher/ }).click();
   await login(page, 'Student');
   await page.goto('/#/students');
-  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page).toHaveURL(/#\/unauthorized$/);
   await page.goto('/#/resources');
-  await expect(page.getByLabel('Resource class').locator('option')).toHaveCount(1);
+  await expect(page).toHaveURL(/#\/unauthorized$/);
+  expect(
+    backends
+      .get(page)!
+      .state()
+      .users.find((u) => u.role === 'Student')!.studentId,
+  ).toBeTruthy();
 });
 test('timetable rejects a double booking', async ({ page }) => {
   await login(page);
@@ -356,12 +354,9 @@ test('grading normalizes SBA and updates report', async ({ page }) => {
   await page.getByRole('button', { name: 'Save grade', exact: true }).click();
   await page.goto('/#/reports');
   await expect(
-    page
-      .locator('.report-table tbody tr')
-      .filter({ hasText: 'Integrated Science' })
-      .locator('td')
-      .nth(1),
-  ).toHaveText('40');
+    page.getByRole('row').filter({ hasText: 'Integrated Science' }).locator('td').nth(1),
+  ).toHaveText('8');
+  await expect.poll(() => backends.get(page)!.state().submissions[0].score).toBe(40);
 });
 for (const size of [
   { name: 'desktop', width: 1440, height: 1000 },
@@ -391,7 +386,7 @@ for (const size of [
       'settings',
     ]) {
       await page.goto('/#/' + route);
-      await expect(page.locator('main h1')).toBeVisible();
+      await expect(page.locator('main .page-header h1')).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth + 1,
       );
@@ -400,21 +395,28 @@ for (const size of [
     expect(errors).toEqual([]);
   });
 }
-test('CSV import maps columns and prevents duplicate admissions', async ({ page }) => {
+test('CSV roster import recognizes columns and prevents duplicate admissions', async ({ page }) => {
   await login(page);
   await page.goto('/#/students');
   await page.getByRole('button', { name: 'Bulk import', exact: true }).click();
-  await page.getByLabel('Choose roster (.csv or .xlsx)').setInputFiles({
+  await page.getByLabel('Roster file (.xlsx or .csv)').setInputFiles({
     name: 'students.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(
-      'First Name,Last Name,Admission No,Gender,Class\nTest,Learner,TEST-1,Female,Basic 6 - Gold\nTest,Learner,TEST-1,Female,Basic 6 - Gold',
+      'Full Name,Admission No,Gender,Class\nTest Learner,TEST-1,Female,Basic 6 - Gold\nTest Learner,TEST-1,Female,Basic 6 - Gold',
     ),
   });
-  await page.getByRole('button', { name: 'Import students', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText(
-    '1 students imported; 1 duplicate or invalid rows skipped',
-  );
+  await expect(page.getByRole('dialog')).toContainText('1 new students');
+  await page.getByRole('button', { name: 'Apply roster updates', exact: true }).click();
+  await expect
+    .poll(
+      () =>
+        backends
+          .get(page)!
+          .state()
+          .students.filter((s) => s.id === 'TEST-1').length,
+    )
+    .toBe(1);
 });
 test('backup requires confirmation and rejects tampering', async ({ page }) => {
   await login(page);
@@ -427,7 +429,7 @@ test('backup requires confirmation and rejects tampering', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Confirm restore' })).toBeDisabled();
   await page.getByLabel('Type RESTORE SYSTEM to confirm').fill('RESTORE SYSTEM');
   await page.getByRole('button', { name: 'Confirm restore' }).click();
-  await expect(page.getByRole('status')).toContainText('Demo workspace updated');
+  await expect(page.locator('.toast')).toContainText('School records restored.');
   await page.getByLabel('Upload restore file').setInputFiles({
     name: 'bad.json',
     mimeType: 'application/json',
@@ -453,35 +455,46 @@ test('mobile navigation and controlled dialog keyboard input work', async ({ pag
 
 test('student submits coursework and teacher can review it', async ({ page }) => {
   await login(page, 'Student');
-  await page.goto('/#/coursework');
-  await page.getByRole('button', { name: 'Open task', exact: true }).first().click();
+  await page.goto('/#/student/assignments');
+  await page
+    .locator('.card')
+    .filter({ hasText: 'Grammar & punctuation' })
+    .getByRole('link', { name: 'View assignment' })
+    .click();
   await page
     .getByLabel('Your response')
     .fill('My school is a place for learning. We share ideas and help each other.');
   await page.getByRole('button', { name: 'Submit assignment', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Your work has been submitted');
+  await expect(page.locator('.toast')).toContainText('Your work has been submitted');
   await page.getByRole('button', { name: /Kofi Mensah Boateng Student/ }).click();
   await login(page, 'Teacher');
   await page.goto('/#/coursework');
   await page
     .locator('.assignment-card')
     .filter({ hasText: 'Grammar & punctuation' })
-    .getByRole('button', { name: 'Grade now' })
+    .getByRole('button', { name: 'Open Excel grading sheet' })
     .click();
-  await expect(page.locator('tbody')).toContainText('Kofi Mensah Boateng');
+  await expect(page.getByRole('dialog').locator('tbody')).toContainText('Kofi Mensah Boateng');
+  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page
+    .locator('tbody tr')
+    .filter({ hasText: 'Kofi Mensah Boateng' })
+    .getByRole('button', { name: 'Review', exact: true })
+    .click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'My school is a place for learning. We share ideas and help each other.',
+  );
 });
 
-test('Excel workbook imports with mapped columns', async ({ page }) => {
+test('Excel workbook imports with roster columns', async ({ page }) => {
   await login(page);
   await page.goto('/#/students');
   await page.getByRole('button', { name: 'Bulk import', exact: true }).click();
   await page
-    .getByLabel('Choose roster (.csv or .xlsx)')
+    .getByLabel('Roster file (.xlsx or .csv)')
     .setInputFiles('tests/fixtures/students.xlsx');
-  await expect(
-    page.getByRole('heading', { name: 'Match your columns · 1 rows found' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Import students', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('1 new students');
+  await page.getByRole('button', { name: 'Apply roster updates', exact: true }).click();
   await page.getByRole('textbox', { name: 'Search name or admission number...' }).fill('XLSX-2001');
   await expect(page.locator('tbody')).toContainText('Akua Excel');
 });
@@ -570,11 +583,12 @@ test('pending timeout keeps navigation usable and retries the durable operation'
   await page.goto('/#/settings');
   await page.getByLabel('School name', { exact: true }).fill('Updated School');
   await page.getByRole('button', { name: 'Save all changes' }).click();
-  await expect(page.locator('.cloud-save-overlay')).toBeVisible();
+  const notice = page.getByRole('complementary', { name: 'Pending saves' });
+  await expect(notice).toContainText('syncing');
+  await expect.poll(() => operations.length).toBe(1);
   await page.getByRole('link', { name: 'Student directory', exact: true }).click();
   await expect(page).toHaveURL(/students/);
   releaseSave();
-  const notice = page.getByRole('complementary', { name: 'Pending saves' });
   await expect(notice).toContainText('retained on this device.');
   await expect(page.locator('.cloud-save-overlay')).toBeHidden();
   await notice.getByRole('button', { name: 'Show details' }).click();

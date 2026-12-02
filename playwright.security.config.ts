@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   outputDir: '.temp/security-test-results',
   testDir: './tests',
-  testMatch: 'security.spec.ts',
+  testMatch: ['security.spec.ts', 'mfa.spec.ts'],
   workers: 1,
   use: {
     baseURL: 'http://127.0.0.1:5206',

@@ -1,6 +1,6 @@
 import { loadPracticeHistory, type AutoPracticeRecord } from '../nacca/practiceHistory';
 import { indicatorLessonId } from './indicatorLessonId';
-import { invokeBackend, BackendError, isAccessDenied } from '../backend';
+import { invokeBackend, BackendError, isAccessDenied, isMfaRequired } from '../backend';
 import { supabase } from '../supabase';
 import {
   cacheHub,
@@ -62,9 +62,12 @@ async function invokeForOwner(owner: string, body: Record<string, unknown>) {
   if (error) {
     if (error.context instanceof Response) {
       const detail = await error.context.json().catch(() => null);
+      if (error.context.status === 403 && detail?.code === 'MFA_REQUIRED')
+        window.dispatchEvent(new Event('aos-mfa-required'));
       throw new BackendError(
         detail?.error || `Request failed (${error.context.status})`,
         error.context.status,
+        detail?.code,
       );
     }
     throw error;
@@ -170,6 +173,7 @@ export const loadHub = async (
       ? invokeForOwner(owner, { action: 'load' })
       : invokeBackend('learning-hub', { action: 'load' }));
   } catch (error) {
+    if (isMfaRequired(error)) throw error;
     if (isAccessDenied(error)) {
       if (owner) await forgetCachedHub(owner);
       throw error;

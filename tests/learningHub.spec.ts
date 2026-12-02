@@ -2,6 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { seed, type Role } from '../src/data';
 import type { HubSnapshot, LearningLesson } from '../src/learningHub/types';
 
+// The full curriculum is a large lazy module; allow its initial load separately
+// from the shorter assertions that verify individual interactions.
+test.setTimeout(60000);
+
 const lesson: LearningLesson = {
   id: 'hub-test-lesson',
   title: 'Understanding equivalent fractions',
@@ -148,6 +152,14 @@ async function setup(page: Page, role: Role) {
     return route.fulfill({ status: 400, json: { error: 'Unexpected test action' } });
   });
   await page.goto('/#/learning-hub');
+  await expect(page.getByRole('heading', { name: 'Learning Hub', exact: true })).toBeVisible({
+    timeout: 30000,
+  });
+  await expect(
+    page.getByRole('button', { name: /Understanding equivalent fractions/ }),
+  ).toBeVisible({
+    timeout: 30000,
+  });
   return { state, hub, requests };
 }
 
@@ -375,8 +387,16 @@ test('Learning Hub recommends practice from latest results and targets the selec
       createdAt: '2026-10-28T10:00:00Z',
     },
   );
-  await page.getByRole('button', { name: 'Refresh learning progress', exact: true }).click();
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().includes('/functions/v1/learning-hub') &&
+        response.request().postDataJSON()?.action === 'load',
+    ),
+    page.getByRole('button', { name: 'Refresh learning progress', exact: true }).click(),
+  ]);
   await page.getByRole('button', { name: 'Progress', exact: true }).click();
+  await expect(page).toHaveURL(/tab=Progress/);
   await expect(page.getByText('75%', { exact: true })).toBeVisible();
   const row = page.locator('.lh-progress-table tbody tr');
   await expect(row).toHaveCount(1);

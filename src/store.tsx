@@ -7,12 +7,15 @@ import { supabase, retainedAccountId, offlineAccessDisabledKey } from './supabas
 import { forgetCachedHub } from './learningHub/offlineHub';
 import { loginIdentifier } from './accountRules';
 import { emptyState } from './emptyState';
+import { MfaSecurity } from './components/MfaSecurity';
+import { retainedAssuranceLevel } from './supabase';
 import {
   loadWorkspace,
   commitPendingSave,
   commitPendingSaves,
   invokeBackend,
   isAccessDenied,
+  isMfaRequired,
   BackendError,
   type Snapshot,
   type SaveResult,
@@ -136,6 +139,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authProfile, setAuthProfile] = useState<User | undefined>();
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const mfaLocked = useRef(false);
   const [toast, setToast] = useState('');
   const [storageError, setStorageError] = useState('');
   const [connected, setConnected] = useState(navigator.onLine);
@@ -188,6 +193,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }
   function clearWorkspace() {
+    mfaLocked.current = false;
+    setMfaRequired(false);
     generation.current++;
     refreshing.current = null;
     refreshAgain.current = false;
@@ -211,6 +218,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     clearWorkspace();
     setStorageError('Sign in online to verify access. Pending entries remain on this device.');
     await Promise.all([forgetWorkspaceSnapshot(userId), forgetCachedHub(userId)]);
+  }
+  function requireAuthenticator() {
+    if (!owner.current) return;
+    generation.current++;
+    mfaLocked.current = true;
+    setMfaRequired(true);
+    snapshot.current = null;
+    dataRef.current = emptyState();
+    setData(dataRef.current);
+    setAuthProfile(undefined);
+    setRoleState(null);
+    setPendingCount(0);
+    setAuthLoading(false);
+  }
+  async function completeMfa() {
+    mfaLocked.current = false;
+    // Wait for an earlier denied load to finish before requesting a fresh snapshot.
+    await refreshing.current?.catch(() => {});
+    await refresh();
+    if (mfaLocked.current) throw Error('Authenticator verification is still required.');
+    setMfaRequired(false);
+    await retrySaves();
   }
   async function refresh(minimumRevision?: number) {
     if (!supabase || !owner.current) return;
@@ -245,6 +274,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         } else result = await loadWorkspace(snapshot.current?.revision);
       } catch (error) {
+        if (isMfaRequired(error)) throw error;
         if (isAccessDenied(error)) {
           await denyAccess(userId, current);
           throw error;
@@ -257,6 +287,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         offlineFallback = true;
       }
       let pending = await readPendingSaves(userId);
+      if (
+        offlineFallback &&
+        !('unchanged' in result) &&
+        result.state.users.some((u) => u.id === userId && u.role === 'Administrator') &&
+        retainedAssuranceLevel() !== 'aal2'
+      ) {
+        requireAuthenticator();
+        throw Error('Connect and verify your authenticator before opening administrator records.');
+      }
       if (
         current !== generation.current ||
         busy.current ||
@@ -299,7 +338,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }
   async function syncQueue() {
-    if (!owner.current || !supabase || !navigator.onLine) return;
+    if (!owner.current || !supabase || !navigator.onLine || mfaLocked.current) return;
     if (syncing.current) return syncing.current;
     const userId = owner.current,
       current = generation.current;
@@ -504,6 +543,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return;
     }
     let active = true;
+    window.addEventListener('aos-mfa-required', requireAuthenticator);
     // Auth token refresh can wait for the network. An existing local session may
     // reopen only its own previously authorized snapshot, including after expiry.
     const restoreOffline = async () => {
@@ -533,6 +573,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return;
         }
         owner.current = userId;
+        const cachedProfile = cached.state.users.find((u) => u.id === userId);
+        if (
+          mfaLocked.current ||
+          (cachedProfile?.role === 'Administrator' && retainedAssuranceLevel() !== 'aal2')
+        ) {
+          requireAuthenticator();
+          return;
+        }
         show(cached, pending);
         setWorkspaceCached(true);
         setAuthLoading(false);
@@ -558,6 +606,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (session) {
         const changedUser = owner.current !== session.user.id;
         if (changedUser) {
+          mfaLocked.current = false;
+          setMfaRequired(false);
           generation.current++;
           refreshing.current = null;
           refreshAgain.current = false;
@@ -577,7 +627,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setWorkspaceCached(false);
           setCacheError('');
         }
-        if (changedUser || (!snapshot.current && event !== 'TOKEN_REFRESHED'))
+        if (
+          !mfaLocked.current &&
+          (changedUser || (!snapshot.current && event !== 'TOKEN_REFRESHED'))
+        )
           window.setTimeout(async () => {
             const authGeneration = generation.current;
             if (!active || owner.current !== session.user.id) return;
@@ -651,6 +704,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       active = false;
       generation.current++;
       listener.subscription.unsubscribe();
+      window.removeEventListener('aos-mfa-required', requireAuthenticator);
       window.removeEventListener('online', connectivity);
       window.removeEventListener('offline', connectivity);
       window.removeEventListener('focus', reload);
@@ -874,7 +928,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         toggleTheme: () => setThemeState(theme === 'light' ? 'dark' : 'light'),
       }}
     >
-      {children}
+      {mfaRequired ? (
+        <main className="mfa-gate">
+          <MfaSecurity required onVerified={completeMfa} onSignOut={signOut} />
+        </main>
+      ) : (
+        children
+      )}
       {pendingCount > 0 && pendingHidden && (
         <button className="pending-save-reminder" onClick={() => setPendingHidden(false)}>
           Review {pendingCount} pending save{pendingCount === 1 ? '' : 's'}

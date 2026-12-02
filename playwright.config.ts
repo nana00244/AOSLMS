@@ -13,6 +13,7 @@ export default defineConfig({
         '**/learningHub.spec.ts',
         '**/websiteBuilder.spec.ts',
         '**/studentAccess.spec.ts',
+        '**/mfa.spec.ts',
       ],
   fullyParallel: true,
   workers: process.env.AOS_CLOUD_TESTS ? 1 : 2,
@@ -30,7 +31,7 @@ export default defineConfig({
   },
   webServer: {
     command: `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${port} --strictPort`,
-    env: process.env.AOS_CLOUD_TESTS ? { VITE_DEMO_MODE: 'false' } : { VITE_DEMO_MODE: 'true' },
+    env: { VITE_DEMO_MODE: 'false' },
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env.CI,
   },

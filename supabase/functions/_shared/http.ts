@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { allowedOrigins, HttpError, secureHandler } from './security.ts';
+import { requireMfa } from './mfa.ts';
 export { json, readJson, errorResponse } from './security.ts';
 
 export function serveApi(handler: (request: Request) => Promise<Response>) {
@@ -29,5 +30,6 @@ export async function authenticate(request: Request, endpoint: string) {
   const limit = await client.rpc('reserve_api_request', { actor: data.user.id, endpoint });
   if (limit.error) throw new HttpError(503, 'Request protection unavailable. Please try again.');
   if (!limit.data) throw new HttpError(429, 'Request limit reached. Please try again in a minute.');
+  await requireMfa(client, token, profile, data.user);
   return { client, profile, authUser: data.user };
 }

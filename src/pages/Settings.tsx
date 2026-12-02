@@ -1,4 +1,5 @@
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
+import { MfaSecurity } from '../components/MfaSecurity';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -36,6 +37,7 @@ import { isSupabaseConfigured } from '../supabase';
 import { invokeBackend } from '../backend';
 import { normalizeUsername, usernameAuthEmail, normalizeTeachingAccess } from '../accountRules';
 export function SettingsPage() {
+  const [securityOpen, setSecurityOpen] = useState(false);
   const { data, update, notify, theme, setTheme } = useStore();
   const [settings, setSettings] = useState(data.settings),
     [restore, setRestore] = useState<State | null>(null),
@@ -66,6 +68,14 @@ export function SettingsPage() {
   }
   return (
     <>
+      <Card>
+        <CardTitle title="Account security" />
+        <p>Protect your administrator account and keep a backup authenticator.</p>
+        <Button variant="secondary" onClick={() => setSecurityOpen(!securityOpen)}>
+          {securityOpen ? 'Close authenticator settings' : 'Manage authenticators'}
+        </Button>
+        {securityOpen && <MfaSecurity />}
+      </Card>
       <PageHeader
         eyebrow="MAKE IT YOUR SCHOOL"
         title="System settings"

@@ -6,6 +6,16 @@ const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY || project.publish
 
 export const authStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
 export const offlineAccessDisabledKey = `${authStorageKey}-offline-disabled`;
+/** UI-only offline guard; API authorization always verifies the signed token on the server. */
+export function retainedAssuranceLevel(): string | undefined {
+  try {
+    const token = JSON.parse(localStorage.getItem(authStorageKey) || 'null')?.access_token;
+    const part = token?.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+    return part ? JSON.parse(atob(part)).aal : undefined;
+  } catch {
+    return undefined;
+  }
+}
 /** Identify an existing local session only; all server access is still reauthorized. */
 export function retainedAccountId(): string | undefined {
   try {
