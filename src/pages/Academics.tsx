@@ -1677,7 +1677,12 @@ function ReportSheet({
     avg,
     peers.map((s) => average(data, s)),
   );
-  const attendance = attendanceSummary(data.attendance, student.id, data.settings.term);
+  const attendance = attendanceSummary(
+    data.attendance,
+    student.id,
+    data.settings.term,
+    data.conduct[`${student.id}|${data.settings.term}`],
+  );
   const rk = `${student.id}|${data.settings.term}`;
 
   // Calculations for total aggregates
@@ -1952,7 +1957,7 @@ function ReportCardEditor({
   const [positionOverride, setPositionOverride] = useState(conductData['positionOverride'] || '');
 
   // Attendance & Promotion
-  const attendance = attendanceSummary(data.attendance, student.id, term);
+  const attendance = attendanceSummary(data.attendance, student.id, term, conductData);
   const [promotedTo, setPromotedTo] = useState(conductData['promotedTo'] || '');
 
   // Subject Grades
@@ -2355,8 +2360,9 @@ function ReportCardEditor({
             </Field>
           </div>
           <p>
-            Updated automatically from all recorded weekdays in Term {term}. Present and Late count
-            as attended. Correct attendance in the register.
+            Updated automatically from the register for Term {term}. Total sessions counts distinct
+            school days recorded across the school. Present and Late count as attended; unmarked
+            days are not counted as present. Correct attendance in the register.
           </p>
         </fieldset>
 

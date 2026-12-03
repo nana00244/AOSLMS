@@ -1,6 +1,8 @@
 import { beforeAll, afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { seed } from './data';
 import { attitudeItems } from './reportAttitudes';
+import { overlayChanges } from './saveRecovery';
+import { attendanceSummary } from './attendanceSummary';
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn() }));
 vi.mock('../supabase/functions/_shared/http.ts', async () => ({
   ...(await import('../supabase/functions/_shared/security')),
@@ -79,12 +81,26 @@ function setup(completed: string[] = []) {
     active: true,
     classes: [],
   };
-  const rpc = vi.fn(async (name: string) => ({
-    data:
-      name === 'read_workspace_snapshot_json'
-        ? { document: state, profiles: [profile], revision: 4 }
-        : { revision: 5, alreadyApplied: false },
-  }));
+  let revision = 4;
+  const rpc = vi.fn(async (name: string, payload?: any) => {
+    if (name === 'read_workspace_snapshot_json')
+      return { data: { document: structuredClone(state), profiles: [profile], revision } };
+    if (name === 'commit_workspace_maps_once') {
+      Object.assign(state, overlayChanges(state, payload.changes));
+      // Model the database's derived report fields, which must be read back after commit.
+      for (const pupil of state.students) {
+        const key = `${pupil.id}|1`;
+        const summary = attendanceSummary(state.attendance, pupil.id, 1);
+        state.conduct[key] = {
+          ...state.conduct[key],
+          attendanceSource: 'register',
+          attendanceAttended: String(summary.attended),
+          attendanceTotal: String(summary.total),
+        };
+      }
+    }
+    return { data: { revision: ++revision, alreadyApplied: false } };
+  });
   const from = vi.fn(() => ({
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -174,7 +190,7 @@ test('recovery preview checks authenticated ownership and never invokes a write 
   expect(rejected.status).toBe(400);
   expect((await rejected.json()).error).toContain('another account');
 });
-test('photo saves use record deltas and reuse the committed snapshot', async () => {
+test('student saves use record deltas and read back database-derived report fields', async () => {
   const { rpc, state } = setup();
   const student = state.students[0];
   const response = await handler(
@@ -199,8 +215,45 @@ test('photo saves use record deltas and reuse the committed snapshot', async () 
   expect(rpc.mock.calls.map((c) => c[0])).toEqual([
     'read_workspace_snapshot_json',
     'commit_workspace_delta',
+    'read_workspace_snapshot_json',
   ]);
   const payload = (rpc.mock.calls as any)[1][1];
   expect(payload.delta.upserts.filter((row: any) => row.section === 'students')).toHaveLength(1);
   expect(payload).not.toHaveProperty('replacement');
+});
+
+test('attendance acknowledgement requests return a fresh snapshot with derived report totals', async () => {
+  const { rpc, state, key } = setup();
+  const dateKey = `2026-12-03|1|${state.students[0].id}`;
+  const response = await handler(
+    new Request('http://localhost/workspace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'save-pending',
+        response: 'ack',
+        operationId: op1,
+        changes: [
+          {
+            collection: 'attendance',
+            id: dateKey,
+            before: state.attendance[dateKey],
+            after: 'Present',
+          },
+        ],
+      }),
+    }),
+  );
+  expect(response.status).toBe(200);
+  const saved = await response.json();
+  expect(saved.state.attendance[dateKey]).toBe('Present');
+  expect(saved.state.conduct[key].attendanceSource).toBe('register');
+  expect(saved.state.conduct[key].attendanceTotal).toBe(
+    String(attendanceSummary(state.attendance, state.students[0].id, 1).total),
+  );
+  expect(rpc.mock.calls.map((c) => c[0])).toEqual([
+    'read_workspace_snapshot_json',
+    'commit_workspace_maps_once',
+    'read_workspace_snapshot_json',
+  ]);
 });

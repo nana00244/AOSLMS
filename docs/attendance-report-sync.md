@@ -19,4 +19,14 @@ REA observed rendered viewport pixels; it did not drive the changes or verify pr
 
 Validation in the original workspace: 187 unit tests passed (2 optional fixture tests skipped); all 5 targeted attendance/report browser checks passed; TypeScript, production build and formatting checks passed. Deployment preparation applied the attendance changes to the latest GitHub main while preserving its newer offline reports, authentication and test-fixture fixes. On that checkout, 242 unit tests passed (2 optional fixture tests skipped).
 
-The fix is a frontend change and requires deployment of the rebuilt frontend for existing hosted clients to receive it. No database migration is required.
+## Follow-up: school sessions and stored totals
+
+The follow-up audit confirmed a pupil with monthly Present counts of 14, 16, 14 and 3, plus 2 marked absences. The correct result is 47 attended out of 63 school session days, with 14 unmarked days. A pupil's 49 marked days is not the school-session denominator. Session days are distinct recorded weekdays across the school for the selected term; an entirely unrecorded day cannot be inferred to be a school session or holiday.
+
+Migration `20261203222626_register_report_attendance_totals.sql` recalculates every pupil's stored report totals whenever the workspace revision advances, in the same locked transaction as the register save and before realtime publication. It preserves all teacher marks and other conduct fields, and retains a restricted copy of the pre-migration conduct records. Even older clients cannot persist arbitrary report attendance overrides: the commit recalculates them. The generated `attendanceSource: register` marker identifies canonical totals in teacher/student-scoped snapshots.
+
+Attendance, conduct and pupil saves now return a freshly read database snapshot, including all report totals affected by the commit, instead of an acknowledgement containing only the manually changed entries. The frontend derives attended counts from marks and uses the canonical school-session denominator, falling back to distinct visible register dates when no canonical total exists.
+
+Production backfill verification: all 235 generated report records match their register aggregates, with zero mismatches. The count of 12,767 teacher marks and their checksum `100b499864b4f4239ea679ad7abe9734` were unchanged. A rolled-back production transaction verified that saving an obsolete attended total is corrected to 47/63 at commit.
+
+Validation: 244 unit tests passed, the PostgreSQL regression covers 47/63 plus insert/correction/delete, cross-pupil session totals, term isolation, legacy overrides and permissions, and five targeted browser checks passed. The production build passed. The workspace Edge Function and database migration are deployed; the frontend is published through the accompanying GitHub commit.

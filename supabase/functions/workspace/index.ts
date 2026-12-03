@@ -32,10 +32,18 @@ serveApi(async (request) => {
   try {
     const { client, profile } = await authenticate(request, 'workspace');
     const input = await readJson(request, 20 * 1024 * 1024);
+    // These writes also recalculate report totals in the database. A scoped acknowledgement
+    // cannot include all affected pupils, so return the complete confirmed projection.
+    const reportFieldsChanged = (input.saves || [input]).some((save: any) =>
+      save.changes?.some((change: any) =>
+        ['attendance', 'conduct', 'students'].includes(change.collection),
+      ),
+    );
     if (input.action === 'photo-urls')
       return json(await signStudentPhotos(client, profile, input.photos));
     if (
       input.response === 'ack' &&
+      !reportFieldsChanged &&
       (input.action === 'save-batch' || (input.action === 'save-pending' && isFastSave(input)))
     )
       return json(await scopedSave(client, profile, input));
@@ -248,7 +256,10 @@ serveApi(async (request) => {
       );
     } else if (input.action !== 'load') return json({ error: 'Unknown action' }, 400);
     // Loads reuse the snapshot already read. Only writes need a post-commit read.
-    const current = savedSnapshot || (requestWasSave ? await readSnapshot() : stored);
+    const current =
+      requestWasSave && reportFieldsChanged
+        ? await readSnapshot()
+        : savedSnapshot || (requestWasSave ? await readSnapshot() : stored);
     snapshotCache.remember(current);
     const currentProfiles = current.profiles.map((p: any) => (p.id === profile.id ? profile : p));
     const currentUser = currentProfiles.find((p: any) => p.id === profile.id);
