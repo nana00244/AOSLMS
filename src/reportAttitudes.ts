@@ -47,6 +47,7 @@ export type Attitudes = Partial<Record<AttitudeKey, string>>;
 export interface ReportConduct {
   attitudes?: Attitudes | null;
   promotedTo?: string;
+  // Legacy stored overrides are retained for compatibility, but reports use the register.
   attendanceAttended?: string;
   attendanceTotal?: string;
   rollOverride?: string;

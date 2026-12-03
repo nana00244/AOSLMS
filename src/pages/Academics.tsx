@@ -1,5 +1,5 @@
 import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../reportAttitudes';
-import { isSchoolAttendanceKey } from '../schoolDays';
+import { attendanceSummary } from '../attendanceSummary';
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { StudentPhoto } from '../components/StudentPhoto';
@@ -1677,10 +1677,7 @@ function ReportSheet({
     avg,
     peers.map((s) => average(data, s)),
   );
-  const marks = Object.entries(data.attendance).filter(
-    ([k]) => isSchoolAttendanceKey(k) && k.endsWith(`|${data.settings.term}|${student.id}`),
-  );
-  const attended = marks.filter(([, v]) => v === 'Present' || v === 'Late').length;
+  const attendance = attendanceSummary(data.attendance, student.id, data.settings.term);
   const rk = `${student.id}|${data.settings.term}`;
 
   // Calculations for total aggregates
@@ -1697,16 +1694,6 @@ function ReportSheet({
     value: savedAttitudes[key] || '-',
   }));
 
-  const customAttended =
-    conductData['attendanceAttended'] !== undefined && conductData['attendanceAttended'] !== ''
-      ? conductData['attendanceAttended']
-      : marks.length
-        ? attended
-        : '—';
-  const customTotalSessions =
-    conductData['attendanceTotal'] !== undefined && conductData['attendanceTotal'] !== ''
-      ? conductData['attendanceTotal']
-      : marks.length || '—';
   const customRoll = conductData['rollOverride'] || `${peers.length} Pupils`;
   const customPosition =
     conductData['positionOverride'] ||
@@ -1903,8 +1890,11 @@ function ReportSheet({
       {/* Attendance & Promotion Bar */}
       <section className="assessment-bar">
         <div>
-          ATTENDANCE: <strong style={{ color: '#1d4ed8' }}>{customAttended}</strong> OUT OF{' '}
-          <strong>{customTotalSessions}</strong> SESSIONS
+          ATTENDANCE:{' '}
+          <strong style={{ color: '#1d4ed8' }}>
+            {attendance.total ? attendance.attended : '—'}
+          </strong>{' '}
+          OUT OF <strong>{attendance.total || '—'}</strong> SESSIONS
         </div>
         <div>
           PROMOTED TO: <strong>{promotedTo || '—'}</strong>
@@ -1962,26 +1952,7 @@ function ReportCardEditor({
   const [positionOverride, setPositionOverride] = useState(conductData['positionOverride'] || '');
 
   // Attendance & Promotion
-  const marks = Object.entries(data.attendance).filter(
-    ([k]) => isSchoolAttendanceKey(k) && k.endsWith(`|${reportTerm}|${student.id}`),
-  );
-  const defaultAttended = marks.filter(([, v]) => v === 'Present' || v === 'Late').length;
-  const defaultTotalSessions = marks.length;
-
-  const [attended, setAttended] = useState(
-    conductData['attendanceAttended'] !== undefined
-      ? String(conductData['attendanceAttended'])
-      : marks.length
-        ? String(defaultAttended)
-        : '',
-  );
-  const [totalSessions, setTotalSessions] = useState(
-    conductData['attendanceTotal'] !== undefined
-      ? String(conductData['attendanceTotal'])
-      : marks.length
-        ? String(defaultTotalSessions)
-        : '',
-  );
+  const attendance = attendanceSummary(data.attendance, student.id, term);
   const [promotedTo, setPromotedTo] = useState(conductData['promotedTo'] || '');
 
   // Subject Grades
@@ -2137,8 +2108,6 @@ function ReportCardEditor({
               ...conductData,
               attitudes,
               promotedTo,
-              attendanceAttended: attended,
-              attendanceTotal: totalSessions,
               rollOverride: rollOverride.trim(),
               positionOverride: positionOverride.trim(),
             },
@@ -2371,24 +2340,24 @@ function ReportCardEditor({
             <Field label="Sessions Attended">
               <input
                 type="number"
-                min="0"
-                max="300"
-                value={attended}
-                onChange={(e) => setAttended(e.target.value)}
-                placeholder="e.g. 20"
+                value={attendance.total ? attendance.attended : ''}
+                readOnly
+                placeholder="No recorded sessions"
               />
             </Field>
             <Field label="Total Sessions">
               <input
                 type="number"
-                min="1"
-                max="300"
-                value={totalSessions}
-                onChange={(e) => setTotalSessions(e.target.value)}
-                placeholder="e.g. 20"
+                value={attendance.total || ''}
+                readOnly
+                placeholder="No recorded sessions"
               />
             </Field>
           </div>
+          <p>
+            Updated automatically from all recorded weekdays in Term {term}. Present and Late count
+            as attended. Correct attendance in the register.
+          </p>
         </fieldset>
 
         {/* Section 3: Subject Scores & Remarks */}
