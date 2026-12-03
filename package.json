@@ -41,7 +41,7 @@
     "prettier": "3.10.1",
     "supabase": "2.120.0",
     "typescript": "5.9.3",
-    "vite": "6.4.6",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "engines": {
