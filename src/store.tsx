@@ -22,6 +22,7 @@ import {
 } from './backend';
 import { parsePendingRecovery, type RecoveryRow } from './pendingRecovery';
 import { pendingSaveBatch } from './saveBatch';
+import { shouldPollWorkspace, WORKSPACE_POLL_MS } from './workspaceRefresh';
 import { changesBetween } from './backendAccess';
 import type { Change } from './backendAccess';
 import { migrateSchoolWebsiteImage } from './schoolWebsiteAssets';
@@ -126,7 +127,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const lastRefresh = useRef(0);
   const generation = useRef(0);
   const refreshing = useRef<Promise<void> | null>(null);
-  const refreshAgain = useRef(false);
+  const refreshAgain = useRef<number | undefined>(undefined);
   const serial = useRef<Promise<unknown>>(Promise.resolve());
   const pendingRef = useRef<PendingSave[]>([]);
   const writing = useRef(0);
@@ -197,7 +198,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMfaRequired(false);
     generation.current++;
     refreshing.current = null;
-    refreshAgain.current = false;
+    refreshAgain.current = undefined;
     owner.current = '';
     snapshot.current = null;
     dataRef.current = emptyState();
@@ -254,7 +255,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     )
       return;
     if (refreshing.current) {
-      refreshAgain.current = true;
+      // Concurrent focus, polling and manual reads share the pending request.
+      // A versioned invalidation only needs another read if this response misses it.
+      if (minimumRevision !== undefined)
+        refreshAgain.current = Math.max(refreshAgain.current ?? minimumRevision, minimumRevision);
       return refreshing.current;
     }
     const current = generation.current,
@@ -329,10 +333,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       if (refreshing.current === task) {
         refreshing.current = null;
-        if (refreshAgain.current) {
-          refreshAgain.current = false;
-          // An invalidation during a slow read needs one trailing read, not overlapping requests.
-          void refresh().catch(() => {});
+        if (refreshAgain.current !== undefined) {
+          const revision = refreshAgain.current;
+          refreshAgain.current = undefined;
+          void refresh(revision).catch(() => {});
         }
       }
     }
@@ -610,7 +614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setMfaRequired(false);
           generation.current++;
           refreshing.current = null;
-          refreshAgain.current = false;
+          refreshAgain.current = undefined;
           owner.current = session.user.id;
           setAuthLoading(true);
           setStorageError('');
@@ -698,7 +702,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.addEventListener('offline', connectivity);
     window.addEventListener('focus', reload);
     document.addEventListener('visibilitychange', reload);
-    const syncTimer = window.setInterval(reload, 30000);
+    // Retained work retries promptly; clean tabs use the single recovery poll.
+    const syncTimer = window.setInterval(() => {
+      if (pendingRef.current.length && !pendingRef.current[0]?.conflict) reload();
+      else if (navigator.onLine && document.visibilityState !== 'hidden') {
+        const profile = dataRef.current.users.find((u) => u.id === owner.current);
+        if (profile?.studentId)
+          void import('./learningHub/api')
+            .then(({ syncHubOffline }) => syncHubOffline(profile.id, profile.studentId))
+            .catch(() => {});
+      }
+    }, 30000);
     window.addEventListener('beforeunload', beforeUnload);
     return () => {
       active = false;
@@ -716,22 +730,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase || !authProfile?.id) return;
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
+    let connected = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let queuedRevision: number | undefined;
     let fullCheck = false;
     const reload = (revision?: number) => {
       if (revision === undefined) fullCheck = true;
       else queuedRevision = Math.max(queuedRevision ?? revision, revision);
-      clearTimeout(timer);
+      // A sustained edit burst must not postpone the read indefinitely.
+      if (timer) return;
       timer = setTimeout(() => {
+        timer = undefined;
+        // Keep hidden-tab invalidations until visibility returns, even if a
+        // recent successful read would otherwise suppress the focus check.
+        if (!active || document.visibilityState === 'hidden' || !navigator.onLine) return;
         const minimumRevision = fullCheck ? undefined : queuedRevision;
         queuedRevision = undefined;
         fullCheck = false;
-        if (active && document.visibilityState !== 'hidden') {
-          // External edits still arrive promptly; ignore own/duplicate revisions.
-          const task = minimumRevision === undefined ? retrySaves() : refresh(minimumRevision);
-          void task.catch(() => {});
-        }
+        // External edits still arrive promptly; ignore own/duplicate revisions.
+        const task = minimumRevision === undefined ? retrySaves() : refresh(minimumRevision);
+        void task.catch(() => {});
       }, 250);
     };
     const channel = supabase
@@ -745,13 +763,33 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         },
       )
       .subscribe((status) => {
+        connected = status === 'SUBSCRIBED';
         if (status === 'SUBSCRIBED') reload();
       });
-    const interval = setInterval(() => reload(), 60000);
+    const resume = () => {
+      if (fullCheck || queuedRevision !== undefined) reload(queuedRevision);
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
+    const interval = setInterval(() => {
+      if (
+        shouldPollWorkspace(
+          Date.now(),
+          lastRefresh.current,
+          connected,
+          pendingRef.current.length > 0 && !pendingRef.current[0]?.conflict,
+          document.visibilityState !== 'hidden',
+          navigator.onLine,
+        )
+      )
+        reload();
+    }, WORKSPACE_POLL_MS);
     return () => {
       active = false;
       clearTimeout(timer);
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('online', resume);
       void supabase?.removeChannel(channel);
     };
   }, [authProfile?.id]);

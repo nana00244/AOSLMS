@@ -89,20 +89,47 @@ export function LearningHub() {
   const assignmentId = params.get('assignment') || undefined;
   const progressStudent = role === 'Student' ? user?.studentId : undefined;
   const revision = useRef(0);
+  const inFlight = useRef<{ owner: string; task: Promise<void> } | null>(null);
+  const lastBackgroundRead = useRef({ owner: '', at: 0 });
   const reload = useCallback(
     async (background = false) => {
+      const owner = `${user?.id ?? ''}:${progressStudent ?? ''}`;
+      if (background) {
+        if (inFlight.current?.owner === owner) return inFlight.current.task;
+        if (
+          lastBackgroundRead.current.owner === owner &&
+          Date.now() - lastBackgroundRead.current.at < 60_000
+        )
+          return;
+      } else if (inFlight.current?.owner === owner) {
+        // Explicit refresh after a mutation must see the result of that mutation.
+        const waitingRevision = revision.current;
+        await inFlight.current.task;
+        if (revision.current !== waitingRevision) return;
+      }
       const request = ++revision.current;
       setError('');
+      const task = (async () => {
+        try {
+          const next = await loadHub(progressStudent, background, user?.id);
+          if (request === revision.current) {
+            setSnapshot(next);
+            lastBackgroundRead.current = { owner, at: Date.now() };
+          }
+        } catch (e) {
+          if (request === revision.current && isAccessDenied(e))
+            setSnapshot({ ...blank, offline: false, pendingReadings: 0 });
+          if ((!background || isAccessDenied(e)) && request === revision.current)
+            setError(e instanceof Error ? e.message : 'Learning Hub could not load.');
+        } finally {
+          if (request === revision.current) setLoading(false);
+        }
+      })();
+      inFlight.current = { owner, task };
       try {
-        const next = await loadHub(progressStudent, background, user?.id);
-        if (request === revision.current) setSnapshot(next);
-      } catch (e) {
-        if (request === revision.current && isAccessDenied(e))
-          setSnapshot({ ...blank, offline: false, pendingReadings: 0 });
-        if ((!background || isAccessDenied(e)) && request === revision.current)
-          setError(e instanceof Error ? e.message : 'Learning Hub could not load.');
+        await task;
       } finally {
-        setLoading(false);
+        if (inFlight.current?.task === task) inFlight.current = null;
       }
     },
     [progressStudent, user?.id],
@@ -119,17 +146,28 @@ export function LearningHub() {
     const refresh = () => {
       if (!document.hidden && navigator.onLine) void reload(true);
     };
-    const timer = window.setInterval(refresh, tab === 'Progress' ? 15000 : 60000);
+    const timer = window.setInterval(refresh, 60000);
+    const storage = (event: StorageEvent) => {
+      if (event.key !== `nacca_student_practice_history_${progressStudent}`) return;
+      // Only another tab's practice progress invalidates this view; theme and
+      // auth storage events must not repeatedly reload the full Hub.
+      lastBackgroundRead.current.at = 0;
+      refresh();
+    };
+    const online = () => {
+      lastBackgroundRead.current.at = 0;
+      refresh();
+    };
     window.addEventListener('focus', refresh);
-    window.addEventListener('online', refresh);
-    window.addEventListener('storage', refresh);
+    window.addEventListener('online', online);
+    window.addEventListener('storage', storage);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
-      window.removeEventListener('online', refresh);
-      window.removeEventListener('storage', refresh);
+      window.removeEventListener('online', online);
+      window.removeEventListener('storage', storage);
     };
-  }, [tab, reload]);
+  }, [progressStudent, reload]);
   const go = (next: string) => setParams({ tab: next });
   const open = (id: string, assignment?: string) =>
     setParams({ tab, lesson: id, ...(assignment ? { assignment } : {}) });

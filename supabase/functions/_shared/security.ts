@@ -118,6 +118,10 @@ export function errorResponse(error: unknown, fallback = 'Request failed') {
       error.status,
     );
   const code = (error as { code?: unknown } | null)?.code;
+  // PT409 is the intentional stale-revision signal. Accept the former code
+  // during rollout too; only the client can refresh/rebase these arguments.
+  if (code === 'PT409' || code === '40001')
+    return json({ error: 'Conflict: records changed. Reload and try again.', code }, 409);
   if (['57014', '55P03', '53300'].includes(String(code)))
     return json({ error: 'Service is busy. Please try again.', code }, 503);
   if ((error as { name?: string } | null)?.name === 'ZodError')

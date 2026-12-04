@@ -437,6 +437,105 @@ try {
     [JSON.stringify('Present')],
   );
   await db.exec('reset role');
+  // The performance migrations are DDL-only: even tuple identities, receipts,
+  // report values and revision notifications must remain unchanged on install.
+  await db.exec(sql('20261203222626_register_report_attendance_totals.sql'));
+  const preservedRows = async () =>
+    (
+      await db.query(`select jsonb_build_object(
+    'entries',(select jsonb_agg(to_jsonb(e) || jsonb_build_object('ctid',ctid::text) order by section,entry_key) from public.workspace_entries e),
+    'head',(select jsonb_agg(to_jsonb(h)) from public.workspace_head h),
+    'profiles',(select jsonb_agg(to_jsonb(p) order by id) from public.profiles p),
+    'receipts',(select jsonb_agg(to_jsonb(r) order by actor,operation_id) from public.workspace_save_receipts r),
+    'audit',(select jsonb_agg(to_jsonb(a) order by id) from public.audit_log a),
+    'revisions',(select jsonb_agg(to_jsonb(r)) from public.workspace_revisions r)) as saved`)
+    ).rows[0].saved;
+  const permissions = async () =>
+    (
+      await db.query(`select oid::regprocedure::text signature,proacl::text,prosecdef,proconfig
+    from pg_proc where oid in ('public.commit_workspace(bigint,jsonb,uuid,text)'::regprocedure,
+    'public.commit_workspace_delta(bigint,jsonb,uuid,text,uuid)'::regprocedure,
+    'public.commit_workspace_maps_once(bigint,jsonb,uuid,jsonb)'::regprocedure,
+    'private.refresh_report_attendance()'::regprocedure) order by 1`)
+    ).rows;
+  const safeRows = await preservedRows();
+  const safePermissions = await permissions();
+  await db.exec(sql('20261204143128_stop_workspace_conflict_retry_storm.sql'));
+  await db.exec(sql('20261204143133_skip_unrelated_report_attendance_recalculation.sql'));
+  assert.deepEqual(await preservedRows(), safeRows, 'performance migration must not touch records');
+  assert.deepEqual(await permissions(), safePermissions, 'ACLs, invoker and limits preserved');
+  const conflict = (error) => error.code === 'PT409' && /Conflict/.test(error.message);
+  await assert.rejects(
+    db.query('select public.commit_workspace($1,$2,$3,$4)', [-1, {}, actor, 'Synthetic conflict']),
+    conflict,
+  );
+  await assert.rejects(
+    db.query('select public.commit_workspace_delta($1,$2,$3,$4,$5)', [
+      -1,
+      { upserts: [], removals: [], structure: {} },
+      actor,
+      'Synthetic conflict',
+      null,
+    ]),
+    conflict,
+  );
+  await assert.rejects(
+    db.query('select public.commit_workspace_maps_once($1,$2,$3,$4)', [
+      -1,
+      [],
+      actor,
+      [{ id: '00000000-0000-4000-8000-000000009991' }],
+    ]),
+    conflict,
+  );
+  assert.deepEqual(await preservedRows(), safeRows, 'rejected stale saves retain all records');
+  const mapSave = async (changes, id) =>
+    db.query('select public.commit_workspace_maps_once($1,$2,$3,$4)', [
+      (await snapshot()).revision,
+      changes,
+      actor,
+      [{ id, event: 'Synthetic regression' }],
+    ]);
+  const conductTuples = async () =>
+    (
+      await db.query(
+        "select entry_key,ctid::text,value from public.workspace_entries where section='conduct' order by entry_key",
+      )
+    ).rows;
+  const beforeGrade = await conductTuples();
+  await mapSave(
+    [{ collection: 'grades', id: 'a', after: 42 }],
+    '00000000-0000-4000-8000-000000009992',
+  );
+  assert.deepEqual(await conductTuples(), beforeGrade, 'grade save must not rewrite report totals');
+  assert.equal(
+    (await db.query("select current_setting('aos.skip_report_attendance',true) flag")).rows[0]
+      .flag || '',
+    '',
+    'flag is transaction-local',
+  );
+  await mapSave(
+    [{ collection: 'attendance', id: '2026-10-20|1|a', after: 'Present' }],
+    '00000000-0000-4000-8000-000000009993',
+  );
+  assert.equal((await snapshot()).document.conduct['a|1'].attendanceAttended, '1');
+  await mapSave(
+    [{ collection: 'attendance', id: '2026-10-20|1|a', after: 'Absent' }],
+    '00000000-0000-4000-8000-000000009994',
+  );
+  assert.equal((await snapshot()).document.conduct['a|1'].attendanceAttended, '0');
+  await mapSave(
+    [{ collection: 'conduct', id: 'a|1', after: { attendanceAttended: '999' } }],
+    '00000000-0000-4000-8000-000000009995',
+  );
+  assert.equal(
+    (await snapshot()).document.conduct['a|1'].attendanceAttended,
+    '0',
+    'conduct edits still repair register totals',
+  );
+  console.log(
+    'PASS: DDL preserves every row and ACL; PT409 on all stale saves; grade-only skip; attendance/conduct recalculation.',
+  );
   console.log(
     'PASS: lossless migration; one-record writes; CAS; idempotency; array and map edits; profile revocation; realtime; private ACLs.',
   );

@@ -741,3 +741,22 @@ test('mobile practice keeps the question, answers and controls within the screen
   await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
   await expect(page.locator('.practice-arena-sidebar')).toBeVisible();
 });
+
+test('Learning Hub background reads reuse recent data and ignore unrelated storage events', async ({
+  page,
+}) => {
+  const { requests } = await setup(page, 'Teacher');
+  const loads = () => requests.filter((request) => request.action === 'load').length;
+  await page.getByRole('button', { name: 'Progress', exact: true }).click();
+  const baseline = loads();
+  await page.evaluate(() => {
+    for (let i = 0; i < 10; i++) {
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'aos-theme', newValue: 'dark' }));
+    }
+  });
+  await page.waitForTimeout(500);
+  expect(loads()).toBe(baseline);
+  await page.getByRole('button', { name: 'Refresh learning progress', exact: true }).click();
+  await expect.poll(loads).toBe(baseline + 1);
+});

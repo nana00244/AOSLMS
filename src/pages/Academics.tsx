@@ -1,6 +1,8 @@
 import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../reportAttitudes';
 import { attendanceSummary } from '../attendanceSummary';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { courseworkCellChanged } from '../courseworkGrid';
+import { buildReportMetrics, type ReportMetrics } from '../reportMetrics';
 import { flushSync } from 'react-dom';
 import { StudentPhoto } from '../components/StudentPhoto';
 import { preparePhotoUrls } from '../photoUrls';
@@ -231,12 +233,25 @@ export function Coursework() {
   const scoreSubject = scoreSubjects.includes(scoreSubjectSelection)
     ? scoreSubjectSelection
     : scoreSubjects[0];
-  const scorebookRows = data.students
-    .filter((pupil) => pupil.classId === cls && (!student || pupil.id === ownId))
-    .map((pupil) => {
-      const assessment = courseworkAssessment(data, pupil.id, cls, scoreSubject);
-      return { pupil, assessment, score: assessment.total ?? 0 };
-    });
+  const scorebookRows = useMemo(
+    () =>
+      data.students
+        .filter((pupil) => pupil.classId === cls && (!student || pupil.id === ownId))
+        .map((pupil) => {
+          const assessment = courseworkAssessment(data, pupil.id, cls, scoreSubject);
+          return { pupil, assessment, score: assessment.total ?? 0 };
+        }),
+    [
+      data.students,
+      data.assignments,
+      data.submissions,
+      data.settings.term,
+      cls,
+      student,
+      ownId,
+      scoreSubject,
+    ],
+  );
   const rankedScores = scorebookRows.map((row) => row.score);
   const scorebookExport = () =>
     csv(
@@ -662,6 +677,30 @@ export function Coursework() {
                   ) as FeedbackType;
                   if (!value && status === 'none') return [];
                   const score = value ? Number(value) : null;
+                  const feedbackReason = String(
+                    form.get(`feedback-${assignment.id}-${slot.slotKey}-${pupil.id}`) || '',
+                  ).trim();
+                  const submission = data.submissions.find(
+                    (item) => item.assignmentId === assignment.id && item.studentId === pupil.id,
+                  );
+                  const firstSlot =
+                    gridColumns.find((column) => column.assignment.id === assignment.id)?.slot
+                      .slotKey === slot.slotKey;
+                  if (
+                    !courseworkCellChanged(
+                      assignment,
+                      submission,
+                      pupil.id,
+                      slot.slotKey,
+                      firstSlot,
+                      {
+                        score,
+                        feedbackType: status,
+                        feedbackReason,
+                      },
+                    )
+                  )
+                    return [];
                   return [
                     [
                       assignment.id,
@@ -673,9 +712,7 @@ export function Coursework() {
                           assignment.slotScores?.[pupil.id]?.[slot.slotKey]?.maxPoints ??
                           slot.maxPoints,
                         feedbackType: status,
-                        feedbackReason: String(
-                          form.get(`feedback-${assignment.id}-${slot.slotKey}-${pupil.id}`) || '',
-                        ).trim(),
+                        feedbackReason,
                         updatedAt: new Date().toISOString(),
                       },
                     ] as const,
@@ -683,7 +720,7 @@ export function Coursework() {
                 }),
               );
               if (!updates.length) {
-                notify('Enter at least one score before saving.');
+                notify('No changed scores or feedback to save.');
                 return;
               }
               if (
@@ -1474,7 +1511,7 @@ export function Reports() {
   const [editing, setEditing] = useState(false);
   const [batch, setBatch] = useState(false);
   const term = role === 'Administrator' ? reportTerm : data.settings.term;
-  const viewData = { ...data, settings: { ...data.settings, term } };
+  const viewData = useMemo(() => ({ ...data, settings: { ...data.settings, term } }), [data, term]);
   const roster = data.students
     .filter(
       (s) =>
@@ -1484,6 +1521,13 @@ export function Reports() {
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const student = roster.find((s) => s.id === studentId) || roster[0];
+  const reportClassKey = JSON.stringify(
+    batch ? [...new Set(roster.map((pupil) => pupil.classId))] : student ? [student.classId] : [],
+  );
+  const reportMetrics = useMemo(
+    () => buildReportMetrics(viewData, JSON.parse(reportClassKey)),
+    [data.students, data.assignments, data.submissions, data.grades, term, reportClassKey],
+  );
   const editable = role === 'Administrator' || role === 'Teacher';
   useEffect(() => {
     const reset = () => setBatch(false);
@@ -1640,6 +1684,7 @@ export function Reports() {
               key={pupil.id}
               data={viewData}
               student={pupil}
+              metrics={reportMetrics.get(pupil.id)!}
               localDraft={!connected || pendingCount > 0}
             />
           ))}
@@ -1663,20 +1708,16 @@ export function Reports() {
 function ReportSheet({
   data,
   student,
+  metrics,
   localDraft = false,
 }: {
   data: State;
   student: Student;
+  metrics: ReportMetrics;
   localDraft?: boolean;
 }) {
-  const grades = studentGrades(data, student);
+  const { grades, classSize, position } = metrics;
   const hasGrades = grades.some((g) => g.recorded);
-  const peers = data.students.filter((s) => s.classId === student.classId);
-  const avg = average(data, student);
-  const position = rank(
-    avg,
-    peers.map((s) => average(data, s)),
-  );
   const attendance = attendanceSummary(
     data.attendance,
     student.id,
@@ -1699,10 +1740,9 @@ function ReportSheet({
     value: savedAttitudes[key] || '-',
   }));
 
-  const customRoll = conductData['rollOverride'] || `${peers.length} Pupils`;
+  const customRoll = conductData['rollOverride'] || `${classSize} Pupils`;
   const customPosition =
-    conductData['positionOverride'] ||
-    (hasGrades ? `${ordinal(position)} of ${peers.length}` : '—');
+    conductData['positionOverride'] || (hasGrades ? `${ordinal(position)} of ${classSize}` : '—');
 
   const teacherRemark = data.remarks[rk] || '';
   const promotedTo = conductData['promotedTo'] || '';
@@ -1806,15 +1846,7 @@ function ReportSheet({
               const recorded = g.recorded;
               const total = g.sba + g.exam;
               const isSBAOnly = g.sba > 0 && g.exam === 0;
-              const subjectRank = ordinal(
-                rank(
-                  total,
-                  peers.map((s) => {
-                    const v = studentGrades(data, s).find((grade) => grade.subject === g.subject);
-                    return v ? v.sba + v.exam : 0;
-                  }),
-                ),
-              );
+              const subjectRank = ordinal(metrics.subjectPositions[g.subject]);
 
               let remarkText = g.remark;
               if (!remarkText) {

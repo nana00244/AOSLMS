@@ -81,6 +81,14 @@ describe('API security boundary', () => {
     }
     expect(errorResponse({ name: 'ZodError', message: 'untrusted input' }).status).toBe(400);
     expect(errorResponse(new Error('Conflict: records changed')).status).toBe(409);
+    for (const code of ['PT409', '40001']) {
+      const conflict = errorResponse({ code, message: 'SQL details must not escape' });
+      expect(conflict.status).toBe(409);
+      expect(await conflict.json()).toEqual({
+        error: 'Conflict: records changed. Reload and try again.',
+        code,
+      });
+    }
     expect(errorResponse(new HttpError(401, 'Unauthorized')).status).toBe(401);
     const serve = secureHandler(async () => {
       throw new HttpError(429, 'Rate limit reached');

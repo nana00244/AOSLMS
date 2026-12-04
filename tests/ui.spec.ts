@@ -722,3 +722,66 @@ test('realtime skips the confirmed save revision and still loads another user ed
     'Updated by another administrator',
   );
 });
+
+test('workspace refresh coalesces covered revisions and preserves a newer invalidation', async ({
+  page,
+}) => {
+  const state = seed();
+  await mockWorkspace(page, state);
+  let currentRevision = 1;
+  let loads = 0;
+  let gate: Promise<void> | undefined;
+  let release!: () => void;
+  await page.route('**/functions/v1/workspace', async (route) => {
+    const body = route.request().postDataJSON();
+    expect(body.action).toBe('load');
+    loads++;
+    const revision = currentRevision;
+    await gate;
+    await route.fulfill({
+      json: body.knownRevision === revision ? { unchanged: true, revision } : { state, revision },
+    });
+  });
+  await page.goto('/#/settings');
+  await expect(page.getByLabel('School name', { exact: true })).toBeVisible();
+  const emit = async (revision: number) =>
+    page.evaluate(async (revision) => {
+      const path = '/src/supabase.ts';
+      const { supabase } = await import(path);
+      const channel = supabase
+        .getChannels()
+        .find((item: any) => item.topic.includes('workspace-revision-'));
+      const binding = channel.bindings.postgres_changes.find(
+        (item: any) => item.filter.table === 'workspace_revisions',
+      );
+      binding.callback({ new: { id: true, revision } });
+    }, revision);
+  const baseline = loads;
+  gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  currentRevision = 2;
+  await emit(2);
+  await expect.poll(() => loads).toBe(baseline + 1);
+  await emit(2);
+  await page.waitForTimeout(350);
+  release();
+  gate = undefined;
+  await page.waitForTimeout(700);
+  expect(loads).toBe(baseline + 1);
+
+  gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  currentRevision = 3;
+  await emit(3);
+  await expect.poll(() => loads).toBe(baseline + 2);
+  currentRevision = 4;
+  await emit(4);
+  await page.waitForTimeout(350);
+  gate = undefined;
+  release();
+  await expect.poll(() => loads).toBe(baseline + 3);
+  await page.waitForTimeout(350);
+  expect(loads).toBe(baseline + 3);
+});

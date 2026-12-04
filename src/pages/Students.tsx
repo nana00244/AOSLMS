@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ImportStudents } from '../components/RosterImport';
 import { removeStudents } from '../studentRecords';
 import { isSupabaseConfigured } from '../supabase';
@@ -48,11 +48,15 @@ export function Students() {
     [reassignClass, setReassignClass] = useState(''),
     [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false),
     [singleDeleteStudent, setSingleDeleteStudent] = useState<Student | null>(null);
-  const filtered = data.students.filter(
-    (s) =>
-      (s.name + ' ' + s.id).toLowerCase().includes(q.toLowerCase()) &&
-      (cls === 'All classes' || s.classId === cls) &&
-      (status === 'All statuses' || s.status === status),
+  const filtered = useMemo(
+    () =>
+      data.students.filter(
+        (s) =>
+          (s.name + ' ' + s.id).toLowerCase().includes(q.toLowerCase()) &&
+          (cls === 'All classes' || s.classId === cls) &&
+          (status === 'All statuses' || s.status === status),
+      ),
+    [data.students, q, cls, status],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / 8));
   const current = Math.min(page, pages);
