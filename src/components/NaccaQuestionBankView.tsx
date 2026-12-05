@@ -333,7 +333,15 @@ export function NaccaQuestionBankView({ onOpenPractice, staff, onCreateAssessmen
             ))}
           </select>
 
-          <details className="nacca-indicator-picker">
+          <details
+            className="nacca-indicator-picker"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+          >
             <summary aria-label="Filter by one or more indicators">
               {selectedIndicators.length
                 ? `${selectedIndicators.length} indicators selected`
@@ -360,7 +368,7 @@ export function NaccaQuestionBankView({ onOpenPractice, staff, onCreateAssessmen
                     />
                     <span>
                       [{ind.subject}] {displayQuestionBankLevel(ind.level)}: {ind.code} -{' '}
-                      {ind.sub_strand.slice(0, 30)}
+                      {ind.sub_strand}
                     </span>
                   </label>
                 );

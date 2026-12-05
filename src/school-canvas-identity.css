@@ -114,6 +114,18 @@
   min-height: 44px;
   cursor: pointer;
 }
+@media (max-width: 40rem) {
+  .website-studio :is(.studio-top, .studio-subbar, .studio-tools) {
+    flex-wrap: wrap;
+  }
+  .website-studio .studio-tools {
+    margin-inline-start: auto;
+  }
+  .website-studio :is(.studio-identity, .studio-page-switch) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
 @container school-canvas (max-width: 800px) {
   .school-canvas .school-photo-hero {
     min-height: 500px;

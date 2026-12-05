@@ -462,6 +462,42 @@ for (const subject of ['Mathematics', 'Science']) {
   }
 }
 
+for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+  test(`question bank indicator descriptions and selection fit ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await setup(page, 'Administrator');
+    await page.getByRole('button', { name: 'NaCCA Question Bank', exact: true }).click();
+    await page.getByLabel('Filter by subject', { exact: true }).selectOption('Mathematics');
+    await page
+      .getByLabel('Filter by class or level', { exact: true })
+      .selectOption({ label: 'Basic 5' });
+    const summary = page.locator('.nacca-indicator-picker summary');
+    await summary.click();
+    const options = page.locator('.nacca-indicator-options');
+    await options.scrollIntoViewIfNeeded();
+    const box = await options.boundingBox();
+    const hub = await page.locator('.learning-hub').boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(hub!.x);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(Math.min(width, hub!.x + hub!.width) + 1);
+    expect(await options.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(options.locator('label').first()).toContainText(
+      'Counting, Representation & Cardinality',
+    );
+    await page.screenshot({ path: `test-results/indicators-${width}.png` });
+    const checks = options.getByRole('checkbox');
+    await checks.first().check();
+    await expect(summary).toHaveText('1 indicators selected');
+    await checks.last().check();
+    await expect(summary).toHaveText('2 indicators selected');
+    await options.getByRole('button', { name: 'Clear indicator selection' }).click();
+    await expect(checks.first()).not.toBeChecked();
+    await expect(checks.last()).not.toBeChecked();
+    await options.getByRole('button').press('Escape');
+    await expect(options).not.toBeVisible();
+    await expect(summary).toBeFocused();
+  });
+}
+
 test('question bank practice preserves Science when Mathematics shares the code', async ({
   page,
 }) => {

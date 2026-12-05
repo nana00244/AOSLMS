@@ -85,6 +85,29 @@ async function openEditor(page: Page, rejectPublish = false) {
   return { backend, saves: () => saves };
 }
 
+for (const width of [320, 768, 1440]) {
+  test(`public school page fits ${width}px with usable navigation`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openEditor(page);
+    await page.goto('/#/school');
+    await expect(page.locator('.school-site')).toBeVisible();
+    const clipped = await page.locator('.school-site').evaluate((root) =>
+      [...root.querySelectorAll<HTMLElement>('a, button, input, h1, h2')]
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            r.height > 0 &&
+            getComputedStyle(el).visibility !== 'hidden' &&
+            (r.left < -1 || r.right > innerWidth + 1)
+          );
+        })
+        .map((el) => el.textContent?.trim()),
+    );
+    expect(clipped).toEqual([]);
+  });
+}
+
 test('photo backgrounds preview and survive draft reload and publication', async ({
   page,
   browser,

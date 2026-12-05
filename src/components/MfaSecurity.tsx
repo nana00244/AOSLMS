@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { Button, Field } from './ui';
 
@@ -20,6 +20,15 @@ export function MfaSecurity({
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const codeInput = useRef<HTMLInputElement>(null);
+  // Replacing the login page can retain its scroll position. Bring the required
+  // second step into view, including when the phone keyboard shortens the viewport.
+  useEffect(() => {
+    if (required && ready && devices.length > 0 && !setup) {
+      codeInput.current?.focus();
+      codeInput.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [required, ready, devices.length, setup]);
   async function load() {
     const { data, error } = await supabase!.auth.mfa.listFactors();
     if (error) throw error;
@@ -78,11 +87,12 @@ export function MfaSecurity({
       </p>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      {!ready && (
-        <Button disabled={busy} onClick={() => void run(load)}>
-          {busy ? 'Checking authenticators…' : 'Retry'}
-        </Button>
-      )}
+      {!ready &&
+        (busy ? (
+          <p role="status">Checking authenticators…</p>
+        ) : (
+          <Button onClick={() => void run(load)}>Retry</Button>
+        ))}
       {ready && (
         <>
           {setup ? (
@@ -140,6 +150,7 @@ export function MfaSecurity({
             >
               <Field label="Six-digit authenticator code">
                 <input
+                  ref={codeInput}
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                   inputMode="numeric"

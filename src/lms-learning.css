@@ -14,6 +14,63 @@
     border: 0;
     border-radius: 0;
   }
+  .app-shell .nacca-filters-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .nacca-filters-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-shell .nacca-indicator-picker summary {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 44px;
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+  }
+  .app-shell .nacca-indicator-picker summary:focus-visible {
+    outline: 3px solid var(--lms-focus);
+    outline-offset: 3px;
+  }
+  .app-shell .nacca-indicator-options {
+    left: auto;
+    right: 0;
+    width: 34rem;
+    max-height: min(24rem, 60dvh);
+    overscroll-behavior: contain;
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-rule);
+  }
+  .app-shell .nacca-indicator-options > button {
+    white-space: normal;
+    min-height: 44px;
+    background: var(--lms-well);
+    color: var(--lms-ink);
+  }
+  .app-shell .nacca-indicator-options > label {
+    min-height: 44px;
+    border-color: var(--lms-rule);
+  }
+  .app-shell .nacca-indicator-options > label > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-shell .nacca-indicator-options input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--lms-forest);
+  }
+  @media (max-width: 60rem) {
+    .app-shell .nacca-filters-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .app-shell .nacca-indicator-options {
+      position: static;
+      width: 100%;
+      margin-top: var(--lms-space-xs);
+    }
+  }
   .app-shell .lh-masthead {
     background: var(--lms-forest);
     color: var(--lms-on-forest);

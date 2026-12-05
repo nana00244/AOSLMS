@@ -68,7 +68,7 @@
   body {
     overflow-x: clip;
   }
-  :is(.app-shell, .login-page) {
+  :is(.app-shell, .login-page, .mfa-gate) {
     --navy: var(--lms-forest);
     --ink: var(--lms-ink);
     --muted: var(--lms-muted);
@@ -85,6 +85,56 @@
     font-family: var(--lms-body);
     scrollbar-color: var(--lms-field-rule) var(--lms-paper);
     caret-color: var(--lms-ink);
+  }
+  .mfa-gate {
+    min-height: 100dvh;
+    align-items: safe center;
+    padding: var(--lms-space-lg);
+  }
+  .app-shell .filter-bar {
+    flex-wrap: wrap;
+  }
+  .app-shell .filter-bar > :is(input, select, .search) {
+    max-width: 100%;
+  }
+  .mfa-security {
+    min-width: 0;
+    max-width: 35rem;
+    color: var(--lms-ink);
+    background: var(--lms-sheet);
+    border-color: var(--lms-rule);
+    overflow-wrap: anywhere;
+  }
+  .mfa-security :is(h1, h2) {
+    font-family: var(--lms-heading);
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .mfa-security :is(input, select, button) {
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .mfa-security :is(input, select) {
+    width: 100%;
+    background: var(--lms-sheet);
+    color: var(--lms-ink);
+    border-color: var(--lms-field-rule);
+  }
+  .mfa-security button {
+    white-space: normal;
+  }
+  .mfa-security :is(input, select, button, summary):focus-visible {
+    outline: 3px solid var(--lms-focus);
+    outline-offset: 3px;
+    transition: none;
+  }
+  @media (max-width: 40rem) {
+    .mfa-gate,
+    .mfa-security {
+      padding: var(--lms-space-md);
+    }
   }
   :is(.app-shell, .login-page) ::selection {
     background: var(--lms-active);

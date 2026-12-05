@@ -2,10 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { seed } from '../src/data';
 import { mockWorkspace } from './helpers/workspace';
 
-async function mfaFixture(page: Page, existing = false) {
+async function mfaFixture(page: Page, existing = false, signedOut = false) {
   const state = seed();
   const admin = state.users.find((u) => u.role === 'Administrator')!;
-  await mockWorkspace(page, state);
+  if (signedOut) await page.routeWebSocket('**', (socket) => socket.close());
+  else await mockWorkspace(page, state);
   let allowed = false;
   let released = 0;
   let factors = existing
@@ -21,6 +22,16 @@ async function mfaFixture(page: Page, existing = false) {
   await page.route('https://*.supabase.co/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
+    if (signedOut && path.endsWith('/token'))
+      return route.fulfill({
+        json: {
+          access_token: 'test-token',
+          refresh_token: 'test-refresh',
+          expires_in: 3600,
+          token_type: 'bearer',
+          user: user(),
+        },
+      });
     if (path.endsWith('/workspace')) {
       if (!allowed)
         return route.fulfill({
@@ -28,6 +39,7 @@ async function mfaFixture(page: Page, existing = false) {
           json: { error: 'Verify your authenticator to continue.', code: 'MFA_REQUIRED' },
         });
       released++;
+      if (signedOut) return route.fulfill({ json: { state, revision: 1 } });
       return route.fallback();
     }
     if (path.endsWith('/user')) return route.fulfill({ json: user() });
@@ -76,9 +88,39 @@ async function mfaFixture(page: Page, existing = false) {
       factors = factors.filter((f) => f.id !== id);
       return route.fulfill({ json: { id } });
     }
-    return route.fallback();
+    return signedOut ? route.fulfill({ json: {} }) : route.fallback();
   });
   return { released: () => released, factors: () => factors };
+}
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 320, height: 240 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+]) {
+  test(`password sign-in exposes the authenticator at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    const backend = await mfaFixture(page, true, true);
+    await page.goto('/#/');
+    await page.getByLabel('Username or email', { exact: true }).fill('admin@example.test');
+    await page.getByLabel('Password', { exact: true }).fill('synthetic-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    const code = page.getByLabel('Six-digit authenticator code');
+    await expect(code).toBeVisible();
+    await expect(code).toBeInViewport();
+    await expect(code).toBeFocused();
+    await page.screenshot({
+      path: `test-results/authenticator-${viewport.width}x${viewport.height}.png`,
+    });
+    expect(backend.released()).toBe(0);
+    await code.fill('123456');
+    await page.getByRole('button', { name: 'Verify authenticator', exact: true }).click();
+    await expect(page.locator('.app-shell')).toBeVisible();
+    expect(backend.released()).toBeGreaterThan(0);
+  });
 }
 
 test('admin must enroll and verify before records load; invalid codes do not unlock access', async ({
