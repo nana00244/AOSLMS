@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  Award,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -32,7 +31,7 @@ import {
   getStudentStream,
   submitAssignment,
 } from '../services/assignmentService';
-import { certificateService } from '../services/certificateService';
+import { CertificateStudio } from './CertificateStudio';
 import { financeService } from '../services/financeService';
 import { reportCardService } from '../services/reportCardService';
 import { downloadLearningFile, uploadLearningFile } from '../backend';
@@ -751,48 +750,5 @@ export function StudentSchedule() {
 }
 
 export function StudentCertificates() {
-  const { data, ownId } = useStore();
-  const [certs, setCerts] = useState<typeof data.certificates>([]);
-  useEffect(() => {
-    let active = true;
-    void certificateService.getCertificatesForStudent(data.certificates, ownId).then((items) => {
-      if (active) setCerts(items);
-    });
-    return () => {
-      active = false;
-    };
-  }, [data.certificates, ownId]);
-  return (
-    <>
-      <PageHeader
-        eyebrow="MY ACHIEVEMENTS"
-        title="My digital certificates"
-        description="Certificates awarded to your own student profile."
-      />
-      {certs.length ? (
-        <div className="resource-grid">
-          {certs.map((c) => (
-            <Card className="student-certificate print-area" key={c.id}>
-              <div className="award-medal">
-                <Award size={42} />
-              </div>
-              <h2>{c.type}</h2>
-              <p>Awarded to {data.students.find((s) => s.id === c.studentId)?.name}</p>
-              <p>{new Date(c.date).toLocaleDateString()}</p>
-              <Button variant="secondary" onClick={() => window.print()}>
-                <Printer size={16} /> Print certificate
-              </Button>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <Card>
-          <Empty
-            title="No certificates awarded yet"
-            text="Certificates for your student profile will appear here."
-          />
-        </Card>
-      )}
-    </>
-  );
+  return <CertificateStudio studentPortal />;
 }

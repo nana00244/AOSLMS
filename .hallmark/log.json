@@ -1,24 +1,43 @@
 [
- {
-  "date": "2026-12-01",
-  "mode": "redesign",
-  "depth": "restyle",
-  "scope": "app",
-  "theme": "school white and blue (by request)",
-  "shape": "existing school prospectus and school register",
-  "hero": "existing school photography with navy scrim and white lettering",
-  "nav": "blue masthead and LMS sidebar",
-  "footer": "existing contact colophon",
-  "imagery": "existing owner school photographs",
-  "photos": [],
-  "signature": "school life photographs and blue school register",
-  "waived": [
-   "7b",
-   "23",
-   "44c",
-   "79"
-  ],
-  "prompt": "The school colours are white and blue. Use REA and Hallmark, populate the school website and the lms with the school colours",
-  "review": "In-thread ship; zero Floor failures and zero unwaived Reflex findings; see review.md"
- }
+  {
+    "date": "2026-12-06",
+    "mode": "redesign",
+    "scope": "app",
+    "theme": "existing school white and blue",
+    "shape": "template library and certificate editor",
+    "hero": "none; authenticated app screen",
+    "nav": "existing workspace sidebar",
+    "footer": "existing school footer",
+    "imagery": "original HTML/CSS certificate previews and school crest",
+    "photos": [],
+    "signature": "one document renderer from template selection to recipient portal and print",
+    "waived": [
+      "39b",
+      "72"
+    ],
+    "prompt": "Use REA and Hallmark to add editable certificate templates, teacher and student awards, and recipient portals",
+    "review": "Zero Floor failures, zero open Reflex findings; 2 retained-shell waivers, 1 answered finish finding. Fresh-context finish review: ship, no actionable findings after corrected screenshots."
+  },
+  {
+    "date": "2026-12-01",
+    "mode": "redesign",
+    "depth": "restyle",
+    "scope": "app",
+    "theme": "school white and blue (by request)",
+    "shape": "existing school prospectus and school register",
+    "hero": "existing school photography with navy scrim and white lettering",
+    "nav": "blue masthead and LMS sidebar",
+    "footer": "existing contact colophon",
+    "imagery": "existing owner school photographs",
+    "photos": [],
+    "signature": "school life photographs and blue school register",
+    "waived": [
+      "7b",
+      "23",
+      "44c",
+      "79"
+    ],
+    "prompt": "The school colours are white and blue. Use REA and Hallmark, populate the school website and the lms with the school colours",
+    "review": "In-thread ship; zero Floor failures and zero unwaived Reflex findings; see review.md"
+  }
 ]

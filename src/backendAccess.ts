@@ -2,6 +2,7 @@ import { courseworkSubjectId, type State, type User } from './data.ts';
 import { emptyState } from './emptyState.ts';
 import { normalizeTeachingAccess } from './accountRules.ts';
 import { removeStudents } from './studentRecords.ts';
+import { isCertificateIssuedBy } from './services/certificateService.ts';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function assertActiveUser(user: User): void {
@@ -80,6 +81,8 @@ function readable(state: State, user: User, key: string, id: string, value: any)
   if (key === 'users') return id === user.id;
   if (key === 'teacherAssignments') return value.teacherUserId === user.id;
   if (key === 'logs') return false;
+  if (key === 'certificates' && value.recipientType === 'teacher')
+    return user.role === 'Teacher' && value.recipientUserId === user.id;
   // Non-administrators are locked to the active term and cannot access resources or coursework of other terms.
   if (!isCurrentTerm(state, key, value)) return false;
   if (user.role === 'Accountant') return finance.has(key) || key === 'students';
@@ -167,7 +170,8 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
   if (!Array.isArray(changes) || changes.length > 10000) throw new Error('Invalid change set');
   const next = structuredClone(state);
   for (const change of changes) {
-    const { collection: key, id, before, after } = change;
+    const { collection: key, id, before } = change;
+    let after = change.after;
     if (!Object.hasOwn(state, key) || ['logs', 'version', 'teacherAssignments'].includes(key))
       throw new Error('This record requires the account administration endpoint');
     const rows = new Map(entries(key, (next as any)[key]));
@@ -205,6 +209,76 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
       (typeof after === 'string' ? after : after?.id) !== id
     )
       throw new Error('Record identity cannot be changed');
+    if (key === 'certificates') {
+      const staffAward = old?.recipientType === 'teacher' || after?.recipientType === 'teacher';
+      const teacherProfileIds = [
+        user.id,
+        ...(next.teacherAssignments || [])
+          .filter((assignment) => assignment.teacherUserId === user.id)
+          .map((assignment) => assignment.teacherId),
+      ];
+      if (staffAward && user.role !== 'Administrator')
+        throw new Error('Only administrators may award or change teacher certificates');
+      if (
+        old &&
+        user.role === 'Teacher' &&
+        !teacherProfileIds.some((profileId) =>
+          isCertificateIssuedBy(old, user.id, profileId, user.name),
+        )
+      )
+        throw new Error('You may only change certificates you issued');
+      if (old && after) {
+        if (
+          (old.recipientType || 'student') !== (after.recipientType || 'student') ||
+          old.studentId !== after.studentId ||
+          old.recipientUserId !== after.recipientUserId
+        )
+          throw new Error('An awarded certificate cannot change recipient');
+        for (const field of [
+          'teacherUserId',
+          'issuedByUserId',
+          'createdById',
+          'teacherId',
+          'issuedBy',
+        ])
+          if (old[field] !== after[field]) throw new Error('Certificate issuer cannot be changed');
+      }
+      if (after && !old) {
+        if (!['Administrator', 'Teacher'].includes(user.role))
+          throw new Error('Teaching permission required');
+        const recipient =
+          after.recipientType === 'teacher'
+            ? next.users.find(
+                (candidate) =>
+                  candidate.id === after.recipientUserId &&
+                  candidate.role === 'Teacher' &&
+                  candidate.active,
+              )
+            : next.students.find((candidate) => candidate.id === after.studentId);
+        if (
+          !recipient ||
+          (after.recipientType === 'teacher'
+            ? after.studentId !== ''
+            : after.recipientUserId !== undefined)
+        )
+          throw new Error('Choose a valid certificate recipient');
+        for (const field of ['teacherUserId', 'issuedByUserId', 'createdById'])
+          if (after[field] !== undefined && after[field] !== user.id)
+            throw new Error('Certificate issuer must be your account');
+        if (after.teacherId !== undefined && !teacherProfileIds.includes(after.teacherId))
+          throw new Error('Certificate issuer must be your account');
+        if (after.issuedBy !== undefined && after.issuedBy !== user.name)
+          throw new Error('Certificate issuer must be your account');
+        // Stamp the authenticated issuer even when an older client omits attribution.
+        after = {
+          ...after,
+          teacherUserId: user.id,
+          issuedByUserId: user.id,
+          createdById: user.id,
+          issuedBy: user.name,
+        };
+      }
+    }
     if (user.role !== 'Administrator') {
       if (user.role === 'Accountant') {
         if (!finance.has(key)) throw new Error('Finance permission required');

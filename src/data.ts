@@ -73,9 +73,28 @@ export interface Resource {
   targetClassIds?: string[];
   term?: number | string;
 }
+export interface CertificateDesign {
+  title: string;
+  subtitle: string;
+  citation: string;
+  signerName: string;
+  signerTitle: string;
+  secondSignerName: string;
+  secondSignerTitle: string;
+  palette: 'school' | 'gold' | 'forest' | 'burgundy' | 'teal' | 'slate';
+  font: 'classic' | 'modern';
+  schoolName: string;
+  crest?: string;
+}
 export interface DigitalCertificate {
   id: string;
   studentId: string;
+  /** Missing recipientType means a legacy student certificate; staff awards use an empty studentId. */
+  recipientType?: 'student' | 'teacher';
+  recipientUserId?: string;
+  recipientName?: string;
+  templateId?: string;
+  design?: CertificateDesign;
   type: string;
   date: string;
   teacherUserId?: string;

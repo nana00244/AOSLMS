@@ -249,7 +249,26 @@ export const workspaceSchema = z
     certificates: z.array(
       z.object({
         id,
-        studentId: id,
+        studentId: z.string().max(150),
+        recipientType: z.enum(['student', 'teacher']).optional(),
+        recipientUserId: id.optional(),
+        recipientName: z.string().max(200).optional(),
+        templateId: z.string().min(1).max(100).optional(),
+        design: z
+          .object({
+            title: z.string().trim().min(1).max(100),
+            subtitle: z.string().max(160),
+            citation: z.string().max(600),
+            signerName: z.string().max(100),
+            signerTitle: z.string().max(100),
+            secondSignerName: z.string().max(100),
+            secondSignerTitle: z.string().max(100),
+            palette: z.enum(['school', 'gold', 'forest', 'burgundy', 'teal', 'slate']),
+            font: z.enum(['classic', 'modern']),
+            schoolName: z.string().max(160),
+            crest: optionalImage,
+          })
+          .optional(),
         type: text,
         date: text,
         teacherUserId: id.optional(),
@@ -489,9 +508,17 @@ export const workspaceSchema = z
     for (const payment of state.payments)
       if (!students.has(payment.studentId))
         ctx.addIssue({ code: 'custom', message: 'Payment references a missing student.' });
-    for (const cert of state.certificates)
-      if (!students.has(cert.studentId))
+    for (const cert of state.certificates) {
+      if (cert.recipientType === 'teacher') {
+        // Account roles can change after an award. Creation validates the current Teacher role.
+        if (cert.studentId !== '' || !state.users.some((user) => user.id === cert.recipientUserId))
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Certificate references a missing teacher account.',
+          });
+      } else if (!students.has(cert.studentId) || cert.recipientUserId !== undefined)
         ctx.addIssue({ code: 'custom', message: 'Certificate references a missing student.' });
+    }
     for (const submission of state.submissions) {
       const assignment = assignments.get(submission.assignmentId);
       if (

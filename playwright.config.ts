@@ -15,6 +15,7 @@ export default defineConfig({
         '**/studentAccess.spec.ts',
         '**/mfa.spec.ts',
         '**/responsive.spec.ts',
+        '**/certificates.spec.ts',
       ],
   fullyParallel: true,
   workers: process.env.AOS_CLOUD_TESTS ? 1 : 2,

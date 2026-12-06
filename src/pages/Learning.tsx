@@ -14,7 +14,6 @@ import {
   Eye,
   Upload,
   Search,
-  Award,
   MessageSquare,
   BookOpen,
   ArrowLeft,
@@ -38,7 +37,6 @@ import {
   type Resource,
 } from '../data';
 import { canManageResource, filterResources, adminUserIds } from '../services/resourceService';
-import { certificateService } from '../services/certificateService';
 import {
   PageHeader,
   Button,
@@ -843,176 +841,7 @@ function ResourceForm({
     </Modal>
   );
 }
-const awards = [
-  'Academic Excellence',
-  'Perfect Attendance & Punctuality',
-  'Leadership & Service',
-  'Sports, Arts & Cultural Distinction',
-];
-export function Certificates() {
-  const { data, role, ownId, user, allowedClasses, update, notify } = useStore();
-  const [create, setCreate] = useState(false),
-    [view, setView] = useState(''),
-    [teacherCertificates, setTeacherCertificates] = useState<typeof data.certificates>([]);
-  const students = data.students.filter(
-    (s) =>
-      (role === 'Administrator' || allowedClasses.includes(s.classId)) &&
-      (role !== 'Student' || s.id === ownId),
-  );
-  useEffect(() => {
-    let active = true;
-    if (role !== 'Teacher' || !user) {
-      setTeacherCertificates([]);
-      return () => {
-        active = false;
-      };
-    }
-    void certificateService
-      .getCertificatesForTeacher(data.certificates, user.id, undefined, user.name)
-      .then((certificates) => {
-        if (active) setTeacherCertificates(certificates);
-      });
-    return () => {
-      active = false;
-    };
-  }, [data.certificates, role, user]);
-  const certs = (
-    role === 'Administrator'
-      ? data.certificates
-      : role === 'Teacher'
-        ? teacherCertificates
-        : data.certificates.filter((certificate) =>
-            students.some((student) => student.id === certificate.studentId),
-          )
-  ).filter((certificate) => students.some((student) => student.id === certificate.studentId));
-  const current = certs.find((c) => c.id === view);
-  return (
-    <>
-      <PageHeader
-        eyebrow="MOMENTS WORTH CELEBRATING"
-        title="Certificates & honours"
-        description="Recognise effort. Celebrate growth. Inspire what comes next."
-        actions={
-          role !== 'Student' && (
-            <Button onClick={() => setCreate(true)}>
-              <Plus size={17} />
-              Issue certificate
-            </Button>
-          )
-        }
-      />
-      <div className="resource-grid">
-        {certs.map((c) => (
-          <Card className="award-card" key={c.id}>
-            <div className="award-medal">
-              <Award size={42} />
-            </div>
-            <Badge tone="amber">{c.type}</Badge>
-            <h2>{data.students.find((s) => s.id === c.studentId)?.name}</h2>
-            <p>Issued {c.date}</p>
-            <Button variant="secondary" onClick={() => setView(c.id)}>
-              <Eye size={16} />
-              View certificate
-            </Button>
-          </Card>
-        ))}
-      </div>
-      {!certs.length && (
-        <Empty
-          title="Great achievements are on the way"
-          text="Issued certificates will appear here."
-        />
-      )}
-      {current && (
-        <Modal title="Certificate of achievement" onClose={() => setView('')} wide>
-          <div className="certificate print-area">
-            <div className="certificate-inner">
-              <GraduationCapLogo />
-              <h3>{data.settings.name}</h3>
-              <div className="eyebrow">KNOWLEDGE IS POWER</div>
-              <h1>Certificate of Achievement</h1>
-              <p>This certificate is proudly presented to</p>
-              <h2>{data.students.find((s) => s.id === current.studentId)?.name}</h2>
-              <p>In recognition of</p>
-              <strong className="certificate-award">{current.type}</strong>
-              <p>For the dedication, curiosity, and spirit that make our school proud.</p>
-              <div className="certificate-signatures">
-                <span>
-                  {current.date}
-                  <small>Date awarded</small>
-                </span>
-                <Award size={45} />
-                <span>
-                  Headteacher<small>Authorised signature</small>
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="modal-actions">
-            <Button onClick={() => window.print()}>
-              <Printer size={16} />
-              Print / Save PDF
-            </Button>
-          </div>
-        </Modal>
-      )}
-      {create && (
-        <Modal title="Celebrate an achievement" onClose={() => setCreate(false)}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const certificate = certificateService.createCertificate(
-                { studentId: String(f.get('student')), type: String(f.get('type')), date: today() },
-                user?.id || 'unknown',
-                user?.name || 'Unknown user',
-              );
-              if (
-                !(await update(
-                  (d) => ({
-                    ...d,
-                    certificates: [...d.certificates, certificate],
-                  }),
-                  'Certificate issued',
-                ))
-              )
-                return;
-              setCreate(false);
-              setView(certificate.id);
-              notify('Certificate issued.');
-            }}
-          >
-            <Field label="Student">
-              <select name="student">
-                {students.map((s) => (
-                  <option value={s.id} key={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Achievement">
-              <select name="type">
-                {awards.map((a) => (
-                  <option key={a}>{a}</option>
-                ))}
-              </select>
-            </Field>
-            <div className="modal-actions">
-              <Button type="submit">Issue certificate</Button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </>
-  );
-}
-function GraduationCapLogo() {
-  const { data } = useStore();
-  return (
-    <img src={data.settings.crest || './crest.svg'} alt="School logo" width="54" height="54" />
-  );
-}
+export { CertificateStudio as Certificates } from './CertificateStudio';
 export function Community() {
   const { data, role, me, allowedClasses, update, notify } = useStore();
   const isAdmin = role === 'Administrator';

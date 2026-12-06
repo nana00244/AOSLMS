@@ -1,39 +1,62 @@
-import type { DigitalCertificate } from '../data';
+import { uid, type DigitalCertificate } from '../data.ts';
+
+/** Explicit issuer IDs take precedence; legacy names match in full to avoid name collisions. */
+export function isCertificateIssuedBy(
+  certificate: DigitalCertificate,
+  userId: string,
+  teacherId?: string,
+  teacherName?: string,
+): boolean {
+  const normalize = (value?: string) => value?.trim().toLowerCase();
+  const issuerIds = [
+    certificate.teacherUserId,
+    certificate.issuedByUserId,
+    certificate.createdById,
+  ].filter((value): value is string => Boolean(value));
+  if (issuerIds.length) return issuerIds.every((issuer) => normalize(issuer) === normalize(userId));
+  if (certificate.teacherId)
+    return Boolean(teacherId && normalize(certificate.teacherId) === normalize(teacherId));
+  return Boolean(teacherName && normalize(certificate.issuedBy) === normalize(teacherName));
+}
 
 export const certificateService = {
   getAllCertificates: async (certificates: DigitalCertificate[]) => certificates,
 
-  /** Strict student isolation: certificates are returned only for this roster profile. */
+  /** Strict student isolation: staff awards can never be returned by a roster identifier. */
   getCertificatesForStudent: async (
     certificates: DigitalCertificate[],
     studentId: string,
   ): Promise<DigitalCertificate[]> =>
-    certificates.filter((certificate) => certificate.studentId === studentId),
+    certificates.filter(
+      (certificate) =>
+        certificate.recipientType !== 'teacher' &&
+        Boolean(studentId) &&
+        certificate.studentId === studentId,
+    ),
 
-  /** Return certificates attributed to this teacher only; legacy records use issuedBy as fallback. */
+  /** The teacher's issued student certificates; received staff awards have a separate collection. */
   getCertificatesForTeacher: async (
     certificates: DigitalCertificate[],
     teacherUserId: string,
     teacherId?: string,
     teacherName?: string,
-  ): Promise<DigitalCertificate[]> => {
-    const cleanUserId = teacherUserId?.trim().toLowerCase();
-    const cleanTeacherId = teacherId?.trim().toLowerCase();
-    const cleanName = teacherName?.trim().toLowerCase();
-    return certificates.filter((certificate) => {
-      const creator = (
-        certificate.teacherUserId ||
-        certificate.issuedByUserId ||
-        certificate.createdById
-      )
-        ?.trim()
-        .toLowerCase();
-      if (creator) return creator === cleanUserId;
-      const profileId = certificate.teacherId?.trim().toLowerCase();
-      if (profileId && cleanTeacherId) return profileId === cleanTeacherId;
-      return Boolean(cleanName && certificate.issuedBy?.toLowerCase().includes(cleanName));
-    });
-  },
+  ): Promise<DigitalCertificate[]> =>
+    certificates.filter(
+      (certificate) =>
+        certificate.recipientType !== 'teacher' &&
+        isCertificateIssuedBy(certificate, teacherUserId, teacherId, teacherName),
+    ),
+
+  getAwardsForTeacher: async (
+    certificates: DigitalCertificate[],
+    teacherUserId: string,
+  ): Promise<DigitalCertificate[]> =>
+    certificates.filter(
+      (certificate) =>
+        certificate.recipientType === 'teacher' &&
+        Boolean(teacherUserId) &&
+        certificate.recipientUserId === teacherUserId,
+    ),
 
   createCertificate: (
     data: Omit<
@@ -44,7 +67,7 @@ export const certificateService = {
     userName: string,
   ): DigitalCertificate => ({
     ...data,
-    id: `cert_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: uid(),
     teacherUserId: userId,
     issuedByUserId: userId,
     createdById: userId,
