@@ -74,6 +74,7 @@ npx supabase link --project-ref itqfnzqksuacbeemrqok
 npx supabase db push --dry-run
 npx supabase db push
 npx supabase functions deploy --use-api --import-map supabase/functions/deno.json
+node scripts/verify-production-connectivity.mjs
 npx supabase config diff
 npx supabase config push
 npx supabase db advisors --linked --type security
