@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { HttpError } from './security.ts';
 import { requireMfa } from './mfa.ts';
 
@@ -17,7 +17,12 @@ export async function authenticateClient(
     throw unavailable();
   });
   if (error) {
-    if ([401, 403].includes(error.status ?? 0) || error.code === 'bad_jwt')
+    // The SDK converts session_not_found into a status-400 error without a code.
+    if (
+      isAuthSessionMissingError(error) ||
+      [401, 403].includes(error.status ?? 0) ||
+      ['bad_jwt', 'invalid_jwt', 'session_not_found'].includes(error.code ?? '')
+    )
       throw new HttpError(401, 'Unauthorized');
     throw unavailable();
   }

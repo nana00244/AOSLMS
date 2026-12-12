@@ -43,6 +43,18 @@ describe('server MFA boundary', () => {
       code: 'MFA_REQUIRED',
     });
   });
+  it('keeps MFA locked during a failed verification service request without revoking access', async () => {
+    for (const status of [0, 429, 503]) {
+      await expect(
+        requireMfa(client(null, { status }), 'jwt', profile, enrolled),
+      ).rejects.toMatchObject({ status: 503 });
+    }
+    const server = client(null);
+    server.auth.getClaims.mockRejectedValue(new TypeError('network unavailable'));
+    await expect(requireMfa(server, 'jwt', profile, enrolled)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
   it('returns a machine-readable challenge without disclosing records', async () => {
     const error = await requireMfa(
       client({ sub: profile.id, aal: 'aal1' }),

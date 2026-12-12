@@ -17,7 +17,13 @@ REA statically inspected the shared security module fetched from the deployed wo
 - Restored `profiles` row-level security, which was disabled despite an existing self/admin SELECT policy. Revoked anonymous profile access and unnecessary client write privileges. Revoked public execution of the internal RLS event-trigger function. Migration: `20261212061106_restore_profile_row_security`.
 - Added `scripts/verify-production-connectivity.mjs`, a read-only smoke check for all five endpoints, covering AOS preflight, rejected foreign origins, and anonymous access boundaries.
 
-Final function versions: workspace 104, school-website 21, admin-create-user 79, generate-report-remark 76, learning-hub 43. No school records were deleted or reset as part of these repairs.
+Initial repair versions were workspace 104, school-website 21, admin-create-user 79, generate-report-remark 76 and learning-hub 43. No school records were deleted or reset as part of these repairs.
+
+## Follow-up verification
+
+The subsequent deployment retained the AOS origin on all five functions. Workspace version 105 served 51 successful requests through 11:34 UTC. Its first two 503 responses at 06:18 coincided with two missing-session errors in Auth. A test using the installed Supabase client and a simulated Auth response reproduced a misclassification. The SDK converts `session_not_found` to `AuthSessionMissingError` with HTTP 400 and no error code.
+
+The follow-up fix recognizes that error as an invalid session, so the app requests sign-in again. Network failures and temporary service errors during MFA verification keep protected requests blocked and return a retryable error. The two new regression cases passed alongside the existing 31 tests and TypeScript checks.
 
 ## Verification
 

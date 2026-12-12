@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { authenticateClient } from '../supabase/functions/_shared/authenticate';
 import { errorResponse } from '../supabase/functions/_shared/security';
@@ -25,6 +25,26 @@ function backend() {
 }
 
 describe('authentication dependency failures', () => {
+  it('asks the user to sign in when Supabase no longer has their session', async () => {
+    const fetch = vi.fn(async () =>
+      Response.json(
+        { code: 'session_not_found', message: 'Session not found' },
+        {
+          status: 403,
+          headers: { 'X-Supabase-Api-Version': '2024-01-01' },
+        },
+      ),
+    );
+    const client = createClient('https://project.supabase.co', 'test-key', {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch },
+    });
+    await expect(authenticateClient(client, request(), 'workspace')).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('returns sanitized 503 for Auth outages and never queries or grants profile access', async () => {
     for (const failure of [
       { status: 0, name: 'AuthRetryableFetchError', message: 'private upstream detail' },
