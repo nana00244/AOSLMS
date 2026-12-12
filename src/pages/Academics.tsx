@@ -1,5 +1,6 @@
 import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../reportAttitudes';
 import { attendanceSummary } from '../attendanceSummary';
+import { scoreRemark } from '../scoreRemarks';
 import { useEffect, useMemo, useState } from 'react';
 import { courseworkCellChanged } from '../courseworkGrid';
 import { buildReportMetrics, type ReportMetrics } from '../reportMetrics';
@@ -1848,16 +1849,7 @@ function ReportSheet({
               const isSBAOnly = g.sba > 0 && g.exam === 0;
               const subjectRank = ordinal(metrics.subjectPositions[g.subject]);
 
-              let remarkText = g.remark;
-              if (!remarkText) {
-                if (total >= 80) remarkText = 'EXCELLENT';
-                else if (total >= 70) remarkText = 'VERY GOOD';
-                else if (total >= 60) remarkText = 'GOOD';
-                else if (total >= 50) remarkText = 'CREDIT';
-                else if (total >= 40) remarkText = 'PASS';
-                else if (total > 0) remarkText = 'FAIL';
-                else remarkText = '-';
-              }
+              const remarkText = scoreRemark(total, recorded, g.remark);
 
               return (
                 <tr key={g.subject}>
@@ -2486,7 +2478,7 @@ function ReportCardEditor({
                       <td>
                         <input
                           aria-label={`${g.subject} Remark`}
-                          placeholder="e.g. EXCELLENT, VERY GOOD, PASS"
+                          placeholder="Leave blank for the score's proficiency level"
                           value={g.remark}
                           onChange={(e) =>
                             setGrades((gs) =>

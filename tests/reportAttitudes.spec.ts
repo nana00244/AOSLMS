@@ -3,6 +3,7 @@ import { emptyState } from '../src/emptyState';
 import { attitudeItems } from '../src/reportAttitudes';
 import { applyChanges } from '../src/backendAccess';
 import { workspaceSchema } from '../src/validation';
+import { gradeKey } from '../src/data';
 
 test('report attitude dropdowns save, reopen, print and remain term-specific', async ({
   page,
@@ -35,6 +36,21 @@ test('report attitude dropdowns save, reopen, print and remain term-specific', a
     },
   ];
   let revision = 1;
+  const scoreCases = [
+    ['English Language', 80, 'Highly Proficient', 'EXCELLENT'],
+    ['Mathematics', 68, 'Proficient', ''],
+    ['Integrated Science', 54, 'Approaching Proficiency', ''],
+    ['Computing / ICT', 40, 'Developing', ''],
+    ['History', 39, 'Emerging', ''],
+    ['Creative Arts & Design', 0, 'Emerging', ''],
+  ] as const;
+  for (const [subject, total, , remark] of scoreCases) {
+    state.grades[gradeKey('S1', 1, subject)] = {
+      sba: Math.floor(total / 2),
+      exam: Math.ceil(total / 2),
+      remark,
+    };
+  }
   let saveRequests = 0;
   await page.routeWebSocket('**', (socket) => socket.close());
   await page.addInitScript(
@@ -72,6 +88,15 @@ test('report attitude dropdowns save, reopen, print and remain term-specific', a
     return route.fulfill({ json: { state, revision: ++revision } });
   });
   await page.goto('/#/reports?student=S1');
+  const assertScoreRemarks = async () => {
+    for (const [subject, , remark] of scoreCases) {
+      const row = page.locator('.assessment-table tbody tr').filter({
+        has: page.getByRole('cell', { name: subject, exact: true }),
+      });
+      await expect(row.first().locator('td').last()).toHaveText(remark);
+    }
+  };
+  await assertScoreRemarks();
   await expect(page.locator('.assessment-attitude-item')).toHaveCount(8);
   await expect(page.locator('.assessment-attitude-item strong')).toHaveText(Array(8).fill('-'));
   await page.evaluate(() => {
@@ -148,6 +173,12 @@ test('report attitude dropdowns save, reopen, print and remain term-specific', a
   await page.getByRole('button', { name: 'Print selected class (1)', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).printed)).toBe(true);
   await page.emulateMedia({ media: 'print' });
+  await assertScoreRemarks();
+  expect(
+    await page
+      .locator('.assessment-table td')
+      .evaluateAll((cells) => cells.every((cell) => cell.scrollWidth <= cell.clientWidth)),
+  ).toBe(true);
   expect(
     await page
       .locator('.assessment-attitudes-grid')
