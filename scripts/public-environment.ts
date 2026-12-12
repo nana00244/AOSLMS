@@ -1,3 +1,24 @@
+import project from '../src/supabase-project.json';
+
+/** A copied checkout or a stale host setting must not switch schools. */
+export function validateSchoolDeployment(
+  env: Record<string, unknown>,
+  host: Record<string, string | undefined>,
+) {
+  const expected = 'https://itqfnzqksuacbeemrqok.supabase.co';
+  if (
+    project.url !== expected ||
+    (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_URL !== expected) ||
+    (env.VITE_SUPABASE_ANON_KEY && env.VITE_SUPABASE_ANON_KEY !== project.publishableKey)
+  )
+    throw new Error('Deployment does not match this school’s Supabase configuration.');
+  if (
+    (host.VERCEL_PROJECT_ID && host.VERCEL_PROJECT_ID !== 'prj_N8yPv3EOxapksTgqAn6IYy52cKXa') ||
+    (host.VERCEL_GIT_REPO_SLUG && host.VERCEL_GIT_REPO_SLUG.toLowerCase() !== 'aoslms')
+  )
+    throw new Error('Wrong Vercel project or Git repository for this school.');
+}
+
 /** Vite publishes VITE_* values. Reject private keys before they enter a bundle. */
 export function validatePublicEnvironment(env: Record<string, unknown>) {
   const allowed = new Set(['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_DEMO_MODE']);

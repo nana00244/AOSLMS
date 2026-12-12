@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { validatePublicEnvironment } from '../scripts/public-environment';
+import { validatePublicEnvironment, validateSchoolDeployment } from '../scripts/public-environment';
+import project from './supabase-project.json';
 import { buildQuestionBankDocument } from './learningHub/questionBankExport';
 import type { NaccaQuestion } from './nacca/types';
 
 describe('browser security boundaries', () => {
+  it('blocks a different school’s deployment settings before bundling', () => {
+    const settings = {
+      VITE_SUPABASE_URL: project.url,
+      VITE_SUPABASE_ANON_KEY: project.publishableKey,
+    };
+    expect(() => validateSchoolDeployment(settings, {})).not.toThrow();
+    expect(() =>
+      validateSchoolDeployment({ VITE_SUPABASE_URL: 'https://other.supabase.co' }, {}),
+    ).toThrow();
+    expect(() =>
+      validateSchoolDeployment({ VITE_SUPABASE_ANON_KEY: 'sb_publishable_other' }, {}),
+    ).toThrow();
+    expect(() => validateSchoolDeployment({}, { VERCEL_PROJECT_ID: 'prj_other' })).toThrow();
+    expect(() =>
+      validateSchoolDeployment({}, { VERCEL_GIT_REPO_SLUG: 'another-school' }),
+    ).toThrow();
+  });
   it('rejects private/public misconfiguration without echoing secret values', () => {
     for (const env of [
       { VITE_SERVICE_ROLE_KEY: 'private-value' },

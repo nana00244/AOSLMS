@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validatePublicEnvironment } from './scripts/public-environment';
+import { validatePublicEnvironment, validateSchoolDeployment } from './scripts/public-environment';
 import deployment from './vercel.json';
 
 /** Build the offline inventory from emitted files, including lazy chunks and local fonts. */
@@ -15,6 +15,7 @@ function offlineApp(): Plugin {
     enforce: 'post',
     configResolved(config) {
       validatePublicEnvironment(config.env);
+      validateSchoolDeployment(config.env, process.env);
       publicDir = config.publicDir;
     },
     generateBundle(_, bundle) {

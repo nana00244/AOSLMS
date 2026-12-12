@@ -12,7 +12,7 @@ npm run dev
 npm run build
 ```
 
-The app connects to Supabase project `itqfnzqksuacbeemrqok` by default. `src/supabase-project.json` contains only the public project URL and publishable key. Database access is protected on the server; the service-role key is never shipped to the browser. Optional `.env.local` values override the public connection settings.
+Deploy `nana00244/AOSLMS` on branch `main` to https://aoslms-liard.vercel.app using Supabase project `itqfnzqksuacbeemrqok`. Production builds reject mismatched Vercel project IDs, Git repository names, and Supabase overrides. The public URL and publishable key live in `src/supabase-project.json`. Keep service credentials on the server.
 
 The app requires Supabase sign-in and has no demo workspace. Empty schools start without sample records or preset fees. Missing report-card values remain blank until entered or calculated from recorded assessments.
 
@@ -73,7 +73,7 @@ npx supabase login
 npx supabase link --project-ref itqfnzqksuacbeemrqok
 npx supabase db push --dry-run
 npx supabase db push
-npx supabase functions deploy --use-api --import-map supabase/functions/deno.json
+npx supabase functions deploy --project-ref itqfnzqksuacbeemrqok --use-api --import-map supabase/functions/deno.json
 node scripts/verify-production-connectivity.mjs
 npx supabase config diff
 npx supabase config push
