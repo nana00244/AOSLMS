@@ -15,7 +15,7 @@ import {
   Trash2,
   KeyRound,
 } from 'lucide-react';
-import { classes, today, uid, type Student } from '../data';
+import { today, uid, type Student } from '../data';
 import { useStore, csv } from '../store';
 import {
   Button,
@@ -437,11 +437,25 @@ export function Students() {
         <Card className="roster-summary">
           <h2>{cls} · Class roster</h2>
           <p>
-            {data.students.filter((s) => s.classId === cls).length} / 40 seats ·{' '}
+            {data.students.filter((s) => s.classId === cls).length} students ·{' '}
             {data.students.filter((s) => s.classId === cls && s.gender === 'Female').length} girls ·{' '}
             {data.students.filter((s) => s.classId === cls && s.gender === 'Male').length} boys
           </p>
-          <p>Class teacher: {cls === classes[0] ? 'Sarah Mensah' : 'Alex Rivera'}</p>
+          {isAdmin && (
+            <p>
+              Class teacher:{' '}
+              {data.users
+                .filter(
+                  (u) =>
+                    u.active &&
+                    u.role === 'Teacher' &&
+                    u.classes.includes(cls) &&
+                    u.classAllowedSubjects?.[cls] === undefined,
+                )
+                .map((u) => u.name)
+                .join(', ') || 'Not assigned'}
+            </p>
+          )}
         </Card>
       )}
       {edit && <StudentForm student={edit} onClose={() => setEdit(null)} onSave={save} />}

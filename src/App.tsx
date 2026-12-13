@@ -2,6 +2,8 @@ import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
 import { HashRouter, Routes, Route, Navigate, NavLink, useLocation, Link } from 'react-router-dom';
 import {
   GraduationCap,
+  NotebookPen,
+  HeartHandshake,
   LayoutDashboard,
   Users,
   BookOpen,
@@ -64,6 +66,10 @@ import { OfflineStatus } from './components/OfflineStatus';
 const LearningHub = lazy(() =>
   import('./pages/LearningHub').then(({ LearningHub }) => ({ default: LearningHub })),
 );
+const LearningRecovery = lazy(() =>
+  import('./pages/LearningRecovery').then((m) => ({ default: m.LearningRecovery })),
+);
+const BeceCentre = lazy(() => import('./pages/BECEPreparationCentre'));
 const nav = [
   {
     label: 'Overview',
@@ -100,6 +106,18 @@ const nav = [
     label: 'Learning Hub',
     path: '/learning-hub',
     icon: BookOpen,
+    roles: ['Administrator', 'Teacher', 'Student'],
+  },
+  {
+    label: 'Learning recovery',
+    path: '/learning-recovery',
+    icon: HeartHandshake,
+    roles: ['Administrator', 'Teacher'],
+  },
+  {
+    label: 'BECE preparation',
+    path: '/bece-preparation',
+    icon: NotebookPen,
     roles: ['Administrator', 'Teacher', 'Student'],
   },
   {
@@ -168,6 +186,7 @@ const accountantNav = [
 ];
 const studentNav = [
   { label: 'Learning Hub', path: '/learning-hub', icon: BookOpen, roles: ['Student'] },
+  { label: 'BECE preparation', path: '/bece-preparation', icon: NotebookPen, roles: ['Student'] },
   { label: 'Class Stream', path: '/student/stream', icon: MessageSquare, roles: ['Student'] },
   { label: 'My Assignments', path: '/student/assignments', icon: BookOpen, roles: ['Student'] },
   { label: 'Fees & Financials', path: '/student/fees', icon: Wallet, roles: ['Student'] },
@@ -825,6 +844,18 @@ function Shell() {
                 '/learning-hub',
                 <Suspense fallback={<p role="status">Loading Learning Hub…</p>}>
                   <LearningHub />
+                </Suspense>,
+              ],
+              [
+                '/learning-recovery',
+                <Suspense fallback={<p role="status">Loading learning recovery…</p>}>
+                  <LearningRecovery />
+                </Suspense>,
+              ],
+              [
+                '/bece-preparation',
+                <Suspense fallback={<p role="status">Loading BECE preparation…</p>}>
+                  <BeceCentre />
                 </Suspense>,
               ],
               ['/resources', <Resources />],

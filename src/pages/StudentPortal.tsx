@@ -12,7 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useStore } from '../store';
-import { billed, classSubjects, gradeKey, gradeLetter, money, paid } from '../data';
+import { billed, money, paid } from '../data';
 import {
   Badge,
   Button,
@@ -526,7 +526,9 @@ export function ReportCardView() {
         <div className="student-report-summary">
           <Person name={report.studentName} sub={`${ownId} · ${report.classId}`} />
           <strong>
-            Overall: {report.overall.toFixed(1)}% · Grade {report.overallGrade}
+            {report.overall === null
+              ? 'Overall pending'
+              : `Overall: ${report.overall.toFixed(1)}% · Grade ${report.overallGrade}`}
           </strong>
         </div>
         <div className="table-scroll">
@@ -545,10 +547,10 @@ export function ReportCardView() {
               {report.subjects.map((g) => (
                 <tr key={g.subject}>
                   <td>{g.subject}</td>
-                  <td>{g.sba}</td>
-                  <td>{g.exam}</td>
+                  <td>{g.sba ?? '—'}</td>
+                  <td>{g.exam ?? '—'}</td>
                   <td>
-                    <strong>{g.total}</strong>
+                    <strong>{g.total ?? '—'}</strong>
                   </td>
                   <td>{g.grade}</td>
                   <td>{g.remark || '—'}</td>
@@ -587,15 +589,10 @@ export function StudentPerformanceTracking() {
     score: a.scores?.[student.id]?.score,
   }));
   const remarks = Object.entries(data.remarks).filter(([key]) => key.startsWith(`${student.id}|`));
-  const subjects = classSubjects(student.classId);
-  const subjectScores = subjects.map((subject) => {
-    const g = data.grades[gradeKey(student.id, data.settings.term, subject)] || {
-      sba: 0,
-      exam: 0,
-      remark: '',
-    };
-    return { subject, ...g, total: g.sba + g.exam };
-  });
+  const subjectScores =
+    reportCardService
+      .getReportCardsForStudent(data, student.id)
+      .find((card) => card.term === data.settings.term)?.subjects || [];
   return (
     <>
       <PageHeader
@@ -642,10 +639,10 @@ export function StudentPerformanceTracking() {
               {subjectScores.map((g) => (
                 <tr key={g.subject}>
                   <td>{g.subject}</td>
-                  <td>{g.sba}</td>
-                  <td>{g.exam}</td>
-                  <td>{g.total}</td>
-                  <td>{gradeLetter(g.total)}</td>
+                  <td>{g.sba ?? '—'}</td>
+                  <td>{g.exam ?? '—'}</td>
+                  <td>{g.total ?? '—'}</td>
+                  <td>{g.grade}</td>
                   <td>{g.remark || '—'}</td>
                 </tr>
               ))}

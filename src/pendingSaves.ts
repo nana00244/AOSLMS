@@ -1,6 +1,7 @@
 import type { Change } from './backendAccess';
 import type { ScoreImportRequest } from './scoreImport';
 export interface PendingSave {
+  academicCycleId?: string;
   id: string;
   owner: string;
   createdAt: string;

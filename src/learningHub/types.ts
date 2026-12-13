@@ -38,6 +38,9 @@ export interface HubAssignment {
   createdAt: string;
 }
 export interface HubAttempt {
+  /** Staff snapshots carry totals on the latest row for each pupil, lesson and assignment. */
+  attemptCount?: number;
+  scoreSum?: number;
   id: string;
   lessonId: string;
   studentId: string;

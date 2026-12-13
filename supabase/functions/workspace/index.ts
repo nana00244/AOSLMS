@@ -1,4 +1,9 @@
 import { workspaceRecordDelta } from '../../../src/workspaceDelta.ts';
+import {
+  protectAcademicYear,
+  requireCurrentCycle,
+  validNextYear,
+} from '../../../src/academicYear.ts';
 import { normalizePhotoChanges, storeStudentPhotos } from '../../../src/studentPhotos.ts';
 import { signStudentPhotos } from './photos.ts';
 import { scopedSave } from './scopedSave.ts';
@@ -32,6 +37,45 @@ serveApi(async (request) => {
   try {
     const { client, profile } = await authenticate(request, 'workspace');
     const input = await readJson(request, 20 * 1024 * 1024);
+    if (['archive-years', 'archive-read', 'close-year'].includes(input.action)) {
+      if (!profile.active || profile.role !== 'Administrator')
+        return json({ error: 'Administrator access required.' }, 403);
+      if (input.action === 'close-year') {
+        if (
+          !Number.isSafeInteger(input.revision) ||
+          typeof input.year !== 'string' ||
+          typeof input.nextYear !== 'string' ||
+          !validNextYear(input.year, input.nextYear) ||
+          ![input.vacation, input.reopening].every(
+            (date) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date),
+          ) ||
+          input.reopening <= input.vacation
+        )
+          return json({ error: 'Check the next year and dates.' }, 400);
+        const { data, error } = await client.rpc('close_academic_year', {
+          expected_revision: input.revision,
+          actor: profile.id,
+          current_year_label: input.year,
+          next_year_label: input.nextYear,
+          vacation_date: input.vacation,
+          reopening_date: input.reopening,
+        });
+        if (error) throw error;
+        return json({ revision: data });
+      }
+      const archives = client.from('academic_year_archives');
+      if (input.action === 'archive-years') {
+        const { data, error } = await archives
+          .select('year')
+          .order('archived_at', { ascending: false });
+        if (error) throw error;
+        return json({ years: data.map((item: { year: string }) => item.year) });
+      }
+      if (typeof input.year !== 'string') return json({ error: 'Choose a year.' }, 400);
+      const { data, error } = await archives.select('document').eq('year', input.year).single();
+      if (error) throw error;
+      return json({ state: { ...emptyState(), ...data.document } });
+    }
     // These writes also recalculate report totals in the database. A scoped acknowledgement
     // cannot include all affected pupils, so return the complete confirmed projection.
     const reportFieldsChanged = (input.saves || [input]).some((save: any) =>
@@ -106,6 +150,7 @@ serveApi(async (request) => {
     const initialState = state;
     let savedSnapshot: any;
     const commitDelta = async (event: string, operationId: string | null = null) => {
+      protectAcademicYear(initialState.settings, state.settings);
       state = {
         ...state,
         students: await storeStudentPhotos(client, state.students, initialState.students),
@@ -155,10 +200,12 @@ serveApi(async (request) => {
       const completed = new Set(receipts.data.map((r: any) => r.operation_id));
       const remaining = saves.filter((save: any) => !completed.has(save.operationId));
       const initial = state;
-      for (const save of remaining)
+      for (const save of remaining) {
+        requireCurrentCycle(initial.settings, save);
         state = workspaceSchema.parse(
           applyChanges(state, user, rebaseChanges(state, save.changes)),
         );
+      }
       if (remaining.length) {
         // Only explicitly edited keys are written; schema normalization must not
         // rewrite unrelated records as a side effect of a small edit.
@@ -206,6 +253,7 @@ serveApi(async (request) => {
         .maybeSingle();
       if (receipt.error) throw receipt.error;
       if (!receipt.data) {
+        requireCurrentCycle(state.settings, input);
         if (!Array.isArray(input.changes) || input.changes.length > 10000)
           throw new Error('Invalid change set');
         const changes = rebaseChanges(

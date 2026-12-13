@@ -4,6 +4,7 @@ import { rebaseChanges } from './saveRecovery.ts';
 import { applyChanges } from './backendAccess.ts';
 import { applyScoreImport } from './scoreImport.ts';
 import { workspaceSchema } from './validation.ts';
+import { requireCurrentCycle, protectAcademicYear } from './academicYear.ts';
 
 export const recoveryFileLimit = 20 * 1024 * 1024;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -74,12 +75,14 @@ export function previewPendingRecovery(
           'Review the earlier conflicting or invalid save first, then preview this file again.',
       };
     try {
+      requireCurrentCycle(next.settings, save);
       const changes = rebaseChanges(next, save.changes);
       next = workspaceSchema.parse(
         save.scoreRequest
           ? applyScoreImport(next, user, save.scoreRequest)
           : applyChanges(next, user, changes),
       ) as State;
+      protectAcademicYear(state.settings, next.settings);
       return {
         id: save.id,
         status: 'ready',

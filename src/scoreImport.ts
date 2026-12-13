@@ -184,11 +184,11 @@ export function applyScoreImport(state: State, user: User, request: ScoreImportR
   for (const sid of recalculate) {
     const assessment = courseworkAssessment(next, sid, classId, subject, sheet.term);
     const key = gradeKey(sid, sheet.term, subject);
-    const grade = next.grades[key] || { sba: 0, exam: 0, remark: '' };
+    const grade = next.grades[key] || { sba: null, exam: null, remark: '' };
     next.grades[key] = {
       ...grade,
       ...(sheet.category !== 'exam' ? { sba: assessment.sba ?? 0 } : {}),
-      ...(sheet.category === 'exam' ? { exam: assessment.exam ?? 0 } : {}),
+      ...(sheet.category === 'exam' ? { exam: assessment.exam } : {}),
     };
   }
   return next;

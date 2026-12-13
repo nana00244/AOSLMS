@@ -84,6 +84,7 @@ export const commitPendingSave = (save: PendingSave): Promise<SaveResult> =>
       action: 'save-pending',
       response: 'ack',
       operationId: save.id,
+      academicCycleId: save.academicCycleId,
       changes: save.changes,
       event: save.event,
       scoreRequest: save.scoreRequest,
@@ -98,6 +99,7 @@ export const commitPendingSaves = (saves: PendingSave[]): Promise<SaveResult> =>
       response: 'ack',
       saves: saves.map((save) => ({
         operationId: save.id,
+        academicCycleId: save.academicCycleId,
         changes: save.changes,
         event: save.event,
       })),

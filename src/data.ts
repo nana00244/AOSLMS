@@ -173,8 +173,8 @@ export interface Payroll {
   paid: boolean;
 }
 export interface Grade {
-  sba: number;
-  exam: number;
+  sba: number | null;
+  exam: number | null;
   remark: string;
 }
 export interface WebsiteMediaLayout {
@@ -267,6 +267,7 @@ export interface LegacySchoolWebsiteContent {
   heroImage: string;
 }
 export interface Settings {
+  academicCycleId?: string;
   name: string;
   motto: string;
   address: string;
@@ -609,6 +610,8 @@ export const courseworkSubjectId = (subject: string) => {
     mathematics: 'sub_math',
     'english language': 'sub_eng',
     'integrated science': 'sub_sci',
+    science: 'sub_sci',
+    'creative arts and design': 'sub_cad',
     'religious & moral education (rme)': 'sub_rme',
     'religious and moral education': 'sub_rme',
     'creative arts': 'sub_cad',
@@ -685,21 +688,23 @@ export function studentGrades(state: State, s: Student) {
   return classSubjects(s.classId).map((subject) => {
     const assessment = courseworkAssessment(state, s.id, s.classId, subject);
     const saved = state.grades[gradeKey(s.id, state.settings.term, subject)];
+    const sba = assessment.hasSba ? assessment.sba : saved?.sba;
+    const exam = saved ? saved.exam : assessment.exam;
     return {
       subject,
-      ...(saved || {
-        sba: 0,
-        exam: 0,
-        remark: '',
-      }),
-      ...(assessment.hasSba ? { sba: assessment.sba ?? 0 } : {}),
-      recorded: !!saved || assessment.hasSba || assessment.hasExam,
+      remark: saved?.remark || '',
+      sba: sba ?? 0,
+      exam: exam ?? 0,
+      hasSba: sba != null,
+      hasExam: exam != null,
+      recorded: sba != null || exam != null,
+      complete: sba != null && exam != null,
     };
   });
 }
 export function average(state: State, s: Student) {
-  const gs = studentGrades(state, s);
-  return gs.reduce((a, g) => a + g.sba + g.exam, 0) / gs.length;
+  const gs = studentGrades(state, s).filter((g) => g.complete);
+  return gs.length ? gs.reduce((a, g) => a + g.sba + g.exam, 0) / gs.length : 0;
 }
 export function seed(): State {
   const names = [

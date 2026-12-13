@@ -1,9 +1,11 @@
 import { workspaceSchema } from './validation';
+import { requireCurrentCycle, protectAcademicYear } from './academicYear';
+import { workspaceExport } from './workspaceBackup';
 import { mergeSaveResult } from './saveAcknowledgement';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { type State, type Role, type User } from './data';
 import { assignedClassIdsForTeacher } from './services/teacherService';
-import { supabase, retainedAccountId, offlineAccessDisabledKey } from './supabase';
+import { authStorageKey, supabase, retainedAccountId, offlineAccessDisabledKey } from './supabase';
 import { forgetCachedHub } from './learningHub/offlineHub';
 import { loginIdentifier } from './accountRules';
 import { emptyState } from './emptyState';
@@ -105,6 +107,7 @@ interface Store {
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
   pendingCount: number;
+  workspaceRevision: number | undefined;
   connected: boolean;
   workspaceCached: boolean;
   cacheError: string;
@@ -177,7 +180,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (pending[0]?.conflict) setStorageError(pending[0].conflict);
     else if (!pending.length) setStorageError('');
     const visible = pending.reduce(
-      (state, save) => overlayChanges(state, save.changes),
+      (state, save) =>
+        save.academicCycleId === result.state.settings.academicCycleId
+          ? overlayChanges(state, save.changes)
+          : state,
       result.state,
     );
     dataRef.current = visible;
@@ -508,6 +514,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!keepLocal) {
         await remember(result, userId, [first.id]);
       } else {
+        if (first.academicCycleId !== result.state.settings.academicCycleId) {
+          notify(
+            'An archived year cannot be edited. Download these entries before discarding them.',
+          );
+          return;
+        }
         const changes = first.changes.map((change) => {
           const before = recordValue(result.state, change);
           return {
@@ -862,11 +874,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return false;
         }
         try {
+          requireCurrentCycle(dataRef.current.settings, data.settings);
           const next = fn(dataRef.current);
+          protectAcademicYear(dataRef.current.settings, next.settings);
           const changes = changesBetween(dataRef.current, next);
           let id = '';
           if (changes.length) {
             const save: PendingSave = {
+              academicCycleId: dataRef.current.settings.academicCycleId,
               id: crypto.randomUUID(),
               owner: currentOwner,
               createdAt: new Date().toISOString(),
@@ -931,6 +946,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
   return (
     <Context.Provider
+      key={data.settings.academicCycleId}
       value={{
         data,
         role,
@@ -956,6 +972,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         signOut,
         refresh,
         pendingCount,
+        workspaceRevision: snapshot.current?.revision,
         connected,
         workspaceCached,
         cacheError,
@@ -1080,21 +1097,10 @@ export function csv(name: string, rows: (string | number)[][]) {
     'text/csv;charset=utf-8',
   );
 }
-export async function checksum(text: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(bytes))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
 export async function backup(data: State) {
-  const payload = JSON.stringify(data);
   download(
     `AOS_Backup_${new Date().toISOString().slice(0, 10)}.json`,
-    JSON.stringify(
-      { format: 'aos-backup-v1', checksum: await checksum(payload), payload },
-      null,
-      2,
-    ),
+    await workspaceExport(data, authStorageKey),
     'application/json',
   );
 }

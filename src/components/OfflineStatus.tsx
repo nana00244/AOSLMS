@@ -4,7 +4,7 @@ import { backup, useStore } from '../store';
 import './offline-status.css';
 
 export function OfflineStatus() {
-  const { connected, workspaceCached, cacheError, pendingCount, data } = useStore();
+  const { connected, workspaceCached, cacheError, pendingCount, data, role } = useStore();
   const shell = useOfflineApp();
   const [persistent, setPersistent] = useState(false);
   const [storageMessage, setStorageMessage] = useState('');
@@ -72,9 +72,16 @@ export function OfflineStatus() {
             Protect offline storage
           </button>
         )}
-        <button type="button" onClick={() => void backup(data)}>
-          Download workspace backup
-        </button>
+        {role === 'Administrator' && (
+          <button
+            type="button"
+            onClick={() =>
+              void backup(data).catch(() => setStorageMessage('Backup download failed.'))
+            }
+          >
+            Download workspace backup
+          </button>
+        )}
         {storageMessage && <p role="status">{storageMessage}</p>}
       </div>
     </details>

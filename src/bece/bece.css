@@ -1,0 +1,236 @@
+.bc {
+  color: var(--school-navy);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.bc-stack,
+.bc-cols,
+.bc-options,
+.bc-subjects,
+.bc-grid {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.bc-cols,
+.bc-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bc-subjects {
+  grid-template-columns: repeat(auto-fit, minmax(min(184px, 100%), 1fr));
+  gap: 8px;
+}
+.bc-card {
+  background: white;
+  padding: clamp(15px, 2vw, 25px);
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 14px;
+  min-width: 0;
+}
+.bc-card :is(h2, h3, p) {
+  margin: 0;
+  line-height: 1.5;
+}
+.bc-card h2 {
+  font-size: 1.25rem;
+}
+.bc-card h3 {
+  font-size: 1.1rem;
+}
+.bc-card p,
+.bc small {
+  color: var(--school-blue-muted);
+}
+.bc-row,
+.bc-tabs,
+.bc-clock {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.bc-tabs,
+.bc-check {
+  justify-content: flex-start;
+}
+.bc-tabs {
+  border-bottom: 1px solid var(--school-blue-rule);
+  gap: 4px;
+}
+.bc :is(.bc-tabs, .bc-subjects, .bc-options, .bc-grid) button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 9px;
+  background: white;
+  color: var(--school-navy);
+  border: 1px solid var(--school-blue-rule);
+  padding: 11px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.bc .bc-tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+}
+.bc .bc-tabs button[aria-pressed='true'] {
+  border-color: var(--school-blue);
+  color: var(--school-blue);
+  background: var(--school-blue-tint);
+}
+.bc .bc-options button {
+  text-align: start;
+  justify-content: flex-start;
+  font-size: 1rem;
+}
+.bc-options b {
+  border: 1px solid currentColor;
+  padding: 1px 10px;
+  border-radius: 7px;
+}
+.bc :is(.bc-grid, .bc-tabs, .bc-options, .bc-subjects) button:hover,
+.bc-grid .done,
+.bc-hint {
+  background: var(--school-blue-tint);
+  border-color: var(--school-blue);
+}
+.bc :is(.bc-subjects, .bc-options) button[aria-pressed='true'],
+.bc .bc-grid button[aria-current='step'] {
+  background: var(--school-blue);
+  color: white;
+  border-color: var(--school-blue);
+}
+.bc-grid {
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+.bc .bc-grid button {
+  padding: 4px;
+  gap: 2px;
+}
+.bc .bc-grid button.done {
+  background: #d8f4ef;
+  color: #086053;
+}
+.bc-clock {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.bc progress {
+  width: 100%;
+  accent-color: var(--school-blue);
+  height: 10px;
+}
+.bc summary,
+.bc label {
+  font-weight: 600;
+  cursor: pointer;
+}
+.bc label:not(.bc-check) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.bc :is(select, input:not([type='checkbox']), textarea) {
+  font: inherit;
+  width: 100%;
+  background: white;
+  color: inherit;
+  min-height: 44px;
+  border: 1px solid var(--school-blue-field);
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+.bc input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+.bc-hint,
+.bc [role='alert'] {
+  border-radius: 8px;
+  padding: 14px;
+}
+.bc [role='alert'] {
+  color: #8d2722;
+  background: #fff0ed;
+}
+.bc .bc-text {
+  white-space: pre-wrap;
+}
+.bc-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(60px, 30%) 52px;
+  gap: 12px;
+  align-items: center;
+}
+.bc-line,
+.bc details:not(.bc-card) {
+  border-top: 1px solid var(--school-blue-rule);
+  padding-top: 12px;
+}
+.bc details[open] > summary {
+  margin-bottom: 16px;
+}
+.bc details p {
+  margin-block: 8px;
+}
+@media (max-width: 700px) {
+  .bc-cols,
+  .bc-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bc-tabs,
+  .bc-subjects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bc .bc-tabs button {
+    padding: 8px 2px;
+    font-size: 13px;
+  }
+  .bc-tabs svg {
+    display: none;
+  }
+  .bc .btn {
+    white-space: normal;
+  }
+}
+@media print {
+  body:has(.bc)
+    :is(
+      .sidebar,
+      .workspace-footer,
+      .topbar,
+      .bottom-nav,
+      .bc-tabs,
+      .bc-hide,
+      .bc button,
+      .bc .page-header
+    ) {
+    display: none !important;
+  }
+  body:has(.bc) :is(.app-shell, .workspace, .bc-stack, .bc-cols) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .bc .bc-card {
+    border: 0;
+    padding: 5px;
+  }
+  .bc :is(article, .bc-meter, .bc-line) {
+    break-inside: avoid;
+  }
+}

@@ -35,11 +35,18 @@ import {
   completeHubReading,
   submitHubPractice,
   submitAdaptive,
+  syncMessage,
   localHubAttempt,
   type OfflineHubSnapshot,
 } from '../learningHub/api';
 import type { HubSnapshot, LearningLesson, HubPracticeResult } from '../learningHub/types';
-import { learningStatus, recommendation } from '../learningHub/progress';
+import {
+  attemptTotals,
+  learningStatus,
+  newestFirst,
+  progressLessons,
+  recommendation,
+} from '../learningHub/progress';
 import { NaccaQuestionBankView } from '../components/NaccaQuestionBankView';
 import { PracticeArenaPlayer } from '../components/PracticeArenaPlayer';
 import { TeacherQuizCreator } from '../components/TeacherQuizCreator';
@@ -281,12 +288,18 @@ export function LearningHub() {
             attempts: [...s.attempts.filter((a) => a.id !== local.id), local],
           }));
           void submitAdaptive(attempt, user?.id)
-            .then(() => {
-              notify(`Practice recorded: ${attempt.score}% on ${attempt.indicatorCode}`);
+            .then((saved) => {
+              setSnapshot((s) => ({
+                ...s,
+                attempts: s.attempts.map((a) => (a.id === saved.id ? saved : a)),
+              }));
+              notify(`Practice recorded: ${saved.score}% on ${attempt.indicatorCode}`);
             })
-            .catch(() =>
-              notify('Practice saved on this device. It will retry syncing when you reconnect.'),
-            );
+            .catch((error) => {
+              const message = syncMessage(error);
+              setSnapshot((s) => ({ ...s, syncError: message }));
+              notify(message);
+            });
         }}
       />
     );
@@ -1269,18 +1282,18 @@ function ProgressView({
   );
   const ids = new Set(roster.map((s) => s.id));
   const attempts = snapshot.attempts.filter((a) => ids.has(a.studentId));
-  const average = attempts.length
-    ? Math.round(attempts.reduce((n, a) => n + a.score, 0) / attempts.length)
-    : null;
-  const rows = roster.flatMap((s) =>
-    snapshot.lessons.flatMap((l) => {
-      const status = learningStatus(snapshot, s.id, l.id);
-      const assigned = snapshot.assignments.some(
-        (a) => a.lessonId === l.id && a.studentIds.includes(s.id),
-      );
-      return assigned || status.read || status.latest ? [{ student: s, lesson: l, status }] : [];
-    }),
+  const { count, average } = attemptTotals(attempts);
+  const rows = roster.flatMap((student) =>
+    progressLessons(snapshot, student.id).map((lesson) => ({
+      student,
+      lesson,
+      status: learningStatus(snapshot, student.id, lesson.id),
+    })),
   );
+  const [page, setPage] = useState(1);
+  const pageSize = 50;
+  const pageCount = Math.ceil(rows.length / pageSize);
+  const current = Math.min(page, pageCount || 1);
   const support = rows.filter((r) => r.status.latest && r.status.latest.score < 80);
   return (
     <section className="lh-section">
@@ -1310,7 +1323,7 @@ function ProgressView({
                   r.lesson.title,
                   r.lesson.standard,
                   r.status.read ? 'Read' : 'Not read',
-                  r.status.attempts.length,
+                  r.status.count,
                   r.status.latest?.score ?? '',
                   recommendation(r.status.latest?.score, r.status.read),
                 ]),
@@ -1322,8 +1335,8 @@ function ProgressView({
         )}
       </div>
       <p className="lh-intro">
-        Real practice results and clear next steps. Proficiency reflects the latest practice score;
-        reading completion is recorded separately.
+        Proficiency reflects the latest practice score. Mastery in practice requires five correct
+        answers in a row or eight of the last ten. Reading is tracked separately.
       </p>
       {staff && (
         <div className="lh-filters">
@@ -1332,6 +1345,7 @@ function ProgressView({
             value={classId}
             onChange={(e) => {
               setClassId(e.target.value);
+              setPage(1);
               setSelected('All students');
             }}
           >
@@ -1343,7 +1357,10 @@ function ProgressView({
           <select
             aria-label="Progress student"
             value={selected}
-            onChange={(e) => setSelected(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setSelected(e.target.value);
+            }}
           >
             <option>All students</option>
             {students
@@ -1359,7 +1376,7 @@ function ProgressView({
       <div className="lh-metrics">
         <div>
           <span>Practice attempts</span>
-          <strong>{attempts.length}</strong>
+          <strong>{count}</strong>
           <small>All submitted attempts</small>
         </div>
         <div>
@@ -1403,7 +1420,7 @@ function ProgressView({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.slice((current - 1) * pageSize, current * pageSize).map((r) => (
                   <tr key={`${r.student.id}-${r.lesson.id}`}>
                     {staff && (
                       <td>
@@ -1422,7 +1439,7 @@ function ProgressView({
                         {r.status.label}
                       </span>
                       <small>
-                        {r.status.attempts.length} attempts ·{' '}
+                        {r.status.count} attempts ·{' '}
                         {r.status.read ? 'Reading complete' : 'Reading not completed'}
                       </small>
                     </td>
@@ -1456,10 +1473,31 @@ function ProgressView({
               </tbody>
             </table>
           </div>
+          {pageCount > 1 && (
+            <nav className="lh-filters" aria-label="Progress pages">
+              <Button
+                variant="secondary"
+                disabled={current === 1}
+                onClick={() => setPage(current - 1)}
+              >
+                Previous
+              </Button>
+              <span aria-live="polite">
+                Page {current} of {pageCount} · {rows.length} results
+              </span>
+              <Button
+                variant="secondary"
+                disabled={current === pageCount}
+                onClick={() => setPage(current + 1)}
+              >
+                Next
+              </Button>
+            </nav>
+          )}
           <h3 className="lh-history-title">Recent practice</h3>
           <div className="lh-history">
             {[...attempts]
-              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+              .sort(newestFirst)
               .slice(0, 15)
               .map((a) => (
                 <div key={a.id}>

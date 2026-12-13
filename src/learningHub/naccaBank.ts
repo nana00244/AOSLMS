@@ -1,23 +1,23 @@
-import { indicatorLessonId } from './indicatorLessonId';
-import { computingIndicators, computingQuestions } from './computingBank';
-import { historyIndicators, historyQuestions } from './historyBank';
+import { indicatorLessonId } from './indicatorLessonId.ts';
+import { computingIndicators, computingQuestions } from './computingBank.ts';
+import { historyIndicators, historyQuestions } from './historyBank.ts';
 import {
   primaryCurriculumIndicators,
   primaryCurriculumQuestions,
   primaryCurriculumSubjects,
-} from './primaryCurriculumBank';
-import { questionIndicatorKey } from './questionBankFilters';
-import bankData from '../nacca/importedBank.json';
-import basic1EnglishData from '../nacca/basic1EnglishBank.json';
-import basic2EnglishData from './englishB2Bank.json';
-import basic3EnglishData from './englishB3Bank.json';
-import basic4EnglishData from './englishB4Bank.json';
-import basic5EnglishData from './englishB5Bank.json';
-import basic6EnglishData from './englishB6Bank.json';
-import { hubLessons } from './catalog';
+} from './primaryCurriculumBank.ts';
+import { questionIndicatorKey } from './questionBankFilters.ts';
+import bankData from '../nacca/importedBank.json' with { type: 'json' };
+import basic1EnglishData from '../nacca/basic1EnglishBank.json' with { type: 'json' };
+import basic2EnglishData from './englishB2Bank.json' with { type: 'json' };
+import basic3EnglishData from './englishB3Bank.json' with { type: 'json' };
+import basic4EnglishData from './englishB4Bank.json' with { type: 'json' };
+import basic5EnglishData from './englishB5Bank.json' with { type: 'json' };
+import basic6EnglishData from './englishB6Bank.json' with { type: 'json' };
+import { hubLessons } from './catalog.ts';
 import type { NaccaQuestion, NaccaIndicator, NaccaSubject, NaccaLevel } from '../nacca/types';
 import type { HubLesson, HubQuestion } from './catalog';
-import { sortIndicators, sortQuestions } from '../nacca/sortOrder';
+import { sortIndicators, sortQuestions } from '../nacca/sortOrder.ts';
 
 const jhsLessons = hubLessons.filter((lesson) => /^B[789]$/.test(lesson.level));
 

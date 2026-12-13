@@ -2,6 +2,15 @@
 
 School administration and learning management app with a deployed Supabase backend: authenticated administrator, teacher, student and accountant workspaces; cloud academic and finance records; and private learning files.
 
+## Phase 1 rollout
+
+Apply both migrations in order before publishing changes. The first adds protected academic-year archives. The second adds staff activity summaries, learning support plans and BECE attempts. Deploy `workspace`, `admin-create-user`, `generate-report-remark` and `learning-hub` before the browser build. Check the target school before every deployment and run `node scripts/verify-production-connectivity.mjs` afterward. Test with a staging school first. Ensure prepared devices have refreshed before any year close.
+
+- [Year-end archive and reprints](docs/academic-year-close.md)
+- [Encrypted school backup and isolated restoration drill](docs/school-recovery.md)
+- [Grading, synchronisation and release checks](docs/phase-1-verification.md)
+- [Learning recovery and BECE preparation](docs/learning-recovery-and-bece.md)
+
 ## Run
 
 Requires Node.js 22.12+ and npm.
@@ -47,14 +56,14 @@ Review the detected month, target class, term, student matches and replacement c
 
 - Supabase Auth handles passwords and sessions. Plain usernames map internally to a reserved, non-deliverable email alias; users do not need to enter or own that address. Username accounts use administrator password resets, not email recovery. Unique usernames are enforced in the database.
 - `profiles` holds server-managed roles, active status, student links, and teaching scope.
-- `school_workspace` stores the complete school model as a versioned JSON document: classes, students, attendance, coursework, submissions, grades, reports, resources, timetables, certificates, announcements, payments, fees, concessions, expenses, payroll and settings.
+- `workspace_entries` stores incremental school records. `workspace_head` tracks revisions and `school_workspace` reconstructs the document for full reads.
 - The `workspace` Edge Function verifies the signed-in user and current active profile on every request. It returns only the authorized projection and checks both the original and replacement record on writes. Teachers are restricted by class and subject; students see their own records and cannot grade work; accountants access finance records.
 - Browser roles have no direct access to the workspace table or its privileged commit RPC. RLS is enabled. Commits and audit inserts run atomically, with revision checks rejecting stale saves instead of silently overwriting another user's work. Class renames update teacher access in the same transaction.
 - `admin-create-user` requires a current, active administrator. It creates confirmed accounts, updates credentials/profiles, or deactivates access. Inactive accounts lose data access even if an earlier access token has not expired.
 - `learning-files` is a private Storage bucket. Active school users upload into their own folder; authorized downloads use short-lived signed URLs. PDF, supported Office files, text and images are limited to 5 MB.
 - `audit_log` records server timestamps and authenticated actors. The app displays the latest 1,000 events.
 
-The original starter relational academic tables are retained by the migration history but are not used by the running app or exposed to browser roles. School data currently uses a single transactional document. This keeps the existing detailed models intact; it is suitable for a small school, but large deployments should split high-volume collections into indexed relational tables. Realtime revision notifications refresh open views, with navigation, focus and periodic refresh as fallbacks.
+Realtime revision notifications refresh open views, with navigation, focus and periodic refresh as fallbacks. Closed years use `academic_year_archives` and remain separate from the active workspace.
 
 Workspace saves are retained on the device before transmission and confirmed only after Supabase commits them. Transactional operation receipts prevent duplicate retries. Unrelated concurrent fields merge; conflicting fields remain pending for review. Pending entries survive reload and retry when connectivity returns, but remain local until confirmed. See [report cards and saving](docs/report-cards-and-saving.md) for class batch printing and recovery behavior, and [assessment uploads](docs/assessment-uploads.md) for teacher score-sheet imports.
 
@@ -99,9 +108,9 @@ Open **Learning Hub** in the administrator, teacher or student navigation. The `
 - **Assign lesson:** choose a class, all current class members or selected students, and a due date. Class assignments capture the selected roster at assignment time.
 - **Assignments:** students open their assigned lessons, acknowledge reading and submit practice. Both learning steps are required for completion when questions are present.
 - **Progress:** filter by class/learner, review latest scores and attempt history, export CSV, or assign recommended practice to a learner. Average scores include all attempts; proficiency uses the latest attempt. Suggestions are transparent score-based guidance, not an AI diagnosis.
-- **Curriculum resources:** open the source documents for broader planning. The initial catalog covers 18 selected B7–B9 Mathematics and Science standards with 54 questions; it is not a complete NaCCA course library. Teachers can extend it through the lesson editor.
+- **Curriculum resources:** The built-in banks span Basic 1 through JHS 3. JHS coverage includes 18 selected Mathematics and Science standards with 54 questions. Teachers can extend the catalogue through the lesson editor.
 
-The authenticated `learning-hub` Edge Function stores lessons, assignments, readings and attempts in dedicated `learning_hub_*` tables. These records are separate from the legacy workspace JSON backup; include them in database backups. Only server-authorized operations can write to those tables. Practice is graded on the server, answer keys are withheld before submission, and current class/subject permissions constrain access. External document views are not tracked as completed lessons. Reading acknowledgement is self-reported and does not measure time spent.
+The authenticated `learning-hub` Edge Function stores lessons, assignments, readings and attempts in dedicated tables. The server scores submitted answers and enforces current class and subject permissions. Built-in offline practice includes local answer data and is intended for learning. Use separate controlled assessments for high-stakes exams. External document views are not tracked as completed lessons. Reading acknowledgement is self-reported.
 
 See [REA findings](docs/learning-hub-rea.md) and [curriculum source/coverage details](docs/learning-hub-curriculum.md). Run `npm run test:e2e -- tests/learningHub.spec.ts` for isolated browser tests or `node scripts/verify-learning-hub.mjs` for opt-in live authorization and persistence verification with temporary fixtures. New deployments must apply the migration and deploy the `learning-hub` function as well as the frontend.
 

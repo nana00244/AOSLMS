@@ -17,8 +17,9 @@ export function buildReportMetrics(state: State, classIds: readonly string[]) {
   for (const student of state.students) {
     if (!included.has(student.classId)) continue;
     const grades = studentGrades(state, student);
-    const average = grades.length
-      ? grades.reduce((sum, grade) => sum + grade.sba + grade.exam, 0) / grades.length
+    const complete = grades.filter((grade) => grade.complete);
+    const average = complete.length
+      ? complete.reduce((sum, grade) => sum + grade.sba + grade.exam, 0) / complete.length
       : 0;
     const peers = classes.get(student.classId) ?? [];
     peers.push({ id: student.id, grades, average });
@@ -26,12 +27,14 @@ export function buildReportMetrics(state: State, classIds: readonly string[]) {
   }
   const result = new Map<string, ReportMetrics>();
   for (const peers of classes.values()) {
-    const averages = peers.map((peer) => peer.average);
+    const averages = peers
+      .filter((peer) => peer.grades.every((g) => g.complete))
+      .map((peer) => peer.average);
     const subjectScores = new Map<string, number[]>();
     for (const peer of peers) {
       for (const grade of peer.grades) {
         const scores = subjectScores.get(grade.subject) ?? [];
-        scores.push(grade.sba + grade.exam);
+        if (grade.complete) scores.push(grade.sba + grade.exam);
         subjectScores.set(grade.subject, scores);
       }
     }

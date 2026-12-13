@@ -37,11 +37,7 @@ import {
   sanitizeQuestionForStudent,
   type CheckAnswerResult,
 } from '../nacca/answerChecker';
-import {
-  calculateMastery,
-  type MasteryResult,
-  type IndicatorAttemptRecord,
-} from '../nacca/mastery';
+import { masteryFromHistory, DEFAULT_MASTERY_RULE } from '../nacca/mastery';
 import {
   savePracticeAttempt,
   getIndicatorAttempts,
@@ -202,21 +198,10 @@ export function PracticeArenaPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndicatorCode, studentId, selectedSubject, selectedLevel, historyKey]);
 
-  const masteryResult: MasteryResult = useMemo(() => {
-    const attemptsRecords: IndicatorAttemptRecord[] = [];
-    for (const session of indicatorAttemptsData.autoMarked) {
-      for (const q of session.questions) {
-        attemptsRecords.push({
-          questionId: q.questionId,
-          indicatorCode: session.indicatorCode,
-          isCorrect: !!q.isCorrect,
-          difficulty: q.difficulty,
-          timestamp: q.timestamp,
-        });
-      }
-    }
-    return calculateMastery(currentIndicatorCode, attemptsRecords);
-  }, [currentIndicatorCode, indicatorAttemptsData]);
+  const masteryResult = useMemo(
+    () => masteryFromHistory(currentIndicatorCode, indicatorAttemptsData.autoMarked),
+    [currentIndicatorCode, indicatorAttemptsData],
+  );
 
   // 2. Adaptive Practice Session State
   const TARGET_PROBLEMS = 4;
@@ -710,8 +695,13 @@ export function PracticeArenaPlayer({
                   justifyContent: 'space-between',
                 }}
               >
-                <span>Streak: {masteryResult.consecutiveCorrect}/5 in a row</span>
+                <span>Streak: {masteryResult.consecutiveCorrect} in a row</span>
                 <span>Attempts: {masteryResult.totalAttempts}</span>
+              </div>
+              <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
+                Mastery on this device requires {masteryResult.consecutiveRequired} correct in a row
+                or {Math.round(DEFAULT_MASTERY_RULE.windowAccuracyThreshold * 100)}% over the last{' '}
+                {DEFAULT_MASTERY_RULE.windowAttempts} questions.
               </div>
             </div>
           </div>

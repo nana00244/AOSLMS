@@ -54,6 +54,52 @@ test('initial load reads one consistent snapshot without rereading the large doc
   expect(rpc.mock.calls).toEqual([['read_workspace_snapshot_json', { known_revision: null }]]);
   expect(from.mock.calls).toEqual([['audit_log']]);
 });
+test('year archive reads and writes require an active administrator', async () => {
+  for (const profile of [
+    { role: 'Teacher', active: true },
+    { role: 'Administrator', active: false },
+  ]) {
+    const client = { from: vi.fn(), rpc: vi.fn() };
+    mocks.authenticate.mockResolvedValue({ client, profile });
+    for (const action of ['archive-years', 'archive-read', 'close-year']) {
+      expect((await handler(request({ action }))).status).toBe(403);
+    }
+    expect(client.from).not.toHaveBeenCalled();
+    expect(client.rpc).not.toHaveBeenCalled();
+  }
+});
+test('year rollover checks dates and delegates one atomic operation with the authenticated actor', async () => {
+  const client = { rpc: vi.fn().mockResolvedValue({ data: 5 }) };
+  mocks.authenticate.mockResolvedValue({
+    client,
+    profile: { role: 'Administrator', active: true, id: 'admin' },
+  });
+  const body = {
+    action: 'close-year',
+    actor: 'wrong',
+    revision: 4,
+    year: '2026/2027',
+    nextYear: '2027/2028',
+    vacation: '2027-12-17',
+    reopening: '2028-01-03',
+  };
+  expect((await handler(request({ ...body, nextYear: '2027/2029' }))).status).toBe(400);
+  expect((await handler(request({ ...body, reopening: '2027-01-03' }))).status).toBe(400);
+  expect((await handler(request(body))).status).toBe(200);
+  expect(client.rpc.mock.calls).toEqual([
+    [
+      'close_academic_year',
+      {
+        actor: 'admin',
+        expected_revision: 4,
+        current_year_label: body.year,
+        next_year_label: body.nextYear,
+        vacation_date: body.vacation,
+        reopening_date: body.reopening,
+      },
+    ],
+  ]);
+});
 test('unchanged polling does not load profiles, audit rows or the document again', async () => {
   const { rpc, from } = fixture();
   rpc.mockResolvedValue({ data: { unchanged: true, revision: 9 } });

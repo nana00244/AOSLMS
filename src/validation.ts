@@ -115,7 +115,7 @@ export const workspaceSchema = z
     ),
     grades: z.record(
       z.string(),
-      z.object({ sba: number.max(50), exam: number.max(50), remark: text }),
+      z.object({ sba: number.max(50).nullable(), exam: number.max(50).nullable(), remark: text }),
     ),
     remarks: z.record(z.string(), text),
     conduct: z.record(
@@ -283,6 +283,7 @@ export const workspaceSchema = z
     ),
     logs: z.array(z.object({ id, action: text, actor: text, date: text, type: text })),
     settings: z.object({
+      academicCycleId: z.string().uuid().optional(),
       name: text,
       motto: text,
       address: text,

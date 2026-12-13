@@ -31,7 +31,7 @@ import { csv, useStore } from '../store';
 import { ScoreSheetImport } from '../components/ScoreSheetImport';
 import { AIReportRemark } from '../components/AIReportRemark';
 import { canTeach } from '../backendAccess';
-import { downloadLearningFile, uploadLearningFile } from '../backend';
+import { downloadLearningFile, uploadLearningFile, invokeBackend } from '../backend';
 import { isSupabaseConfigured } from '../supabase';
 import {
   uid,
@@ -756,7 +756,7 @@ export function Coursework() {
                     const assessment = courseworkAssessment(next, pupil.id, cls, scoreSubject);
                     if (!assessment.hasSba && !assessment.hasExam) continue;
                     const key = gradeKey(pupil.id, d.settings.term, scoreSubject);
-                    const current = grades[key] || { sba: 0, exam: 0, remark: '' };
+                    const current = grades[key] || { sba: null, exam: null, remark: '' };
                     grades[key] = {
                       ...current,
                       ...(assessment.hasSba ? { sba: assessment.sba ?? 0 } : {}),
@@ -1191,7 +1191,7 @@ export function Coursework() {
                     );
                     const key = gradeKey(pupil.id, d.settings.term, selected.subject);
                     grades[key] = {
-                      ...(d.grades[key] || { sba: 0, exam: 0, remark: '' }),
+                      ...(d.grades[key] || { sba: null, exam: null, remark: '' }),
                       ...(assessment.hasSba ? { sba: assessment.sba ?? 0 } : {}),
                       ...(assessment.hasExam ? { exam: assessment.exam ?? 0 } : {}),
                     };
@@ -1501,7 +1501,37 @@ function OfficialStamp({
 }
 
 export function Reports() {
-  const { data, role, ownId, allowedClasses, update, notify, pendingCount, connected } = useStore();
+  const {
+    data: live,
+    role,
+    ownId,
+    allowedClasses: activeClasses,
+    update,
+    notify,
+    pendingCount,
+    connected,
+    user,
+  } = useStore();
+  const [years, setYears] = useState<string[]>([]);
+  const [archive, setArchive] = useState<State>();
+  const [loadingYear, setLoadingYear] = useState(false);
+  const historical = role === 'Administrator' && !!archive;
+  const data = historical ? archive : live;
+  const allowedClasses = historical ? data.classes : activeClasses;
+  useEffect(() => {
+    if (role !== 'Administrator' || !live.settings.academicCycleId || !connected) return;
+    let active = true;
+    invokeBackend('workspace', { action: 'archive-years' }, user?.id)
+      .then((result) => {
+        if (active) setYears(result.years);
+      })
+      .catch(() => {
+        if (active) notify('Archived years could not be loaded. Reopen reports to retry.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [role, live.settings.academicCycleId, connected, user?.id]);
   const [params] = useSearchParams();
   const [cls, setCls] = useState(
     () => data.students.find((s) => s.id === params.get('student'))?.classId || '',
@@ -1529,7 +1559,7 @@ export function Reports() {
     () => buildReportMetrics(viewData, JSON.parse(reportClassKey)),
     [data.students, data.assignments, data.submissions, data.grades, term, reportClassKey],
   );
-  const editable = role === 'Administrator' || role === 'Teacher';
+  const editable = !historical && !loadingYear && (role === 'Administrator' || role === 'Teacher');
   useEffect(() => {
     const reset = () => setBatch(false);
     window.addEventListener('afterprint', reset);
@@ -1583,11 +1613,11 @@ export function Reports() {
                 Edit report card
               </Button>
             )}
-            <Button disabled={!student} onClick={() => void printReports(false)}>
+            <Button disabled={!student || loadingYear} onClick={() => void printReports(false)}>
               <Printer size={16} />
               Print / Save PDF
             </Button>
-            {editable && (
+            {(editable || historical) && (
               <Button disabled={!cls || !roster.length} onClick={() => void printReports(true)}>
                 <Printer size={16} />
                 Print selected class ({cls ? roster.length : 0})
@@ -1597,6 +1627,42 @@ export function Reports() {
         }
       />
       <div className="filter-bar report-filters">
+        {role === 'Administrator' && !!live.settings.academicCycleId && (
+          <select
+            aria-label="Report academic year"
+            value={data.settings.year}
+            disabled={loadingYear}
+            onChange={async (event) => {
+              const year = event.target.value;
+              setLoadingYear(true);
+              try {
+                const selected: State | undefined =
+                  year === live.settings.year
+                    ? undefined
+                    : (await invokeBackend('workspace', { action: 'archive-read', year }, user?.id))
+                        .state;
+                setArchive(selected);
+                setCls('');
+                setStudentId('');
+                setBatch(false);
+                setReportTerm((selected || live).settings.term);
+                setEditing(false);
+                setAiRemark(false);
+              } catch {
+                notify('Connect and try opening this archive again.');
+              } finally {
+                setLoadingYear(false);
+              }
+            }}
+          >
+            <option value={live.settings.year}>{live.settings.year} · Current</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {year} · Read-only
+              </option>
+            ))}
+          </select>
+        )}
         {role !== 'Student' && (
           <select
             aria-label="Report class"
@@ -1691,7 +1757,7 @@ export function Reports() {
           ))}
         </div>
       )}
-      {editing && student && (
+      {editable && editing && student && (
         <ReportCardEditor
           key={rk}
           student={student}
@@ -1699,7 +1765,7 @@ export function Reports() {
           onClose={() => setEditing(false)}
         />
       )}
-      {aiRemark && student && (
+      {editable && aiRemark && student && (
         <AIReportRemark key={rk} student={student} term={term} onClose={() => setAiRemark(false)} />
       )}
     </>
@@ -1718,7 +1784,7 @@ function ReportSheet({
   localDraft?: boolean;
 }) {
   const { grades, classSize, position } = metrics;
-  const hasGrades = grades.some((g) => g.recorded);
+  const hasGrades = grades.length > 0 && grades.every((g) => g.complete);
   const attendance = attendanceSummary(
     data.attendance,
     student.id,
@@ -1844,9 +1910,9 @@ function ReportSheet({
           </thead>
           <tbody>
             {grades.map((g) => {
-              const recorded = g.recorded;
+              const recorded = g.complete;
               const total = g.sba + g.exam;
-              const isSBAOnly = g.sba > 0 && g.exam === 0;
+              const isSBAOnly = g.hasSba && !g.hasExam;
               const subjectRank = ordinal(metrics.subjectPositions[g.subject]);
 
               const remarkText = scoreRemark(total, recorded, g.remark);
@@ -1854,8 +1920,8 @@ function ReportSheet({
               return (
                 <tr key={g.subject}>
                   <td className="subject-col">{g.subject}</td>
-                  <td>{recorded ? g.sba : '-'}</td>
-                  <td>{recorded ? g.exam : '-'}</td>
+                  <td>{g.hasSba ? g.sba : '-'}</td>
+                  <td>{g.hasExam ? g.exam : '-'}</td>
                   <td style={{ fontWeight: 800 }}>{recorded ? total : '-'}</td>
                   <td>{recorded ? subjectRank : '-'}</td>
                   <td>
@@ -1885,8 +1951,10 @@ function ReportSheet({
               <td className="subject-col" style={{ fontWeight: 850 }}>
                 TOTAL / AGGREGATE
               </td>
-              <td style={{ color: '#1d4ed8', fontWeight: 800 }}>{hasGrades ? totalSBA : '-'}</td>
-              <td style={{ fontWeight: 800 }}>{hasGrades ? totalExam : '-'}</td>
+              <td style={{ color: '#1d4ed8', fontWeight: 800 }}>
+                {grades.some((g) => g.hasSba) ? totalSBA : '-'}
+              </td>
+              <td style={{ fontWeight: 800 }}>{grades.some((g) => g.hasExam) ? totalExam : '-'}</td>
               <td style={{ fontWeight: 850, fontSize: '12px' }}>{hasGrades ? grandTotal : '-'}</td>
               <td style={{ fontWeight: 800 }}>{hasGrades ? ordinal(position) : '—'}</td>
               <td style={{ padding: '4px 6px' }}>
@@ -1970,7 +2038,7 @@ function ReportCardEditor({
   // Form states for Pupil & School Info
   const [name, setName] = useState(student.name);
   const [classId, setClassId] = useState(student.classId);
-  const [year, setYear] = useState(data.settings.year);
+  const year = data.settings.year;
   const [term, setTerm] = useState(reportTerm);
   const [vacation, setVacation] = useState(data.settings.vacation);
   const [reopening, setReopening] = useState(data.settings.reopening);
@@ -1994,8 +2062,8 @@ function ReportCardEditor({
       )
       .map((g) => ({
         subject: g.subject,
-        sba: g.recorded ? g.sba : '',
-        exam: g.recorded ? g.exam : '',
+        sba: g.hasSba ? g.sba : '',
+        exam: g.hasExam ? g.exam : '',
         remark: g.remark || '',
       })),
   );
@@ -2006,6 +2074,7 @@ function ReportCardEditor({
   const [attitudes, setAttitudes] = useState<Attitudes>(() => readAttitudes(conductData));
 
   // Calculation summaries
+  const complete = grades.length > 0 && grades.every((g) => g.sba !== '' && g.exam !== '');
   const totalSBA = grades.reduce((sum, g) => sum + (Number(g.sba) || 0), 0);
   const totalExam = grades.reduce((sum, g) => sum + (Number(g.exam) || 0), 0);
   const grandTotal = totalSBA + totalExam;
@@ -2096,7 +2165,6 @@ function ReportCardEditor({
           // 2. Update settings if admin modified academic dates/year/term
           const updatedSettings = {
             ...d.settings,
-            year: year || d.settings.year,
             term: d.settings.term,
             vacation,
             reopening,
@@ -2117,8 +2185,8 @@ function ReportCardEditor({
           for (const g of grades) {
             if (g.subject.trim() && (g.sba !== '' || g.exam !== '' || g.remark.trim())) {
               updatedGrades[gradeKey(student.id, Number(term), g.subject.trim())] = {
-                sba: Math.min(50, Math.max(0, Number(g.sba) || 0)),
-                exam: Math.min(50, Math.max(0, Number(g.exam) || 0)),
+                sba: g.sba === '' ? null : Number(g.sba),
+                exam: g.exam === '' ? null : Number(g.exam),
                 remark: g.remark.trim(),
               };
             }
@@ -2231,13 +2299,7 @@ function ReportCardEditor({
               </select>
             </Field>
             <Field label="Academic Year">
-              <input
-                required
-                value={year}
-                readOnly={role !== 'Administrator'}
-                onChange={(e) => setYear(e.target.value)}
-                placeholder="2023/2024"
-              />
+              <input required value={year} readOnly placeholder="2023/2024" />
             </Field>
             <Field label="Academic Term">
               <select value={term} disabled>
@@ -2473,7 +2535,7 @@ function ReportCardEditor({
                         />
                       </td>
                       <td style={{ fontWeight: 800, textAlign: 'center' }}>
-                        {subTotal > 0 ? subTotal : 0}
+                        {g.sba === '' || g.exam === '' ? '—' : subTotal}
                       </td>
                       <td>
                         <input
@@ -2530,19 +2592,20 @@ function ReportCardEditor({
             </Button>
             <div style={{ display: 'flex', gap: 16, fontSize: '12px', fontWeight: 700 }}>
               <span>
-                Total SBA: <strong>{totalSBA}</strong>
+                Total SBA: <strong>{grades.some((g) => g.sba !== '') ? totalSBA : '—'}</strong>
               </span>
               <span>
-                Total Exam: <strong>{totalExam}</strong>
+                Total Exam: <strong>{grades.some((g) => g.exam !== '') ? totalExam : '—'}</strong>
               </span>
               <span>
-                Grand Total: <strong style={{ color: '#1d4ed8' }}>{grandTotal}</strong> /{' '}
+                Grand Total:{' '}
+                <strong style={{ color: '#1d4ed8' }}>{complete ? grandTotal : '—'}</strong> /{' '}
                 {grades.length * 100}
               </span>
               <span>
                 Overall:{' '}
                 <strong>
-                  {overallGrade} ({Math.round(overallPercent)}%)
+                  {complete ? `${overallGrade} (${Math.round(overallPercent)}%)` : '—'}
                 </strong>
               </span>
             </div>

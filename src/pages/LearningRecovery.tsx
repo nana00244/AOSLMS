@@ -1,0 +1,555 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { ClipboardList, Users, UserRound, CalendarCheck, RefreshCw, Send } from 'lucide-react';
+import { Button, Field, PageHeader } from '../components/ui';
+import { canTeach } from '../backendAccess';
+import { today, type User, type Student } from '../data';
+import { useStore } from '../store';
+import { listPlans, savePlan, type PlanRecord } from '../studyApi';
+import { loadHub, assignHubLesson, type OfflineHubSnapshot } from '../learningHub/api';
+import { displayHubLevel, compareHubLevels } from '../learningHub/displayOrder';
+import { skills, skillById, title, prerequisite, type Skill } from '../recovery/content';
+import {
+  evidenceKey,
+  isIntervention,
+  latestEvidence,
+  suggestGroups,
+  addDays,
+  pendingPractice,
+  nextStep,
+  percentage,
+  type Evidence,
+} from '../recovery/model';
+import { Worksheet, Score, ScoreForm } from '../recovery/Worksheet';
+import { Groups, FollowUp } from '../recovery/Interventions';
+import '../recovery/recovery.css';
+
+const tabs = [
+  ['Diagnostic', ClipboardList],
+  ['Learner profiles', UserRound],
+  ['Groups', Users],
+  ['Follow-up', CalendarCheck],
+] as const;
+type Tab = (typeof tabs)[number][0];
+const subjects = Array.from(new Set(skills.map((s) => s.subject))).sort((a, b) =>
+  a === 'Mathematics' ? -1 : b === 'Mathematics' ? 1 : a.localeCompare(b),
+);
+const errorMessage = (err: unknown) =>
+  err instanceof Error
+    ? err.message
+    : 'Could not save changes. Refresh to confirm the latest records.';
+
+export function LearningRecovery() {
+  const { user } = useStore();
+  if (!user?.active || !['Teacher', 'Administrator'].includes(user.role))
+    return <p>Only teaching staff can view recovery plans.</p>;
+  return <Centre key={user.id} user={user} />;
+}
+
+function Centre({ user }: { user: User }) {
+  const { data, allowedClasses, notify } = useStore();
+  const [room, setRoom] = useState('');
+  const [course, setCourse] = useState('');
+  const [plans, setPlans] = useState<PlanRecord[]>([]);
+  const [hub, setHub] = useState<OfflineHubSnapshot>();
+  const [version, setVersion] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const classId = allowedClasses.includes(room) ? room : allowedClasses[0];
+  const options = subjects.filter(
+    (s) => user.role === 'Administrator' || canTeach(user, classId, s),
+  );
+  const subject = options.includes(course) ? course : options[0];
+  const students = useMemo(
+    () =>
+      data.students
+        .filter((s) => s.classId === classId && s.status === 'Active')
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [classId, data.students],
+  );
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    Promise.all([listPlans(user.id), loadHub(undefined, false, user.id)])
+      .then(([records, snapshot]) => {
+        if (cancelled) return;
+        if (snapshot.offline)
+          throw new Error('Reconnect and refresh to check the latest Learning Hub results.');
+        setPlans(records);
+        setHub(snapshot);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setHub(undefined);
+          setError(errorMessage(err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user.id, version]);
+
+  async function run(task: () => Promise<string>) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      notify(await task());
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function persist(records: PlanRecord[]) {
+    let saved = 0;
+    for (const record of records) {
+      try {
+        const next = await savePlan(record, user.id);
+        setPlans((prev) => [next, ...prev.filter((p) => p.id !== next.id)]);
+        saved++;
+      } catch (err) {
+        if (!saved) throw err;
+        throw new Error(
+          saved +
+            ' of ' +
+            records.length +
+            ' plans saved. Review the remaining group. ' +
+            errorMessage(err),
+        );
+      }
+    }
+  }
+  return (
+    <div className="lr">
+      <PageHeader
+        eyebrow="Teaching & learning"
+        title="Learning recovery"
+        description="Find a skill to revisit, plan small-group teaching and check what learners remember."
+        actions={
+          <Button
+            variant="secondary"
+            disabled={busy || loading}
+            onClick={() => setVersion((v) => v + 1)}
+          >
+            <RefreshCw size={16} /> Refresh
+          </Button>
+        }
+      />
+      {error && (
+        <div className="lr-error" role="alert">
+          {error}
+        </div>
+      )}
+      {loading ? (
+        <p role="status">Checking plans and Learning Hub results…</p>
+      ) : !classId ? (
+        <p>No classes have been assigned.</p>
+      ) : (
+        <fieldset className="lr-workspace" disabled={busy} aria-busy={busy}>
+          <div className="lr-filters">
+            <Field label="Class">
+              <select
+                value={classId}
+                onChange={(e) => {
+                  setRoom(e.target.value);
+                  setError('');
+                }}
+              >
+                {allowedClasses.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Subject">
+              <select
+                value={subject ?? ''}
+                onChange={(e) => {
+                  setCourse(e.target.value);
+                  setError('');
+                }}
+              >
+                {options.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </Field>
+            <span>{students.length} active learners</span>
+          </div>
+          {!subject ? (
+            <p>No Learning Hub subject is available for this class assignment.</p>
+          ) : !students.length ? (
+            <p>No active learners in this class.</p>
+          ) : (
+            hub && (
+              <Workspace
+                key={JSON.stringify([classId, subject])}
+                {...{ classId, subject, students, hub, run, persist }}
+                reviewer={user.name}
+                records={plans.filter(
+                  (r) =>
+                    r.classId === classId &&
+                    r.subject === subject &&
+                    students.some((s) => s.id === r.studentId),
+                )}
+                onAssign={async (studentIds, skill, dueDate) => {
+                  const assignment = await assignHubLesson({
+                    lessonId: skill.id,
+                    classId,
+                    studentIds,
+                    dueDate,
+                  });
+                  setHub({ ...hub, assignments: [assignment, ...hub.assignments] });
+                }}
+              />
+            )
+          )}
+        </fieldset>
+      )}
+      {busy && (
+        <div className="lr-saving" role="status">
+          Saving…
+        </div>
+      )}
+    </div>
+  );
+}
+
+type WorkspaceProps = {
+  classId: string;
+  subject: string;
+  students: Student[];
+  hub: OfflineHubSnapshot;
+  reviewer: string;
+  records: PlanRecord[];
+  run: (task: () => Promise<string>) => Promise<void>;
+  persist: (records: PlanRecord[]) => Promise<void>;
+  onAssign: (ids: string[], skill: Skill, due: string) => Promise<void>;
+};
+function Workspace({
+  classId,
+  subject,
+  students,
+  hub,
+  reviewer,
+  records,
+  run,
+  persist,
+  onAssign,
+}: WorkspaceProps) {
+  const available = useMemo(() => skills.filter((s) => s.subject === subject), [subject]);
+  const [tab, setTab] = useState<Tab>('Diagnostic');
+  const [selected, setSelected] = useState(students[0].id);
+  const student = students.find((s) => s.id === selected) ?? students[0];
+  const [search, setSearch] = useState('');
+  const levels = Array.from(new Set(available.map((s) => s.level))).sort(compareHubLevels);
+  const [level, setLevel] = useState(() => {
+    const year = Number(classId.match(/\d+/)?.[0]) + (/JHS/i.test(classId) ? 6 : 0);
+    return levels.find((l) => Number(l.match(/\d+/)?.[0]) === year) ?? levels.at(-1)!;
+  });
+  const options = available.filter(
+    (s) =>
+      s.level === level &&
+      (title(s) + ' ' + s.strand + ' ' + (s.objective || ''))
+        .toLowerCase()
+        .includes(search.toLowerCase().trim()),
+  );
+  const [skillId, setSkillId] = useState('');
+  const skill = options.find((s) => s.id === skillId) ?? options[0];
+  const plans = records.filter(isIntervention);
+  const latest = latestEvidence(students, subject, hub.attempts, records);
+  const groups = suggestGroups(latest, plans);
+  const due = plans.filter((p) => {
+    const step = nextStep(p.document);
+    return step.stage !== 'Complete' && step.date <= today();
+  });
+  const name = (id: string) => students.find((s) => s.id === id)?.name ?? '';
+  const check = (target: Skill, id: string) => {
+    setSelected(id);
+    setSearch('');
+    setLevel(target.level);
+    setSkillId(target.id);
+    setTab('Diagnostic');
+  };
+  const studentSelector = (
+    <Field label="Learner">
+      <select value={student.id} onChange={(e) => setSelected(e.target.value)}>
+        {students.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  const classAssignments = hub.assignments.filter((a) => a.classId === classId);
+  const practice = (s: Skill, id: string, dueDate = addDays(today(), 3)) => (
+    <Practice
+      key={s.id + id}
+      {...{ run, subject, dueDate }}
+      name={name(id)}
+      pending={pendingPractice(classAssignments, hub.attempts, id, s.id, today())?.dueDate}
+      onAssign={(date) => onAssign([id], s, date)}
+    />
+  );
+  const current = skill && latest.get(evidenceKey(student.id, skill.id));
+  const profile = [...latest.values()]
+    .filter((r) => r.studentId === student.id)
+    .sort((a, b) => percentage(a) - percentage(b));
+  return (
+    <>
+      <nav className="lr-tabs" aria-label="Learning recovery">
+        {tabs.map(([label, Icon]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={tab === label}
+            onClick={() => setTab(label)}
+          >
+            <Icon size={17} />
+            {label}
+            {label === 'Groups' && <span>{groups.length}</span>}
+            {label === 'Follow-up' && <span>{due.length}</span>}
+          </button>
+        ))}
+      </nav>
+      {tab === 'Diagnostic' && (
+        <div className="lr-columns">
+          <section className="lr-panel lr-stack">
+            <header>
+              <h2>Choose a curriculum skill</h2>
+              <p>Use the class level or step back to an earlier skill.</p>
+            </header>
+            <div className="lr-fields">
+              <Field label="Level">
+                <select
+                  value={level}
+                  onChange={(e) => {
+                    setLevel(e.target.value);
+                    setSearch('');
+                  }}
+                >
+                  {levels.map((l) => (
+                    <option key={l} value={l}>
+                      {displayHubLevel(l)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Search indicators">
+                <input
+                  type="search"
+                  value={search}
+                  placeholder="Topic or code"
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </Field>
+            </div>
+            {skill ? (
+              <>
+                <Field label={'Indicator · ' + options.length + ' available'}>
+                  <select value={skill.id} onChange={(e) => setSkillId(e.target.value)}>
+                    {options.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {title(s)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <div className="lr-focus">
+                  <small>
+                    {skill.strand} · {skill.code}
+                  </small>
+                  <h3>{skill.sub_strand}</h3>
+                  <p>{skill.objective}</p>
+                  <Link to={'/learning-hub?lesson=' + encodeURIComponent(skill.id)}>
+                    Open lesson in Learning Hub
+                  </Link>
+                </div>
+                <Worksheet key={skill.id} {...{ skill, classId }} stage="Diagnostic" />
+              </>
+            ) : (
+              <p>No indicators match. Try a shorter search or another level.</p>
+            )}
+          </section>
+          <section className="lr-panel lr-stack">
+            <header>
+              <h2>Check understanding</h2>
+              <p>
+                Use an independent worksheet or assign digital practice. Refresh after learners
+                submit in Learning Hub.
+              </p>
+            </header>
+            {studentSelector}
+            {skill && (
+              <>
+                <Score result={current} />
+                <Prerequisite {...{ skill, latest, check }} id={student.id} />
+                <div className="lr-rule" />
+                <h3>Record a worksheet</h3>
+                <ScoreForm
+                  key={student.id + skill.id + current?.recordedAt}
+                  skill={skill}
+                  stage="Diagnostic"
+                  onSave={(result) =>
+                    run(async () => {
+                      await persist([
+                        {
+                          id: crypto.randomUUID(),
+                          studentId: student.id,
+                          classId,
+                          subject,
+                          document: { kind: 'check', skillId: skill.id, result },
+                        },
+                      ]);
+                      return 'Diagnostic saved for ' + student.name;
+                    })
+                  }
+                />
+                <div className="lr-rule" />
+                {practice(skill, student.id)}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+      {tab === 'Learner profiles' && (
+        <section className="lr-panel lr-stack">
+          <div className="lr-between">
+            <header>
+              <h2>Individual skill profile</h2>
+              <p>
+                Latest available check per indicator, including recent Learning Hub results. An
+                unchecked skill has no score.
+              </p>
+            </header>
+            {studentSelector}
+          </div>
+          {!profile.length && (
+            <p>
+              No results for {student.name} in {subject} yet.
+            </p>
+          )}
+          {profile.map((result) => {
+            const target = skillById.get(result.skillId)!;
+            return (
+              <article key={result.skillId} className="lr-row">
+                <div className="lr-between">
+                  <div>
+                    <h3>{title(target)}</h3>
+                    <p>{target.objective}</p>
+                  </div>
+                  <Score result={result} />
+                </div>
+                <div className="lr-between">
+                  <Prerequisite skill={target} latest={latest} check={check} id={student.id} />
+                  <Button variant="secondary" onClick={() => check(target, student.id)}>
+                    Check skill
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+          <Button variant="secondary" onClick={() => setTab('Diagnostic')}>
+            Choose another diagnostic
+          </Button>
+        </section>
+      )}
+      {tab === 'Groups' && (
+        <Groups
+          {...{ groups, name, run, persist, classId, reviewer, latest, check }}
+          onSaved={() => setTab('Follow-up')}
+        />
+      )}
+      {tab === 'Follow-up' && (
+        <FollowUp {...{ plans, name, run, persist, practice, classId, subject }} />
+      )}
+    </>
+  );
+}
+
+type Check = (skill: Skill, id: string) => void;
+function Prerequisite({
+  skill,
+  id,
+  latest,
+  check,
+}: {
+  skill: Skill;
+  id: string;
+  latest: Map<string, Evidence>;
+  check: Check;
+}) {
+  const previous = prerequisite(skill);
+  if (!previous) return <small>No earlier skill mapped for this indicator.</small>;
+  const result = latest.get(evidenceKey(id, previous.skill.id));
+  return (
+    <div className="lr-prior">
+      <small>
+        {previous.linked ? 'Suggested prerequisite' : 'Related earlier skill'} ·{' '}
+        {result
+          ? (percentage(result) < 80 ? 'Review needed' : 'On track') +
+            ' (' +
+            percentage(result) +
+            '%)'
+          : 'Unchecked'}
+      </small>
+      <button type="button" onClick={() => check(previous.skill, id)}>
+        {title(previous.skill)}
+      </button>
+    </div>
+  );
+}
+
+function Practice({
+  run,
+  name,
+  pending,
+  onAssign,
+  dueDate,
+}: {
+  run: WorkspaceProps['run'];
+  name: string;
+  subject: string;
+  pending?: string;
+  dueDate: string;
+  onAssign: (date: string) => Promise<void>;
+}) {
+  if (pending)
+    return (
+      <p>
+        Practice already assigned to {name} · due {pending}
+      </p>
+    );
+  return (
+    <form
+      className="lr-fields"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const date = String(new FormData(e.currentTarget).get('due'));
+        run(async () => {
+          await onAssign(date);
+          return 'Practice assigned to ' + name;
+        });
+      }}
+    >
+      <Field label="Practice due">
+        <input
+          type="date"
+          name="due"
+          min={today()}
+          defaultValue={dueDate < today() ? today() : dueDate}
+          required
+        />
+      </Field>
+      <Button type="submit" variant="secondary">
+        <Send size={16} /> Assign practice
+      </Button>
+    </form>
+  );
+}

@@ -30,7 +30,7 @@ export function normalizeTeachingAccess(
   for (const classId of classes) {
     if (!schoolClasses.includes(classId)) throw new Error('Choose existing classes.');
     if (!Object.hasOwn(restrictions, classId)) continue;
-    const curriculum = classSubjects(classId);
+    const curriculum = [...classSubjects(classId), 'Career Technology', 'French', 'Arabic'];
     const subjects = [
       ...new Set(
         restrictions[classId].map((subject) => {

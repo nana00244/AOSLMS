@@ -33312,7 +33312,7 @@
       "reviewer": null,
       "misconception": "Saying 9.",
       "uncertain": [],
-      "check_formula": "87/10"
+      "check_formula": "floor(87/10)"
     },
     {
       "id": "B2.1.1.1.5_q12",
@@ -53611,7 +53611,7 @@
       "explanation": "625 - 312 = 313.",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Saying 313? Wait, let me recheck. 625-312=313. Correct. Wrong answer example: 313? Let's use 303.",
+      "misconception": "Forgetting to subtract the tens correctly.",
       "uncertain": [],
       "check_formula": "625-312"
     },
@@ -58858,7 +58858,7 @@
       "reviewer": null,
       "misconception": "Saying 3 (e.g., three 10s).",
       "uncertain": [],
-      "check_formula": "1*20+1*10"
+      "check_formula": "1+1"
     },
     {
       "id": "1.1.4.1.1_q8",
@@ -62626,9 +62626,9 @@
       "difficulty": 4,
       "stem": "How many days are there in the first quarter of a non-leap year? (Jan, Feb, Mar)",
       "options": ["89", "90", "91", "92"],
-      "answer": 0,
+      "answer": 1,
       "hints": ["Jan=31, Feb=28, Mar=31. 31+28+31."],
-      "explanation": "31 + 28 + 31 = 90? Wait, 31+28=59, 59+31=90. So 90. Let me recalculate: 31+28+31 = 90. So answer is 90. I mistakenly wrote 89. Let me correct: 90 days.",
+      "explanation": "January has 31 days, February has 28 days in a non-leap year and March has 31. The total is 31 + 28 + 31 = 90 days.",
       "rubric": null,
       "reviewer": null,
       "misconception": "Saying 89.",
@@ -74190,9 +74190,9 @@
       "difficulty": 4,
       "stem": "A tally chart shows: Red (||||/ ||), Blue (||||/), Green (||||/ |||). How many more Green than Red are there?",
       "options": null,
-      "answer": 2,
+      "answer": 1,
       "hints": ["Red = 5 + 2 = 7.", "Blue = 5.", "Green = 5 + 3 = 8.", "8 - 7."],
-      "explanation": "Green (8) - Red (7) = 1. Wait, let me recalculate. Red = 7, Green = 8. 8 - 7 = 1. Let me re-read: Red is ||||/ || which is 5+2=7. Green is ||||/ ||| which is 5+3=8. 8-7=1. I made a mistake in the question logic. Let me change the question to ask for the difference between Green and Blue. Green=8, Blue=5. 8-5=3.",
+      "explanation": "Green has 8 tallies and Red has 7. The difference is 8 - 7 = 1.",
       "rubric": null,
       "reviewer": null,
       "misconception": "Miscounting the tallies.",
@@ -79038,17 +79038,17 @@
       "type": "mcq",
       "difficulty": 4,
       "stem": "Two numbers have an HCF of 6. Which of these could be the two numbers?",
-      "options": ["6 and 12", "12 and 18", "18 and 24", "24 and 30"],
+      "options": ["6 and 9", "12 and 18", "18 and 27", "24 and 36"],
       "answer": 1,
       "hints": [
-        "Check the common factors of 12 and 18.",
-        "12 and 18 share 1, 2, 3, 6. The highest is 6."
+        "List the factors of each number.",
+        "Find the greatest factor shared by each pair."
       ],
-      "explanation": "12 and 18 share the factors 1, 2, 3, and 6. The highest is 6. (6 and 12 have HCF 6, but the question asks for a pair, and 12/18 fits better as it's not just a multiple. Wait, let me check 6 and 12: common factors are 1, 2, 3, 6. HCF is 6. Let me check 18 and 24: 1, 2, 3, 6. HCF is 6. Let me check 24 and 30: 1, 2, 3, 6. HCF is 6. Actually, all of them have an HCF of 6. Let me rephrase the question. Let's make it 'Which of these pairs has an HCF of 6 but is NOT a multiple of the other?' 12 and 18 is a good answer, but 18 and 24 also works. Let's fix the options to avoid multiple correct answers).",
+      "explanation": "12 and 18 share 1, 2, 3 and 6. The other three pairs have highest common factors of 3, 9 and 12.",
       "rubric": null,
       "reviewer": null,
       "misconception": null,
-      "uncertain": ["Multiple valid answers found during validation. Need to adjust."],
+      "uncertain": [],
       "check_formula": null
     },
     {
@@ -79892,7 +79892,7 @@
       "skill_tag": "explain_factor_multiple_rel",
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Find a number greater than 10 that is a multiple of 3 and a factor of 36.",
+      "stem": "Find the smallest number greater than 10 that is a multiple of 3 and a factor of 36.",
       "options": null,
       "answer": 12,
       "hints": [
@@ -79902,7 +79902,7 @@
       "explanation": "12 is a multiple of 3 (3 x 4 = 12) and a factor of 36 (36 / 12 = 3).",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Choosing 18 (multiple of 3 but factor of 36 is correct, wait 18 is a factor. 18 is greater than 10, multiple of 3, factor of 36. There are multiple correct answers. Let me refine. 'Find the smallest number greater than 10...' -> 12.)",
+      "misconception": "Choosing a larger factor such as 18 before checking smaller multiples of 3.",
       "uncertain": [],
       "check_formula": "12"
     },
@@ -79944,17 +79944,15 @@
       "skill_tag": "apply_divisibility_tests",
       "type": "numeric",
       "difficulty": 3,
-      "stem": "Which number is divisible by 9: 45, 54, 63, or 72?",
+      "stem": "Which of these numbers is divisible by 9? Choose from 45, 56, 64 and 71.",
       "options": null,
       "answer": 45,
       "hints": ["Add the digits. Is the sum divisible by 9?", "4 + 5 = 9."],
       "explanation": "45 is divisible by 9 because 4 + 5 = 9, and 9 is divisible by 9.",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Choosing 54 because it is even. (Actually 54 is also divisible by 9, 5+4=9. This question has multiple correct answers. Let me change the options to only one correct answer).",
-      "uncertain": [
-        "Multiple correct answers. Need to fix options. 45, 56, 64, 71. Correct is 45."
-      ],
+      "misconception": "Checking only whether the last digit is odd.",
+      "uncertain": [],
       "check_formula": "45"
     },
     {
@@ -80027,15 +80025,15 @@
       "skill_tag": "identify_even_odd",
       "type": "numeric",
       "difficulty": 4,
-      "stem": "What is the smallest odd number between 20 and 30 that is also a factor of 45?",
+      "stem": "Which odd number between 20 and 30 is a factor of 81?",
       "options": null,
       "answer": 27,
-      "hints": [],
-      "explanation": "The odd numbers between 20 and 30 are 21, 23, 25, 27, 29. 45 / 27 is not a whole number. Wait, factors of 45 are 1, 3, 5, 9, 15, 45. None of these are between 20 and 30. So the question is invalid. Let me change 45 to 81. Factors of 81: 1, 3, 9, 27, 81. 27 is odd, between 20 and 30. Correct.",
+      "hints": ["Divide 81 by 3."],
+      "explanation": "81 = 3 × 27. Its factors are 1, 3, 9, 27 and 81. Only 27 lies between 20 and 30.",
       "rubric": null,
       "reviewer": null,
       "misconception": null,
-      "uncertain": ["Corrected 45 to 81."],
+      "uncertain": [],
       "check_formula": "27"
     },
     {
@@ -80484,7 +80482,7 @@
       "explanation": "The next square number is 6 x 6 = 36.",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Adding 9 to 25 to get 34, or 11 to get 36? Wait, difference between 16 and 25 is 9. Difference between 25 and next is 11. 25 + 11 = 36.",
+      "misconception": "Repeating the last increase of 9 instead of finding the next square number.",
       "uncertain": [],
       "check_formula": null
     },
@@ -84043,7 +84041,7 @@
       "reviewer": null,
       "misconception": "Saying 3 wholes.",
       "uncertain": [],
-      "check_formula": "7/3"
+      "check_formula": "floor(7/3)"
     },
     {
       "id": "B4.1.3.1.4_q4",
@@ -84112,7 +84110,7 @@
       "reviewer": null,
       "misconception": "Saying 4.",
       "uncertain": [],
-      "check_formula": "9/4"
+      "check_formula": "floor(9/4)"
     },
     {
       "id": "B4.1.3.1.4_q7",
@@ -84281,7 +84279,7 @@
       "reviewer": null,
       "misconception": "Saying 5 because 17 is close to 20.",
       "uncertain": [],
-      "check_formula": "17/4"
+      "check_formula": "floor(17/4)"
     },
     {
       "id": "B4.1.3.1.4_q14",
@@ -86513,7 +86511,7 @@
       "explanation": "1.2 + 0.3 = 1.5.",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Adding all digits to get 1.5? Wait, 1.2+0.3 is 1.5. Let's think of a wrong answer. 1.5 is correct. Maybe 0.15 (adding tenths as hundredths).",
+      "misconception": "Treating tenths as hundredths.",
       "uncertain": [],
       "check_formula": "1.2+0.3"
     },
@@ -86775,7 +86773,7 @@
       "type": "mcq",
       "difficulty": 3,
       "stem": "What is 8.12 - 2.5?",
-      "options": ["5.62", "5.52", "6.62", "5.62"],
+      "options": ["5.62", "5.52", "6.62", "6.07"],
       "answer": 0,
       "hints": ["Write 2.5 as 2.50.", "8.12 - 2.50."],
       "explanation": "8.12 - 2.50 = 5.62.",
@@ -86895,17 +86893,26 @@
       "skill_tag": "subtract_decimals",
       "type": "written",
       "difficulty": 4,
-      "stem": "A pupil calculates 2.5 - 1.25 and gets 1.25. Explain their mistake and give the correct answer.",
+      "stem": "A pupil writes 2.5 as 2.05 and subtracts 1.25 to get 0.80. Explain the mistake and give the correct difference.",
       "options": null,
       "answer": null,
       "hints": ["Did they align the decimal points?", "Write 2.5 as 2.50.", "2.50 - 1.25."],
-      "explanation": "The pupil likely aligned the 5 in 2.5 with the 5 in 1.25, instead of the decimal points. They should have written 2.50 - 1.25 = 1.25. So the answer is actually correct, but the method might be flawed. Wait, 2.5 - 1.25 = 1.25. The answer is correct. Let me change the question.",
-      "rubric": null,
+      "explanation": "The 5 in 2.5 represents five tenths. Write 2.50, then subtract 1.25 to get 1.25.",
+      "rubric": {
+        "criteria": [
+          {
+            "description": "Aligns the decimal points and shows the regrouping.",
+            "marks": 1
+          },
+          {
+            "description": "Gives the correct difference and explains the error.",
+            "marks": 1
+          }
+        ]
+      },
       "reviewer": null,
       "misconception": null,
-      "uncertain": [
-        "Question has correct answer. Will change to: 3.5 - 1.25 = 2.25. Pupil gets 2.3. Explain mistake."
-      ],
+      "uncertain": [],
       "check_formula": null
     },
     {
@@ -89736,7 +89743,7 @@
       "explanation": "150 + 15 = 165 minutes.",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Saying 2 hours 45 mins? Wait, 150+15=165. 165 minutes.",
+      "misconception": "Forgetting to include the break in the elapsed time.",
       "uncertain": [],
       "check_formula": "2*60+30+15"
     },
@@ -89839,14 +89846,14 @@
       "skill_tag": "write_dates_formats",
       "type": "short_answer",
       "difficulty": 1,
-      "stem": "Write 01/01/2024 in words (e.g., 1st January 2024).",
+      "stem": "Write 01/01/2024 in words using the day, month and year, for example 3rd April 2023.",
       "options": null,
       "answer": ["1st january 2024", "1st january, 2024"],
       "hints": ["01 = 1st.", "01 = January."],
       "explanation": "1st January 2024.",
       "rubric": null,
       "reviewer": null,
-      "misconception": "Writing 1st January 2024? That's correct. Let me rephrase to test month order. 'Write 03/04/2023 in words'.",
+      "misconception": "Mixing up the order of day, month and year.",
       "uncertain": [],
       "check_formula": null
     },
@@ -96122,9 +96129,9 @@
       "difficulty": 4,
       "stem": "A pattern starts at 5. The rule is 'multiply by 2, then subtract 1'. What is the 4th term?",
       "options": null,
-      "answer": 25,
+      "answer": 33,
       "hints": ["Term 1 = 5.", "Term 2 = 5x2-1 = 9.", "Term 3 = 9x2-1 = 17.", "Term 4 = 17x2-1."],
-      "explanation": "T1=5, T2=9, T3=17, T4=33. Wait, let me recalculate. T1=5. T2=(5x2)-1=9. T3=(9x2)-1=17. T4=(17x2)-1=33. Let me check the question. 4th term is 33.",
+      "explanation": "Starting at 5, double each term and subtract 1. The next terms are 9, 17 and 33.",
       "rubric": null,
       "reviewer": null,
       "misconception": "Applying the rule incorrectly.",
@@ -100985,13 +100992,13 @@
       "difficulty": 4,
       "stem": "Start at (2, 2). Move 2 North, 3 East, 4 South, and 3 West. What is the final y-coordinate?",
       "options": null,
-      "answer": -2,
+      "answer": 0,
       "hints": ["Only North and South change y.", "y = 2 + 2 - 4."],
-      "explanation": "y = 2 + 2 - 4 = 0? No, 2+2=4, 4-4=0. Let me re-read. Start y=2. Move 2 North -> y=4. Move 4 South -> y=0. So final y is 0.",
+      "explanation": "North adds 2 to the starting y-coordinate of 2. South subtracts 4, so y = 2 + 2 - 4 = 0. East and west only affect x.",
       "rubric": null,
       "reviewer": null,
       "misconception": "Including East and West.",
-      "uncertain": ["Corrected answer to 0."],
+      "uncertain": [],
       "check_formula": "2+2-4"
     },
     {
@@ -112035,17 +112042,26 @@
       "skill_tag": "subtract_decimals_thousandths",
       "type": "written",
       "difficulty": 3,
-      "stem": "A pupil calculates 5.6 - 2.35 and gets 3.25. Explain their mistake.",
+      "stem": "A pupil writes 5.6 as 5.06 and calculates 5.06 - 2.35 = 2.71. Explain the mistake and give the correct difference for 5.6 - 2.35.",
       "options": null,
       "answer": null,
-      "hints": ["They likely aligned the 6 with the 5."],
-      "explanation": "The pupil misaligned the decimals. They should have written 5.60 - 2.35 = 3.25.",
-      "rubric": null,
+      "hints": ["Which digit is in the tenths place?"],
+      "explanation": "Six tenths is sixty hundredths. Align the decimal points and regroup one tenth to obtain 5.60 - 2.35 = 3.25.",
+      "rubric": {
+        "criteria": [
+          {
+            "description": "Aligns the decimal points and shows the regrouping.",
+            "marks": 1
+          },
+          {
+            "description": "Gives the correct difference and explains the error.",
+            "marks": 1
+          }
+        ]
+      },
       "reviewer": null,
       "misconception": null,
-      "uncertain": [
-        "Question was already correct. Will change to: A pupil calculates 5.2 - 1.85 and gets 3.45. Explain their mistake. Correct is 3.35."
-      ],
+      "uncertain": [],
       "check_formula": null
     },
     {
@@ -115370,13 +115386,13 @@
       "difficulty": 3,
       "stem": "If n = 3 and f = 7, what is the value of 7(5f - 3n) - 8?",
       "options": null,
-      "answer": 173,
+      "answer": 174,
       "hints": ["First find 5f - 3n: 35 - 9 = 26.", "Then 7 × 26 - 8."],
-      "explanation": "7 × 26 - 8 = 182 - 8 = 174. Wait, 7×35=245, 7×9=63, 245-63=182, 182-8=174. Let me recalculate. 5×7=35. 3×3=9. 35-9=26. 7×26=182. 182-8=174. The answer is 174.",
+      "explanation": "Substitute f = 7 and n = 3. First calculate 35 - 9 = 26 inside the brackets. Then 7 × 26 - 8 = 182 - 8 = 174.",
       "rubric": null,
       "reviewer": null,
       "misconception": "Miscalculating the order of operations.",
-      "uncertain": ["My initial answer was 173, but the correct answer is 174."],
+      "uncertain": [],
       "check_formula": "7*(5*7-3*3)-8"
     },
     {
@@ -136813,7 +136829,7 @@
       "type": "mcq",
       "difficulty": 3,
       "stem": "A diver is at −10m. She descends 3 times, each time going 2m deeper. What is her final depth?",
-      "options": ["−16m", "−16", "−16", "−16"],
+      "options": ["−16m", "−4m", "−15m", "−12m"],
       "answer": 0,
       "hints": ["Descending 3 times by 2m is 3 × (−2) = −6.", "Start at −10 and add −6."],
       "explanation": "−10 + 3 × (−2) = −10 − 6 = −16m.",
@@ -143813,7 +143829,7 @@
       "skill_tag": "interpret_model",
       "type": "mcq",
       "difficulty": 4,
-      "stem": "A model uses 12 flats, 15 rods and 23 cubes. If 10 cubes make 1 rod and 10 rods make 1 flat, what is the simplest number modelled?",
+      "stem": "Each cube represents 100. A model uses 12 flats, 15 rods and 23 cubes. If 10 cubes make 1 rod and 10 rods make 1 flat, what number is modelled?",
       "options": ["137,300", "135,300", "123,523", "1,373,000"],
       "answer": 0,
       "hints": [

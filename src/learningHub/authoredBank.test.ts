@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import grading from '../../supabase/functions/learning-hub/adaptive-bank.json';
+import grading from '../../supabase/functions/learning-hub/adaptive';
 import { canTeach } from '../backendAccess';
 import type { User } from '../data';
 import { computingIndicators, computingQuestions } from './computingBank';

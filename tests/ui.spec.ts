@@ -426,6 +426,68 @@ test('CSV roster import recognizes columns and prevents duplicate admissions', a
     )
     .toBe(1);
 });
+test('year close requires confirmation and preserves read-only historical reports', async ({
+  page,
+}) => {
+  const backend = await login(page);
+  const archive = structuredClone(backend.state());
+  const year = archive.settings.year;
+  let closes = 0;
+  await page.route('**/functions/v1/workspace', async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === 'close-year') {
+      expect(body.year).toBe(year);
+      expect(body.revision).toBe(1);
+      closes++;
+      backend.replace({
+        ...archive,
+        settings: {
+          ...archive.settings,
+          year: body.nextYear,
+          term: 1,
+          academicCycleId: crypto.randomUUID(),
+        },
+        assignments: [],
+        submissions: [],
+        attendance: {},
+        grades: {},
+        verified: [],
+        remarks: {},
+        conduct: {},
+      });
+      return route.fulfill({ json: { revision: 2 } });
+    }
+    if (body.action === 'archive-years') return route.fulfill({ json: { years: [year] } });
+    if (body.action === 'archive-read') return route.fulfill({ json: { state: archive } });
+    return route.fallback();
+  });
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Review year-end archive' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Next academic year').fill('2027/2028');
+  await dialog.getByLabel('New Term 1 vacation').fill('2027-12-15');
+  await dialog.getByLabel('New Term 2 reopening').fill('2028-01-08');
+  await dialog.getByRole('checkbox').check();
+  const confirm = dialog.getByLabel('Type ' + year);
+  await confirm.fill('wrong');
+  await dialog.getByRole('button', { name: 'Archive and start Term 1' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('current year exactly');
+  expect(closes).toBe(0);
+  await confirm.fill(year);
+  await dialog.getByRole('button', { name: 'Archive and start Term 1' }).click();
+  await expect(dialog).toBeHidden();
+  expect(closes).toBe(1);
+  await page.goto('/#/reports');
+  const selector = page.getByLabel('Report academic year');
+  await expect(selector).toHaveValue('2027/2028');
+  await selector.selectOption(year);
+  await expect(selector).toHaveValue(year);
+  await expect(page.getByRole('button', { name: 'Edit report card' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Print / Save PDF' })).toBeEnabled();
+  await selector.selectOption('2027/2028');
+  await expect(page.getByRole('button', { name: 'Edit report card' })).toBeVisible();
+});
+
 test('backup requires confirmation and rejects tampering', async ({ page }) => {
   await login(page);
   await page.goto('/#/settings');

@@ -3429,7 +3429,7 @@
           "The boy is happy.",
           "Theboyishappy.",
           "The boy ishappy.",
-          "The  boy  is  happy."
+          "The boy is hap py."
         ],
         "answer": 0,
         "hints": ["Words need spaces between them.", "No extra spaces."],
@@ -3774,7 +3774,7 @@
         "type": "mcq",
         "difficulty": 1,
         "stem": "Which copy has correct spacing? The original is 'The cat is fat.'",
-        "options": ["The cat is fat.", "Thecatisfat.", "The cat isfat.", "The  cat  is  fat."],
+        "options": ["The cat is fat.", "Thecatisfat.", "The cat isfat.", "The ca t is fat."],
         "answer": 0,
         "hints": ["Words should have one space between them.", "No extra spaces."],
         "explanation": "The correct spacing is 'The cat is fat.' with one space between each word.",

@@ -1,0 +1,256 @@
+import { beforeAll, expect, it, vi } from 'vitest';
+import { indicatorLessonId } from './learningHub/indicatorLessonId';
+
+const mocks = vi.hoisted(() => ({ authenticate: vi.fn() }));
+let handler: (request: Request) => Promise<Response>;
+vi.mock('../supabase/functions/_shared/http.ts', async () => ({
+  ...(await import('../supabase/functions/_shared/security')),
+  serveApi: (fn: typeof handler) => {
+    handler = fn;
+  },
+  authenticate: mocks.authenticate,
+}));
+beforeAll(async () => {
+  const endpoint = '../supabase/functions/learning-hub/index.ts';
+  await import(/* @vite-ignore */ endpoint);
+});
+const send = (body: unknown) =>
+  handler(
+    new Request('http://localhost/learning-hub', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
+const assignmentId = '00000000-0000-4000-8000-000000000001';
+function school(role: 'Student' | 'Teacher', lessonId: string) {
+  const roster = [
+    { id: 'p1', classId: 'B4' },
+    { id: 'p2', classId: 'B5' },
+  ];
+  const saved = new Map<string, any>();
+  const rpc = vi.fn().mockResolvedValue({
+    data: {
+      attempts: [
+        {
+          id: 'attempt',
+          student_id: 'p1',
+          lesson_id: lessonId,
+          score: 100,
+          total: 1,
+          correct: 1,
+          attempt_count: 200,
+          score_sum: 15900,
+        },
+        { id: 'foreign', student_id: 'p2', lesson_id: lessonId },
+      ],
+      readings: [],
+    },
+  });
+  const client = {
+    rpc,
+    from: (table: string) => {
+      let cohort: string[] = [];
+      let id = '';
+      let update: Record<string, unknown> | undefined;
+      let match: string | null | undefined;
+      const query = {
+        select: () => query,
+        order: () => query,
+        eq: (k: string, v: string) => {
+          if (k === 'id') id = v;
+          if (k === 'marked_at') match = v;
+          return query;
+        },
+        is: () => {
+          match = null;
+          return query;
+        },
+        insert: (row: any) => {
+          id = row.id;
+          saved.set(id, row);
+          return query;
+        },
+        update: (fields: Record<string, unknown>) => {
+          update = fields;
+          return query;
+        },
+        maybeSingle: () => {
+          const row = saved.get(id);
+          if (update) {
+            if ((row.marked_at ?? null) !== match) return { data: null };
+            Object.assign(row, update);
+          }
+          return { data: row };
+        },
+        in: (_: string, ids: string[]) => {
+          cohort = ids;
+          return query;
+        },
+        upsert: (row: any) => {
+          if (!saved.has(row.id)) saved.set(row.id, row);
+          return { error: null };
+        },
+        single: () => ({ data: saved.get(id) }),
+        range: () => ({
+          data:
+            table === 'workspace_entries'
+              ? roster
+              : table === 'bece_attempts' || table === 'learning_support_plans'
+                ? [...saved.values()]
+                : table === 'learning_hub_assignments'
+                  ? [{ id: assignmentId, class_id: 'B4', student_ids: ['p1'], lesson_id: lessonId }]
+                  : table === 'learning_hub_attempts'
+                    ? [...saved.values()].filter((a) => cohort.includes(a.student_id))
+                    : [],
+        }),
+      };
+      return query;
+    },
+  };
+  mocks.authenticate.mockResolvedValue({
+    client,
+    profile: {
+      id: 'actor',
+      active: true,
+      role,
+      student_id: role === 'Student' ? 'p1' : undefined,
+      classes: ['B4'],
+      class_allowed_subjects: { B4: ['Mathematics'] },
+    },
+  });
+  return { saved, rpc };
+}
+
+it('scopes staff summaries by class and subject before loading, and checks returned rows again', async () => {
+  const { rpc } = school('Teacher', 'b7-math-fractions');
+  const result = await send({ action: 'load', summary: true });
+  expect(result.status).toBe(200);
+  expect(rpc.mock.calls[0][0]).toBe('hub_activity_summary');
+  const args = rpc.mock.calls[0][1];
+  expect(args.pupil_ids).toEqual(['p1']);
+  expect(args.lesson_ids).toContain('b7-math-fractions');
+  expect(args.lesson_ids).not.toContain('b7-science-matter');
+  const snapshot = await result.json();
+  expect(snapshot.attempts).toEqual([
+    expect.objectContaining({ studentId: 'p1', attemptCount: 200, scoreSum: 15900 }),
+  ]);
+  expect(snapshot.lessons).toEqual([]);
+});
+
+it('grades the corrected arithmetic item, deduplicates retries and reloads the same assignment', async () => {
+  const lessonId = indicatorLessonId('Mathematics', 'B5.2.2.1.1');
+  const { saved, rpc } = school('Student', lessonId);
+  const body = {
+    action: 'submit-adaptive',
+    assignmentId,
+    lessonId,
+    attemptId: crypto.randomUUID(),
+    completedAt: new Date().toISOString(),
+    responses: [{ questionId: 'B5.2.2.1.1_q15', numericInput: '174' }],
+  };
+  const bad = await send({
+    ...body,
+    responses: [{ questionId: 'B5.2.2.1.1_q15', numericInput: 'not a number' }],
+  });
+  expect(bad.status).toBe(400);
+  expect(saved.size).toBe(0);
+  for (let i = 0; i < 2; i++) {
+    const response = await send(body);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      assignmentId,
+      lessonId,
+      studentId: 'p1',
+      score: 100,
+    });
+  }
+  expect(saved.size).toBe(1);
+  const snapshot = await (await send({ action: 'load', summary: true })).json();
+  expect(snapshot.attempts).toEqual([expect.objectContaining({ assignmentId, score: 100 })]);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it('grades BECE answers once, ignores cross-learner rows and denies self-marking or invented scores', async () => {
+  const { saved } = school('Student', 'b7-math-fractions');
+  const attempt = {
+    id: crypto.randomUUID(),
+    version: '2026.1',
+    subject: 'Mathematics',
+    mode: 'drill',
+    questions: [0, 1],
+    answers: [0, 1],
+    written: [],
+  };
+  const action = 'bece-submit';
+  expect((await send({ action, attempt: { ...attempt, correct: 2 } })).status).toBe(400);
+  expect((await send({ action, attempt: { ...attempt, mode: 'mock' } })).status).toBe(400);
+  for (const answers of [
+    [0, 1],
+    [0, 0],
+  ]) {
+    const result = await send({ action, attempt: { ...attempt, answers } });
+    expect(result.status).toBe(200);
+    expect(await result.json()).toMatchObject({ studentId: 'p1', correct: 1, answers: [0, 1] });
+  }
+  expect(saved.size).toBe(1);
+  saved.set('other', { student_id: 'p2' });
+  expect(await (await send({ action: 'bece-history' })).json()).toHaveLength(1);
+  expect((await send({ action: 'plans' })).status).toBe(403);
+  expect(
+    (await send({ action: 'bece-mark', id: attempt.id, marks: [0], feedback: '' })).status,
+  ).toBe(403);
+});
+it('enforces teacher subjects, valid rubrics and conflicts on a second marker', async () => {
+  const { saved } = school('Teacher', 'b7-math-fractions');
+  const id = crypto.randomUUID();
+  const row = {
+    id,
+    student_id: 'p1',
+    class_id: 'B4',
+    subject: 'Science',
+    document: { version: '2026.1', written: [{ index: 0, response: 'Example' }] },
+  };
+  saved.set(id, row);
+  const body = { action: 'bece-mark', id, marks: [0], feedback: 'Explain' };
+  expect((await send(body)).status).toBe(403);
+  row.subject = 'Mathematics';
+  expect((await send({ ...body, marks: [1000] })).status).toBe(400);
+  expect((await send(body)).status).toBe(200);
+  expect((await send(body)).status).toBe(409);
+});
+it('saves only recognised skills for a teacher’s actual class and rejects premature follow-up', async () => {
+  school('Teacher', 'b7-math-fractions');
+  const result = { correct: 1, total: 3, date: '2025-01-01', recordedAt: '2025-01-01T00:00:00Z' };
+  const plan = {
+    id: crypto.randomUUID(),
+    studentId: 'p1',
+    classId: 'B4',
+    subject: 'Mathematics',
+    document: { kind: 'check', skillId: 'b7-math-fractions', result },
+  };
+  const action = 'save-plan';
+  expect((await send({ action, plan: { ...plan, studentId: 'p2' } })).status).toBe(403);
+  expect(
+    (await send({ action, plan: { ...plan, document: { ...plan.document, skillId: 'invented' } } }))
+      .status,
+  ).toBe(403);
+  expect((await send({ action, plan })).status).toBe(200);
+  const support = {
+    kind: 'support',
+    skillId: plan.document.skillId,
+    baseline: result,
+    lesson: 'Practice',
+    reviewedBy: 'Teacher',
+    reviewedOn: result.date,
+    reassessOn: '2025-01-08',
+    retainOn: '2025-01-22',
+  };
+  expect(
+    (await send({ action, plan: { ...plan, document: { ...support, reassessment: result } } }))
+      .status,
+  ).toBe(400);
+  expect(
+    (await send({ action, plan: { ...plan, id: crypto.randomUUID(), document: support } })).status,
+  ).toBe(200);
+});

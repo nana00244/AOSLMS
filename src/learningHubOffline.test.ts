@@ -22,9 +22,14 @@ vi.mock('./learningHub/offlineHub', () => ({
     [...mocked.readings.values()].filter((r) => r.owner === owner),
   acknowledgeReading: async (_owner: string, id: string) => mocked.readings.delete(id),
   confirmAdaptive: async (owner: string, id: string) => mocked.confirmed.add(`${owner}/${id}`),
-  isAdaptiveConfirmed: async (owner: string, id: string) => mocked.confirmed.has(`${owner}/${id}`),
+  confirmedAdaptiveIds: async (owner: string) =>
+    new Set(
+      [...mocked.confirmed]
+        .filter((key) => key.startsWith(owner + '/'))
+        .map((key) => key.slice(owner.length + 1)),
+    ),
 }));
-import { completeHubReading, loadHub, syncHubOffline } from './learningHub/api';
+import { completeHubReading, loadHub, syncHubOffline, syncMessage } from './learningHub/api';
 const snapshot = {
   lessons: [],
   assignments: [{ id: 'private-assignment' }],
@@ -103,7 +108,18 @@ it('retains rejected readings while syncing later readings and adaptive attempts
             context: new Response(JSON.stringify({ error: 'Lesson unavailable' }), { status: 404 }),
           },
         }
-      : { data: { id: body.attemptId ?? 'reading-confirmed' } },
+      : {
+          data: {
+            id: body.attemptId ?? 'reading-confirmed',
+            studentId: 'pupil',
+            lessonId: body.lessonId,
+            assignmentId: null,
+            correct: 0,
+            total: 1,
+            score: 0,
+            createdAt: '2026-12-13T10:00:00Z',
+          },
+        },
   );
   await expect(syncHubOffline('owner-a', 'pupil')).rejects.toThrow('Lesson unavailable');
   expect([...mocked.readings.keys()]).toEqual(['bad']);
@@ -126,5 +142,48 @@ it('does not send the original account’s queue with another account’s sessio
   });
   await expect(syncHubOffline('owner-a', 'pupil')).rejects.toThrow('original account');
   expect(mocked.invoke).not.toHaveBeenCalled();
+  expect(mocked.readings.size).toBe(1);
+});
+
+it('does not retire work on a mismatched response or tell the pupil to reconnect', async () => {
+  mocked.history = [
+    {
+      id: 'a',
+      studentId: 'pupil',
+      category: 'auto',
+      subject: 'English Language',
+      indicatorCode: 'B2.6.1.1.1',
+      questions: [{ questionId: 'q1', response: { selectedOption: 0 } }],
+    },
+  ];
+  mocked.invoke.mockResolvedValue({ data: { id: 'a', studentId: 'wrong-pupil' } });
+  const error = await syncHubOffline('owner-a', 'pupil').catch((e) => e);
+  expect(syncMessage(error)).toContain('teacher');
+  expect(mocked.confirmed.size).toBe(0);
+  mocked.invoke.mockImplementation(async (_name, { body }) => ({
+    data: {
+      id: 'a',
+      studentId: 'pupil',
+      lessonId: body.lessonId,
+      assignmentId: null,
+      total: 1,
+      correct: 1,
+      score: 100,
+      createdAt: '2026-12-12T10:10:00Z',
+    },
+  }));
+  await syncHubOffline('owner-a', 'pupil');
+  await syncHubOffline('owner-a', 'pupil');
+  expect(mocked.confirmed.has('owner-a/a')).toBe(true);
+  expect(mocked.invoke).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the intended reading when a different lesson is confirmed', async () => {
+  mocked.invoke.mockResolvedValue({
+    data: { id: 'other', studentId: 'pupil', lessonId: 'wrong', assignmentId: null },
+  });
+  await expect(completeHubReading('maths', undefined, 'owner-a', 'pupil')).rejects.toThrow(
+    'confirmation',
+  );
   expect(mocked.readings.size).toBe(1);
 });

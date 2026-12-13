@@ -7,8 +7,8 @@ export interface StudentReportCard {
   classId: string;
   term: number;
   year: string;
-  subjects: (Grade & { subject: string; total: number; grade: string })[];
-  overall: number;
+  subjects: (Grade & { subject: string; total: number | null; grade: string })[];
+  overall: number | null;
   overallGrade: string;
   teacherRemark: string;
   certified: boolean;
@@ -34,16 +34,17 @@ export const reportCardService = {
       .map((term) => {
         const subjects = classSubjects(student.classId).map((subject) => {
           const grade = state.grades[gradeKey(student.id, term, subject)] || {
-            sba: 0,
-            exam: 0,
+            sba: null,
+            exam: null,
             remark: '',
           };
-          const total = grade.sba + grade.exam;
-          return { ...grade, subject, total, grade: gradeLetter(total) };
+          const total = grade.sba == null || grade.exam == null ? null : grade.sba + grade.exam;
+          return { ...grade, subject, total, grade: total === null ? '—' : gradeLetter(total) };
         });
-        const overall = subjects.length
-          ? subjects.reduce((sum, item) => sum + item.total, 0) / subjects.length
-          : 0;
+        const overall =
+          subjects.length && subjects.every((item) => item.total !== null)
+            ? subjects.reduce((sum, item) => sum + (item.total ?? 0), 0) / subjects.length
+            : null;
         return {
           id: `${student.id}|${term}`,
           studentId: student.id,
@@ -53,7 +54,7 @@ export const reportCardService = {
           year: state.settings.year,
           subjects,
           overall,
-          overallGrade: gradeLetter(overall),
+          overallGrade: overall === null ? '—' : gradeLetter(overall),
           teacherRemark: state.remarks[`${student.id}|${term}`] || '',
           certified: state.verified.includes(`${student.id}|${term}`),
         };

@@ -1,5 +1,7 @@
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
 import { MfaSecurity } from '../components/MfaSecurity';
+import { AcademicYearClose } from '../components/AcademicYearClose';
+import { equalJson } from '../workspaceDelta';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -17,7 +19,8 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
-import { useStore, backup, checksum, validateState, csv } from '../store';
+import { useStore, backup, csv } from '../store';
+import { readWorkspaceBackup } from '../workspaceBackup';
 import { uid, classSubjects, courseworkSubjectId, type State, type User, type Role } from '../data';
 import {
   PageHeader,
@@ -33,37 +36,31 @@ import {
   Empty,
 } from '../components/ui';
 import { adminService } from '../services/adminService';
-import { isSupabaseConfigured } from '../supabase';
+import { authStorageKey, isSupabaseConfigured } from '../supabase';
 import { invokeBackend } from '../backend';
 import { normalizeUsername, usernameAuthEmail, normalizeTeachingAccess } from '../accountRules';
 export function SettingsPage() {
   const [securityOpen, setSecurityOpen] = useState(false);
-  const { data, update, notify, theme, setTheme } = useStore();
+  const { data, update, notify, theme, setTheme, pendingCount, connected } = useStore();
+  const [checkingBackup, setCheckingBackup] = useState(false);
   const [settings, setSettings] = useState(data.settings),
-    [restore, setRestore] = useState<State | null>(null),
+    [restore, setRestore] = useState<Awaited<ReturnType<typeof readWorkspaceBackup>> | null>(null),
     [confirm, setConfirm] = useState(''),
     [reset, setReset] = useState(false),
     [error, setError] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
   async function readRestore(f?: File) {
     if (!f) return;
+    setCheckingBackup(true);
+    setRestore(null);
     try {
-      if (f.size > 10 * 1024 * 1024) throw Error('Backup is too large. Maximum size is 10 MB.');
-      const envelope = JSON.parse(await f.text());
-      if (
-        envelope.format !== 'aos-backup-v1' ||
-        typeof envelope.payload !== 'string' ||
-        (await checksum(envelope.payload)) !== envelope.checksum
-      )
-        throw Error('The backup checksum is invalid. No records were changed.');
-      const parsed = JSON.parse(envelope.payload);
-      if (!validateState(parsed))
-        throw Error('This file does not contain a valid LMS school workspace.');
-      setRestore(parsed);
+      setRestore(await readWorkspaceBackup(f, authStorageKey, data));
       setConfirm('');
       setError('');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to restore this file.');
+    } finally {
+      setCheckingBackup(false);
     }
   }
   return (
@@ -166,9 +163,17 @@ export function SettingsPage() {
               title="Academic cycle"
               description="Keep the whole school on the same page."
             />
-            <Field label="Academic year">
+            <Field
+              label="Academic year"
+              hint={
+                data.settings.year.trim()
+                  ? 'Use Close academic year to start a new year.'
+                  : 'Enter the initial academic year, for example 2026/2027.'
+              }
+            >
               <input
                 required
+                readOnly={!!data.settings.year.trim()}
                 value={settings.year}
                 onChange={(e) => setSettings({ ...settings, year: e.target.value })}
               />
@@ -214,6 +219,7 @@ export function SettingsPage() {
           </Card>
         </form>
         <div className="settings-column">
+          <AcademicYearClose unsaved={!equalJson(settings, data.settings)} />
           <Card>
             <CardTitle
               title="Appearance & Theme"
@@ -247,14 +253,14 @@ export function SettingsPage() {
           <Card>
             <CardTitle
               title="Workspace backup & restore"
-              description="Export the school records currently loaded from the database."
+              description="Export this device’s current school records, including unsynced edits."
             />
             <div className="backup-panel">
               <span className="icon-tile blue">
                 <ShieldCheck size={27} />
               </span>
-              <h3>A little peace of mind.</h3>
-              <p>Export school records to a JSON file with a SHA-256 integrity checksum.</p>
+              <h3>Workspace records only</h3>
+              <p>Keep this unencrypted JSON private. Its SHA-256 checksum detects file damage.</p>
               <Button
                 variant="secondary"
                 onClick={() =>
@@ -270,12 +276,17 @@ export function SettingsPage() {
             <RecoverPendingEntries />
             <h3>Restore a saved workspace</h3>
             <p className="muted">
-              Choose a backup to verify it before replacing your school records.
+              {checkingBackup
+                ? 'Checking your backup…'
+                : !connected || pendingCount
+                  ? 'Reconnect and finish syncing all pending changes before restoring.'
+                  : 'Choose a trusted backup from this academic year to preview changes. Maximum 64 MiB.'}
             </p>
             <Field label="Upload restore file">
               <input
                 type="file"
                 accept=".json"
+                disabled={checkingBackup || !connected || pendingCount > 0}
                 onChange={(e) => {
                   readRestore(e.target.files?.[0]);
                   e.target.value = '';
@@ -289,8 +300,9 @@ export function SettingsPage() {
             )}
             <div className="notice">
               <ShieldCheck size={18} />
-              Database records sync across devices. Exports include file references; stored files
-              and login accounts are managed separately.
+              This file excludes Learning Hub records, archived years, attachment contents and login
+              credentials. Ask your operator for an encrypted school backup and a separate account
+              backup.
             </div>
           </Card>
         </div>
@@ -304,9 +316,17 @@ export function SettingsPage() {
           }}
         >
           <p>
-            The backup checksum has been verified. Restoring will replace current school records.
-            Login accounts are retained.
+            {restore.replacement.settings.name} · {restore.replacement.settings.year} ·{' '}
+            {restore.replacement.students.length} learners · {restore.replacement.payments.length}{' '}
+            payments. This will queue {restore.count} changes including {restore.removals} removals.
+            Accounts and existing audit logs are retained.
           </p>
+          {restore.legacy && (
+            <p>This older backup lacks a project identifier. Verify its origin.</p>
+          )}
+          {(!connected || pendingCount > 0) && (
+            <p>Reconnect and finish syncing before restoring.</p>
+          )}
           <Field label="Type RESTORE SYSTEM to confirm">
             <input value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </Field>
@@ -322,24 +342,30 @@ export function SettingsPage() {
             </Button>
             <Button
               variant="danger"
-              disabled={confirm !== 'RESTORE SYSTEM'}
+              disabled={confirm !== 'RESTORE SYSTEM' || !connected || pendingCount > 0}
               onClick={async () => {
-                const replacement = restore;
+                const { replacement } = restore;
                 if (
-                  !(await update(
-                    (current) => ({
-                      ...replacement,
-                      users: current.users,
-                      teacherAssignments: current.teacherAssignments,
-                    }),
-                    'School backup restored',
-                  ))
+                  !(await update((current) => {
+                    if (
+                      current !== restore.previous &&
+                      JSON.stringify(current) !== JSON.stringify(restore.previous)
+                    )
+                      throw Error(
+                        'Records changed. Close the preview and select the backup again.',
+                      );
+                    return replacement;
+                  }, 'School backup restored'))
                 )
                   return;
                 setSettings(replacement.settings);
                 setRestore(null);
                 setConfirm('');
-                notify('School records restored.');
+                notify(
+                  restore.count
+                    ? 'Restore saved on this device. Check sync before closing.'
+                    : 'School records restored. No changes were needed.',
+                );
               }}
             >
               Confirm restore
@@ -757,27 +783,31 @@ export function UsersPage() {
                       </Field>
                       {restricted && (
                         <div className="class-checkboxes teacher-subject-options">
-                          {classSubjects(classId).map((subject) => {
-                            const subjectId = courseworkSubjectId(subject);
-                            const allowed = edit.classAllowedSubjects?.[classId] || [];
-                            return (
-                              <label key={subjectId}>
-                                <input
-                                  type="checkbox"
-                                  checked={allowed.includes(subjectId) || allowed.includes(subject)}
-                                  onChange={(event) =>
-                                    setClassSubjectAccess(
-                                      edit,
-                                      classId,
-                                      subjectId,
-                                      event.target.checked,
-                                    )
-                                  }
-                                />
-                                {subject}
-                              </label>
-                            );
-                          })}
+                          {[...classSubjects(classId), 'Career Technology', 'French', 'Arabic'].map(
+                            (subject) => {
+                              const subjectId = courseworkSubjectId(subject);
+                              const allowed = edit.classAllowedSubjects?.[classId] || [];
+                              return (
+                                <label key={subjectId}>
+                                  <input
+                                    type="checkbox"
+                                    checked={
+                                      allowed.includes(subjectId) || allowed.includes(subject)
+                                    }
+                                    onChange={(event) =>
+                                      setClassSubjectAccess(
+                                        edit,
+                                        classId,
+                                        subjectId,
+                                        event.target.checked,
+                                      )
+                                    }
+                                  />
+                                  {subject}
+                                </label>
+                              );
+                            },
+                          )}
                         </div>
                       )}
                     </div>

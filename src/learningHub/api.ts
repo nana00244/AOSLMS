@@ -9,7 +9,7 @@ import {
   acknowledgeReading,
   readPendingReadings,
   confirmAdaptive,
-  isAdaptiveConfirmed,
+  confirmedAdaptiveIds,
   forgetCachedHub,
 } from './offlineHub';
 import type { HubLesson } from './catalog';
@@ -22,8 +22,24 @@ import type {
   LearningLesson,
 } from './types';
 
-import { hubLessons } from './catalog';
-import { naccaHubLessons } from './naccaBank';
+export function syncMessage(error: unknown) {
+  if (isMfaRequired(error)) return 'Complete verification to sync your saved work.';
+  if (error instanceof BackendError && error.status === 401)
+    return 'Sign in again with the original account to sync your saved work.';
+  if (error instanceof BackendError && [400, 403, 404, 409, 422].includes(error.status))
+    return 'Saved on this device. Ask your teacher to review this submission. ' + error.message;
+  return 'Saved on this device. Sync will retry when the connection returns.';
+}
+
+function checkReading(receipt: HubReading, expected: Omit<HubReading, 'id' | 'createdAt'>) {
+  if (
+    !receipt?.id ||
+    receipt.studentId !== expected.studentId ||
+    receipt.lessonId !== expected.lessonId ||
+    receipt.assignmentId !== (expected.assignmentId ?? null)
+  )
+    throw new BackendError('Reading confirmation did not match.', 409);
+}
 
 export function localHubAttempt(record: AutoPracticeRecord): HubAttempt {
   return {
@@ -90,6 +106,20 @@ export async function submitAdaptive(
     responses: record.questions.map((q) => ({ questionId: q.questionId, ...q.response })),
   };
   const result = await (owner ? invokeForOwner(owner, body) : invokeBackend('learning-hub', body));
+  if (
+    result?.id !== record.id ||
+    result.studentId !== record.studentId ||
+    result.lessonId !== body.lessonId ||
+    result.assignmentId !== (record.assignmentId ?? null) ||
+    result.total !== record.questions.length ||
+    !Number.isInteger(result.correct) ||
+    result.correct < 0 ||
+    result.correct > result.total ||
+    result.score !== Math.round((100 * result.correct) / result.total) ||
+    !Number.isFinite(Date.parse(result.createdAt))
+  ) {
+    throw new BackendError('Practice confirmation did not match.', 409);
+  }
   if (owner) await confirmAdaptive(owner, record.id);
   return result;
 }
@@ -105,7 +135,11 @@ export async function syncHubOffline(owner: string, studentId?: string): Promise
     const retainFailure = (error: unknown) => {
       // Validation/deleted-assignment failures remain retained for review, but
       // must not block unrelated newer work. Connectivity/session failures stop.
-      if (!(error instanceof BackendError) || ![400, 403, 404, 409, 422].includes(error.status))
+      if (
+        isMfaRequired(error) ||
+        !(error instanceof BackendError) ||
+        ![400, 403, 404, 409, 422].includes(error.status)
+      )
         throw error;
       rejected ??= error;
     };
@@ -117,18 +151,20 @@ export async function syncHubOffline(owner: string, studentId?: string): Promise
           lessonId: reading.lessonId,
           assignmentId: reading.assignmentId || undefined,
         });
+        checkReading(confirmed, reading);
         await acknowledgeReading(owner, reading.id, confirmed);
       } catch (error) {
         retainFailure(error);
       }
     }
+    const confirmed = await confirmedAdaptiveIds(owner);
     for (const record of loadPracticeHistory(studentId)) {
       if (
         record.category !== 'auto' ||
         record.studentId !== studentId ||
         !record.questions.length ||
         record.questions.some((q) => q.response === undefined) ||
-        (await isAdaptiveConfirmed(owner, record.id))
+        confirmed.has(record.id)
       )
         continue;
       try {
@@ -166,12 +202,12 @@ export const loadHub = async (
       try {
         await syncHubOffline(owner, studentId);
       } catch (error) {
-        syncError = error instanceof Error ? error.message : 'Learning sync failed.';
+        syncError = syncMessage(error);
       }
     }
     remote = await (owner
-      ? invokeForOwner(owner, { action: 'load' })
-      : invokeBackend('learning-hub', { action: 'load' }));
+      ? invokeForOwner(owner, { action: 'load', summary: true })
+      : invokeBackend('learning-hub', { action: 'load', summary: true }));
   } catch (error) {
     if (isMfaRequired(error)) throw error;
     if (isAccessDenied(error)) {
@@ -191,6 +227,11 @@ export const loadHub = async (
     }
   }
 
+  // A background sync must not import the full offline curriculum.
+  const [{ hubLessons }, { naccaHubLessons }] = await Promise.all([
+    import('./catalog'),
+    import('./naccaBank'),
+  ]);
   const naccaLessonsMapped: LearningLesson[] = naccaHubLessons.map((l) => ({
     ...l,
     questions: l.questions.map((q) => ({
@@ -304,9 +345,11 @@ export async function completeHubReading(
       lessonId,
       assignmentId,
     });
+    checkReading(confirmed, reading);
     await acknowledgeReading(owner, reading.id, confirmed);
     return confirmed;
-  } catch {
+  } catch (error) {
+    if (error instanceof BackendError && error.status < 500) throw new Error(syncMessage(error));
     return { ...reading, pending: true };
   }
 }

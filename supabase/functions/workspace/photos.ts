@@ -25,6 +25,11 @@ export async function signStudentPhotos(client: any, profile: any, refs: unknown
       )
       .map((s: any) => s.photo),
   );
+  if (current.role === 'Administrator' && refs.some((ref) => !visible.has(ref))) {
+    const archived = await client.rpc('archived_student_photos', { actor: current.id, refs });
+    if (archived.error) throw archived.error;
+    for (const ref of archived.data) visible.add(ref);
+  }
   const allowed = [...new Set(refs)].filter((r) => visible.has(r));
   if (!allowed.length) return { urls: {} };
   const signed = await client.storage

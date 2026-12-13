@@ -79,13 +79,21 @@ export async function acknowledgeReading(owner: string, pendingId: string, readi
     };
   });
 }
+function ownerRange(kind: string, owner: string) {
+  const prefix = key(kind, owner).slice(0, -1) + ',';
+  return IDBKeyRange.bound(prefix, prefix + '\uffff');
+}
+
 export async function readPendingReadings(owner: string): Promise<PendingReading[]> {
-  const records = await transaction('readonly', (s) => s.getAll());
+  const records = await transaction('readonly', (s) => s.getAll(ownerRange('reading', owner)));
   return records.filter(
     (r): r is PendingReading => r?.owner === owner && typeof r?.lessonId === 'string',
   );
 }
 export const confirmAdaptive = (owner: string, id: string) =>
   transaction('readwrite', (s) => s.put(true, key('confirmed', owner, id)));
-export const isAdaptiveConfirmed = (owner: string, id: string): Promise<boolean | undefined> =>
-  transaction('readonly', (s) => s.get(key('confirmed', owner, id)));
+// One owner-scoped read replaces opening IndexedDB once per historic attempt on each refresh.
+export async function confirmedAdaptiveIds(owner: string): Promise<Set<string>> {
+  const keys = await transaction('readonly', (s) => s.getAllKeys(ownerRange('confirmed', owner)));
+  return new Set(keys.map((k) => JSON.parse(String(k))[2] as string));
+}

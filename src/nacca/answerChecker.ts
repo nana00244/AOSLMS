@@ -87,7 +87,10 @@ export function evaluateAnswer(
 
     // Check if the input is a valid numeric string
     const studentNum = Number(rawVal);
-    if (Number.isNaN(studentNum)) {
+    if (
+      !Number.isFinite(studentNum) ||
+      !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?$/.test(rawVal)
+    ) {
       return {
         valid: false,
         validationError: `"${rawVal}" is not a valid number. Please enter digits only (e.g. 5, 12, 3.5).`,
@@ -95,7 +98,11 @@ export function evaluateAnswer(
     }
 
     const expectedNum = Number(question.answer);
-    if (Number.isNaN(expectedNum)) {
+    if (
+      question.answer == null ||
+      String(question.answer).trim() === '' ||
+      !Number.isFinite(expectedNum)
+    ) {
       return {
         valid: false,
         validationError: 'Question answer configuration error.',

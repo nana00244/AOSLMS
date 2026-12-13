@@ -3,6 +3,7 @@ import { applyChanges, projectWorkspace } from '../../../src/backendAccess.ts';
 import { isFastSave } from '../../../src/saveBatch.ts';
 import { recordValue, rebaseChanges, overlayChanges } from '../../../src/saveRecovery.ts';
 import { workspaceSchema } from '../../../src/validation.ts';
+import { requireCurrentCycle } from '../../../src/academicYear.ts';
 
 export async function scopedSave(client: any, profile: any, input: any) {
   const saves = input.action === 'save-batch' ? input.saves : [input];
@@ -57,8 +58,10 @@ export async function scopedSave(client: any, profile: any, input: any) {
   const confirmed = new Set(receipts.data.map((r: any) => r.operation_id));
   const remaining = saves.filter((s) => !confirmed.has(s.operationId));
   let state = initial;
-  for (const save of remaining)
+  for (const save of remaining) {
+    requireCurrentCycle(initial.settings, save);
     state = workspaceSchema.parse(applyChanges(state, user, rebaseChanges(state, save.changes)));
+  }
   const touched = [
     ...new Map(requested.map((c: any) => [JSON.stringify([c.collection, c.id]), c])).values(),
   ] as any[];

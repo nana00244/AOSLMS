@@ -11,6 +11,8 @@ export default defineConfig({
         '**/reportAttitudes.spec.ts',
         '**/attendanceWeekdays.spec.ts',
         '**/learningHub.spec.ts',
+        '**/learningRecovery.spec.ts',
+        '**/bece.spec.ts',
         '**/websiteBuilder.spec.ts',
         '**/studentAccess.spec.ts',
         '**/mfa.spec.ts',

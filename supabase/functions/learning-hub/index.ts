@@ -3,7 +3,8 @@ import type { HubLesson } from '../../../src/learningHub/types.ts';
 import catalog from './lesson-catalog.json' with { type: 'json' };
 import { gradePractice, learnerLesson, manages, profileUser, requestSchema } from './rules.ts';
 
-import bank from './adaptive-bank.json' with { type: 'json' };
+import { studyRequest, studyActions } from './study.ts';
+import bank from './adaptive.ts';
 import type { NaccaQuestion } from '../../../src/nacca/types.ts';
 import { evaluateAnswer } from '../../../src/nacca/answerChecker.ts';
 import { indicatorLessonId } from '../../../src/learningHub/indicatorLessonId.ts';
@@ -30,6 +31,9 @@ const activityView = (r: any) => ({
   studentId: r.student_id,
   assignmentId: r.assignment_id,
   createdAt: r.created_at,
+  ...(r.attempt_count === undefined
+    ? {}
+    : { attemptCount: r.attempt_count, scoreSum: r.score_sum }),
   ...(r.score === undefined ? {} : { score: r.score, correct: r.correct, total: r.total }),
 });
 
@@ -41,8 +45,6 @@ async function rows(query: () => any) {
     if (result.error) throw result.error;
     all.push(...result.data);
     if (result.data.length < 1000) return all;
-    if (all.length >= 100000)
-      throw new Error('Learning history is too large to load. Contact the administrator.');
   }
 }
 
@@ -54,7 +56,7 @@ serveApi(async (request) => {
     const user = profileUser(profile);
     if (!['Administrator', 'Teacher', 'Student'].includes(user.role))
       return json({ error: 'Learning Hub access is unavailable for this role' }, 403);
-    const input = requestSchema.parse(await readJson(request, 1024 * 1024));
+    const raw = await readJson(request, 1024 * 1024);
     // The hub only needs enrolment. Reconstructing the entire workspace also loads every
     // grade and attachment and can time out before a learner can open an assignment.
     const roster: { id: string; classId: string }[] = await rows(() =>
@@ -64,9 +66,13 @@ serveApi(async (request) => {
         .eq('section', 'students')
         .order('entry_key'),
     );
+    const rosterById = new Map(roster.map((s) => [s.id, s]));
     const student = roster.find((s) => s.id === user.studentId);
     if (user.role === 'Student' && !student)
       return json({ error: 'Your account must be linked to an existing student record' }, 403);
+    if (raw && typeof raw === 'object' && 'action' in raw && studyActions.has(String(raw.action)))
+      return await studyRequest(client, user, rosterById, raw, indicators);
+    const input = requestSchema.parse(raw);
     const [custom, assignments] = await Promise.all([
       rows(() => client.from('learning_hub_lessons').select('*').order('id')),
       rows(() => client.from('learning_hub_assignments').select('*').order('id')),
@@ -83,23 +89,22 @@ serveApi(async (request) => {
         ? a.student_ids.includes(student!.id) && a.class_id === student!.classId
         : manages(user, a.class_id, lesson.subject);
     });
+    const builtinIds = new Set(hubLessons.map((l) => l.id));
+    const assignedLessonIds = new Set(visibleAssignments.map((a) => a.lesson_id));
+    const visibleAssignmentIds = new Set(visibleAssignments.map((a) => a.id));
     const visibleLessons = lessons.filter(
       (l) =>
-        hubLessons.some((b) => b.id === l.id) ||
+        builtinIds.has(l.id) ||
         user.role === 'Administrator' ||
         (user.role === 'Teacher' &&
           custom.some((c) => c.id === l.id && c.created_by === user.id)) ||
-        visibleAssignments.some((a) => a.lesson_id === l.id),
+        assignedLessonIds.has(l.id),
     );
     const visibleLessonIds = new Set(visibleLessons.map((l) => l.id));
     if (input.action === 'load') {
-      const [attempts, readings] = await Promise.all([
-        rows(() => client.from('learning_hub_attempts').select('*').order('id')),
-        rows(() => client.from('learning_hub_readings').select('*').order('id')),
-      ]);
       const visibleActivity = (r: any) => {
         const lesson = lessonById.get(r.lesson_id);
-        const owner = roster.find((s) => s.id === r.student_id);
+        const owner = rosterById.get(r.student_id);
         const subject = lesson?.subject ?? indicators.get(r.lesson_id)?.subject;
         if (
           !owner ||
@@ -107,35 +112,88 @@ serveApi(async (request) => {
           (!visibleLessonIds.has(r.lesson_id) && !indicators.has(r.lesson_id))
         )
           return false;
-        if (r.assignment_id && !visibleAssignments.some((a) => a.id === r.assignment_id))
-          return false;
+        if (r.assignment_id && !visibleAssignmentIds.has(r.assignment_id)) return false;
         return user.role === 'Student'
           ? r.student_id === student!.id
           : manages(user, owner.classId, subject);
       };
+      // Derive scope from the authenticated roster only. A client cannot supply pupil IDs.
+      const attempts: ReturnType<typeof activityView>[] = [];
+      const readings: ReturnType<typeof activityView>[] = [];
+      const collect = (page: { attempts: any[]; readings: any[] }) => {
+        for (const row of page.attempts) if (visibleActivity(row)) attempts.push(activityView(row));
+        for (const row of page.readings) if (visibleActivity(row)) readings.push(activityView(row));
+      };
+      const byClass = new Map<string, string[]>();
+      for (const pupil of roster) {
+        if (user.role === 'Student' && pupil.id !== student!.id) continue;
+        if (user.role === 'Teacher' && !user.classes.includes(pupil.classId)) continue;
+        const ids = byClass.get(pupil.classId) ?? [];
+        ids.push(pupil.id);
+        byClass.set(pupil.classId, ids);
+      }
+      const work: (() => Promise<void>)[] = [];
+      for (const [classId, ids] of byClass) {
+        const compact = input.summary && user.role !== 'Student';
+        const allowed = compact
+          ? [...new Set([...visibleLessonIds, ...indicators.keys()])].filter((id) =>
+              manages(user, classId, (lessonById.get(id) ?? indicators.get(id))!.subject),
+            )
+          : [];
+        for (let start = 0; start < ids.length; start += 32) {
+          const batch = ids.slice(start, start + 32);
+          work.push(async () => {
+            if (compact) {
+              if (!allowed.length) return;
+              const { data, error } = await client.rpc('hub_activity_summary', {
+                pupil_ids: batch,
+                lesson_ids: allowed,
+                assignment_ids: [...visibleAssignmentIds],
+              });
+              if (error) throw error;
+              collect(data);
+            } else {
+              // Keep full personal history and backwards compatibility with older installed apps.
+              const scoped = (table: string) =>
+                rows(() => client.from(table).select('*').in('student_id', batch).order('id'));
+              const [attempts, readings] = await Promise.all([
+                scoped('learning_hub_attempts'),
+                scoped('learning_hub_readings'),
+              ]);
+              collect({ attempts, readings });
+            }
+          });
+        }
+      }
+      for (let i = 0; i < work.length; i += 3)
+        await Promise.all(work.slice(i, i + 3).map((task) => task()));
+      // Updated clients already ship the built-in lessons for offline use.
+      const requestedLessons = input.summary
+        ? visibleLessons.filter((l) => !builtinIds.has(l.id))
+        : visibleLessons;
       return json({
-        lessons: user.role === 'Student' ? visibleLessons.map(learnerLesson) : visibleLessons,
+        lessons: user.role === 'Student' ? requestedLessons.map(learnerLesson) : requestedLessons,
         assignments: visibleAssignments.map((a) =>
           assignmentView({
             ...a,
             student_ids:
               user.role === 'Student'
                 ? [student!.id]
-                : a.student_ids.filter((id: string) =>
-                    roster.some(
-                      (s) =>
-                        s.id === id &&
-                        manages(
-                          user,
-                          s.classId,
-                          (lessonById.get(a.lesson_id) ?? indicators.get(a.lesson_id))!.subject,
-                        ),
-                    ),
-                  ),
+                : a.student_ids.filter((id: string) => {
+                    const pupil = rosterById.get(id);
+                    return (
+                      pupil &&
+                      manages(
+                        user,
+                        pupil.classId,
+                        (lessonById.get(a.lesson_id) ?? indicators.get(a.lesson_id))!.subject,
+                      )
+                    );
+                  }),
           }),
         ),
-        attempts: attempts.filter(visibleActivity).map(activityView),
-        readings: readings.filter(visibleActivity).map(activityView),
+        attempts,
+        readings,
       });
     }
     if (input.action === 'create-lesson') {
@@ -186,7 +244,16 @@ serveApi(async (request) => {
           ...q,
           options: q.optionCount ? Array(q.optionCount).fill('') : undefined,
         } as NaccaQuestion;
-        if (evaluateAnswer(question, response).isCorrect) correct++;
+        // A skipped question has no answer fields. It still counts towards the denominator.
+        const graded = evaluateAnswer(question, response);
+        if (
+          !graded.valid &&
+          (response.selectedOption !== undefined ||
+            response.numericInput !== undefined ||
+            response.shortAnswerInput !== undefined)
+        )
+          return json({ error: 'Invalid practice response' }, 400);
+        if (graded.isCorrect) correct++;
       }
       const total = ids.size;
       const saved = await client.from('learning_hub_attempts').upsert(
@@ -211,6 +278,8 @@ serveApi(async (request) => {
         .eq('lesson_id', input.lessonId)
         .single();
       if (row.error) throw row.error;
+      if (row.data.assignment_id !== (input.assignmentId ?? null) || row.data.total !== total)
+        return json({ error: 'Attempt details do not match the previous submission.' }, 409);
       return json(activityView(row.data));
     }
     const lesson = visibleLessons.find((l) => l.id === input.lessonId);

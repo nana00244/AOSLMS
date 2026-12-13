@@ -1,3 +1,5 @@
+import type { AutoPracticeRecord } from './practiceHistory';
+
 /**
  * NaCCA Curriculum Mastery Calculation Rules (Step 2)
  *
@@ -100,13 +102,14 @@ export function calculateMastery(
   // Target correct count needed to reach the threshold in the window
   const targetWindowCorrect = Math.ceil(config.windowAttempts * config.windowAccuracyThreshold);
   const windowProgress = Math.min(100, Math.round((windowCorrect / targetWindowCorrect) * 100));
-  const progressPercent = isMastered ? 100 : Math.max(streakProgress, windowProgress);
+  // Eight correct answers in nine attempts can meet the numerator before the window is full.
+  const progressPercent = isMastered ? 100 : Math.min(99, Math.max(streakProgress, windowProgress));
 
   const totalCorrect = attempts.filter((a) => a.isCorrect).length;
 
   return {
     indicatorCode,
-    status: isMastered ? 'mastered' : progressPercent > 0 ? 'in_progress' : 'not_started',
+    status: isMastered ? 'mastered' : 'in_progress',
     isMastered,
     progressPercent,
     consecutiveCorrect: consecutive,
@@ -116,4 +119,24 @@ export function calculateMastery(
     totalAttempts: attempts.length,
     totalCorrect,
   };
+}
+
+/** Local history prepends sessions, while each session preserves question order. */
+export function masteryFromHistory(
+  indicatorCode: string,
+  newestFirst: readonly Pick<AutoPracticeRecord, 'questions'>[],
+) {
+  const attempts: IndicatorAttemptRecord[] = [];
+  for (let i = newestFirst.length - 1; i >= 0; i--) {
+    for (const q of newestFirst[i].questions) {
+      attempts.push({
+        questionId: q.questionId,
+        indicatorCode,
+        isCorrect: !!q.isCorrect,
+        difficulty: q.difficulty,
+        timestamp: q.timestamp,
+      });
+    }
+  }
+  return calculateMastery(indicatorCode, attempts);
 }

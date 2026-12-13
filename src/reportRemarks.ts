@@ -14,7 +14,7 @@ export function reportRemarkScores(state: State, user: User, studentId: string, 
   const scores = classSubjects(student.classId).flatMap((subject) => {
     if (user.role === 'Teacher' && !canTeach(user, student.classId, subject)) return [];
     const grade = state.grades[gradeKey(studentId, term, subject)];
-    if (!grade) return [];
+    if (!grade || grade.sba == null || grade.exam == null) return [];
     if (![grade.sba, grade.exam].every((n) => Number.isFinite(n) && n >= 0 && n <= 50))
       throw new Error('Correct the report scores before generating a remark.');
     return [{ subject, sba: grade.sba, exam: grade.exam, total: grade.sba + grade.exam }];

@@ -539,6 +539,86 @@ try {
   console.log(
     'PASS: lossless migration; one-record writes; CAS; idempotency; array and map edits; profile revocation; realtime; private ACLs.',
   );
+  {
+    await db.exec(sql('20261213090000_academic_year_archives.sql'));
+    const initial = await snapshot();
+    const current = {
+      ...initial.document,
+      settings: { ...initial.document.settings, year: '2026/2027', term: 3 },
+      payments: [
+        { id: 'old', amount: 15 },
+        { id: 'past', year: '2025/2026', amount: 3 },
+      ],
+      grades: { 'a|1|Mathematics': { sba: 0, exam: null, remark: 'review' } },
+      remarks: { 'a|1': 'Good' },
+      assignments: [{ id: 'a1', title: 'Test' }],
+      submissions: [{ id: 'sub', assignmentId: 'a1' }],
+    };
+    await commit(current, initial.revision);
+    const previous = await snapshot();
+    const close = (rev, who, year) =>
+      db.query(
+        "select public.close_academic_year($1,$2,'2026/2027',$3,'2027-12-17','2028-01-10')",
+        [rev, who, year],
+      );
+    await assert.rejects(close(previous.revision, operation, '2027/2028'), /active administrator/);
+    await assert.rejects(close(previous.revision, actor, '2026/2027'), /next academic year/);
+    await assert.rejects(close(-1, actor, '2027/2028'), conflict);
+    assert.deepEqual(await snapshot(), previous);
+    await db.exec('set role service_role');
+    await close(previous.revision, actor, '2027/2028');
+    await db.exec('reset role');
+    const rolled = await snapshot();
+    assert.equal(rolled.document.settings.year, '2027/2028');
+    assert.equal(rolled.document.settings.term, 1);
+    assert.ok(rolled.document.settings.academicCycleId);
+    assert.deepEqual(rolled.document.grades, {});
+    assert.deepEqual(rolled.document.attendance, {});
+    assert.deepEqual(rolled.document.submissions, []);
+    assert.deepEqual(rolled.document.assignments, []);
+    assert.deepEqual(rolled.document.students, previous.document.students);
+    assert.deepEqual(
+      rolled.document.payments.map((p) => p.year),
+      ['2026/2027', '2025/2026'],
+    );
+    await assert.rejects(close(previous.revision, actor, '2027/2028'), conflict);
+    await commit(
+      { ...rolled.document, grades: { 'a|1|Mathematics': { sba: 20, exam: 15, remark: '' } } },
+      rolled.revision,
+    );
+    const archives = (await db.query('select document from public.academic_year_archives')).rows;
+    assert.equal(archives.length, 1);
+    const archivePhotos = async (id) =>
+      (
+        await db.query('select public.archived_student_photos($1,$2) refs', [
+          id,
+          JSON.stringify([previous.document.students[0].photo, 'not_a_photo']),
+        ])
+      ).rows[0].refs;
+    assert.deepEqual(await archivePhotos(actor), [previous.document.students[0].photo]);
+    assert.deepEqual(await archivePhotos(operation), []);
+    for (const key of [
+      'students',
+      'settings',
+      'assignments',
+      'submissions',
+      'grades',
+      'remarks',
+      'attendance',
+      'verified',
+      'conduct',
+    ])
+      assert.deepEqual(archives[0].document[key], previous.document[key]);
+    await db.exec('set role authenticated');
+    await assert.rejects(
+      db.query('select * from public.academic_year_archives'),
+      /permission denied/,
+    );
+    await db.exec('reset role');
+    console.log(
+      'PASS: administrator-only atomic year close, protected historical records and safe Term 1 key reuse.',
+    );
+  }
 } catch (error) {
   console.error(error.message, error.where || '', error.detail || '');
   process.exitCode = 1;

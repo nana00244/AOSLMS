@@ -182,7 +182,10 @@ describe('assessment score sheet upload', () => {
     assignment.scores = { 'SN-1': { score: 80 } };
     request.sheet.rows[0].cells[0].score = null;
     const blank = applyScoreImport(next, user, request);
-    expect(blank.grades[gradeKey('SN-1', 1, 'English Language')].exam).toBe(0);
+    expect(blank.grades[gradeKey('SN-1', 1, 'English Language')].exam).toBeNull();
+    request.sheet.rows[0].cells[0].score = 0;
+    const zero = applyScoreImport(blank, user, request);
+    expect(zero.grades[gradeKey('SN-1', 1, 'English Language')].exam).toBe(0);
   });
   it.runIf(!!process.env.AOS_SCORE_SAMPLE_PATH)(
     'reads the actual user sample without importing personal data into test fixtures',

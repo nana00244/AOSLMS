@@ -55,7 +55,22 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     try {
-      await cache.addAll(URLS.map(url => new Request(url, { cache: 'reload' })));
+      // Only reuse immutable, content-hashed assets from a previously complete AOS cache.
+      // Always refresh the app entry and unversioned public resources.
+      const previous = (await caches.keys()).filter(name => name.startsWith(PREFIX) && name !== CACHE);
+      const missing = [];
+      for (const url of URLS) {
+        let stored;
+        if (/[/]assets[/][^/]+-[a-zA-Z0-9_-]{8,}[.][a-z0-9]+$/.test(url)) {
+          for (const name of previous) {
+            stored = await caches.match(url, { cacheName: name });
+            if (stored) break;
+          }
+        }
+        if (stored) await cache.put(url, stored);
+        else missing.push(new Request(url, { cache: 'no-cache' }));
+      }
+      await cache.addAll(missing);
     } catch (error) {
       await caches.delete(CACHE);
       throw error;
@@ -108,7 +123,17 @@ export default defineConfig({
   // Do not expose every VITE_* variable supplied by the host (including Vercel metadata).
   envPrefix: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_DEMO_MODE'],
   plugins: [react(), offlineApp()],
-  build: { sourcemap: false },
+  build: {
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // Stable, independently cached question packs avoid re-downloading all grades on an edit.
+          return id.match(/\/src\/(?:learningHub|nacca)\/(\w+Bank)\.json$/)?.[1];
+        },
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 3000,
