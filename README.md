@@ -2,6 +2,10 @@
 
 School administration and learning management app with a deployed Supabase backend: authenticated administrator, teacher, student and accountant workspaces; cloud academic and finance records; and private learning files.
 
+## Ghana reporting
+
+Administrators can [prepare and review school census, EMIS and improvement reports](docs/ghana-reporting.md) in **Ghana reporting**. Download an Excel workbook, a single CSV worksheet or print a package. The feature uses the existing workspace and requires no new database migration.
+
 ## Teacher planner
 
 [Plan a term, review lessons and print examinations](docs/teacher-planner.md) from the staff workspace. Apply `20261213164500_teaching_plans.sql` after the Phase 1 migrations and deploy the updated `learning-hub` function before publishing this client.

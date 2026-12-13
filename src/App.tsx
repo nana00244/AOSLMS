@@ -4,6 +4,7 @@ import {
   GraduationCap,
   NotebookPen,
   HeartHandshake,
+  FileChartColumn,
   BookOpenCheck,
   LayoutDashboard,
   Users,
@@ -68,6 +69,7 @@ const LearningHub = lazy(() =>
   import('./pages/LearningHub').then(({ LearningHub }) => ({ default: LearningHub })),
 );
 const TeacherPlanner = lazy(() => import('./pages/TeacherPlanner'));
+const EducationReporting = lazy(() => import('./pages/EducationReporting'));
 const LearningRecovery = lazy(() =>
   import('./pages/LearningRecovery').then((m) => ({ default: m.LearningRecovery })),
 );
@@ -97,6 +99,12 @@ const nav = [
     path: '/reports',
     icon: ShieldCheck,
     roles: ['Administrator', 'Teacher'],
+  },
+  {
+    label: 'Ghana reporting',
+    path: '/ghana-reporting',
+    icon: FileChartColumn,
+    roles: ['Administrator'],
   },
   {
     label: 'Timetable',
@@ -847,6 +855,12 @@ function Shell() {
               ['/attendance', <Attendance />],
               ['/coursework', <Coursework />],
               ['/reports', <Reports />],
+              [
+                '/ghana-reporting',
+                <Suspense fallback={<p role="status">Opening reporting workspace…</p>}>
+                  <EducationReporting />
+                </Suspense>,
+              ],
               ['/timetable', <Timetable />],
               [
                 '/learning-hub',

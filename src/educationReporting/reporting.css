@@ -1,0 +1,316 @@
+.gh {
+  color: var(--school-navy);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 86px;
+}
+.gh-stack,
+.gh-fields,
+.gh-stats {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+.gh-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  align-items: end;
+}
+.gh-row,
+.gh-actions,
+.gh-tabs {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.gh-actions,
+.gh-tabs {
+  justify-content: flex-start;
+}
+.gh .gh-tip {
+  font-size: var(--text-xs);
+  color: var(--school-blue-muted);
+  gap: 6px;
+}
+.gh-row > span,
+.gh-row > div {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+.gh .btn {
+  white-space: normal;
+}
+.gh-tabs {
+  gap: 5px;
+  border-bottom: 1px solid var(--school-blue-rule);
+}
+.gh-tabs button,
+.gh-stats button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+}
+.gh-tabs button {
+  padding: 11px 13px;
+  border-radius: 8px 8px 0 0;
+  border-bottom: 3px solid transparent;
+}
+.gh-tabs button[aria-pressed='true'] {
+  color: var(--school-blue);
+  border-color: var(--school-blue);
+  background: var(--school-blue-tint);
+}
+.gh-tabs button:hover,
+.gh-stats button:hover {
+  background: var(--school-blue-tint);
+}
+.gh-card,
+.gh-callout {
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--school-blue-rule);
+  padding: clamp(16px, 2vw, 24px);
+  min-width: 0;
+}
+.gh-callout {
+  background: linear-gradient(115deg, var(--school-blue-tint), white);
+}
+.gh :is(.gh-card, .gh-callout) :is(h2, h3, p) {
+  margin: 0;
+  line-height: 1.55;
+}
+.gh .gh-card p,
+.gh .gh-callout p,
+.gh small {
+  color: var(--school-blue-muted);
+}
+.gh h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gh h3 {
+  font-size: 1rem;
+}
+.gh label,
+.gh summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.gh summary {
+  padding: 4px 0;
+}
+.gh details[open] > summary {
+  margin-bottom: 14px;
+}
+.gh label:not(.gh-tick) {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.gh :is(select, input:not([type='checkbox']):not([type='file']), textarea, output) {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid var(--school-blue-field);
+  border-radius: 8px;
+  padding: 9px 11px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  min-width: 0;
+}
+.gh input[aria-invalid='true'] {
+  border-color: #b33222;
+}
+.gh output {
+  font-weight: 650;
+  border-color: transparent;
+  background: var(--school-blue-tint);
+}
+.gh .gh-tick {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  padding: 8px 0;
+}
+.gh .gh-tick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--school-blue);
+}
+.gh-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.gh-stats button {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 12px;
+  text-align: left;
+  background: white;
+  align-content: start;
+}
+.gh-stats span {
+  font-size: var(--text-xs);
+  color: var(--school-blue-muted);
+}
+.gh-stats b {
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  letter-spacing: -0.035em;
+}
+.gh-stats svg {
+  position: absolute;
+  right: 10px;
+  bottom: 23px;
+  color: var(--school-blue);
+}
+.gh-line {
+  border-top: 1px solid var(--school-blue-rule);
+  padding-block: 12px;
+}
+.gh [data-level='error'],
+.gh [role='alert'] {
+  color: #982c1c;
+}
+.gh [data-level='warning'] {
+  color: #885400;
+}
+.gh-checks {
+  background: #fff9eb;
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.gh-checks > div {
+  max-height: 340px;
+  overflow: auto;
+}
+.gh-checks summary svg {
+  vertical-align: middle;
+}
+.gh li {
+  margin-block: 6px;
+}
+.gh-scroll {
+  overflow: auto;
+  max-height: 440px;
+  min-width: 0;
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 9px;
+}
+.gh-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  color: inherit;
+  font-size: var(--text-xs);
+}
+.gh-scroll :is(th, td) {
+  white-space: normal;
+  text-align: left;
+  padding: 10px 12px;
+  min-width: 100px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--school-blue-rule);
+}
+.gh-scroll th {
+  position: sticky;
+  top: 0;
+  background: var(--school-blue-tint);
+  color: var(--school-navy);
+  z-index: 1;
+}
+.gh-scroll .gh-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gh-print {
+  display: none;
+}
+@media (max-width: 800px) {
+  .gh-stats,
+  .gh-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .gh-tabs button {
+    font-size: 13px;
+    justify-content: center;
+    padding: 8px 4px;
+  }
+  .gh-tabs button:last-child {
+    grid-column: 1/-1;
+  }
+  .gh-stats button {
+    padding: 12px;
+  }
+  .gh-stats svg {
+    bottom: 18px;
+  }
+  .gh-actions .btn,
+  .gh-row > label {
+    width: 100%;
+  }
+  .gh-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  body:has(> .gh-print) > :not(.gh-print) {
+    display: none !important;
+  }
+  body > .gh-print {
+    display: block !important;
+    font:
+      10pt/1.4 Arial,
+      sans-serif;
+    background: white;
+    color: #111;
+    overflow-wrap: anywhere;
+  }
+  .gh-print section + section {
+    break-before: page;
+  }
+  .gh-print .gh-stack,
+  .gh-print .gh-scroll {
+    display: block;
+    overflow: visible;
+    max-height: none;
+    border: 0;
+  }
+  .gh-print table {
+    font-size: 8pt;
+    table-layout: fixed;
+  }
+  .gh-print :is(th, td) {
+    min-width: 0;
+    white-space: normal;
+    padding: 4px;
+    position: static;
+    border: 1px solid #aaa;
+  }
+  .gh-print tr {
+    break-inside: avoid;
+  }
+}

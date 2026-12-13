@@ -13,6 +13,7 @@ export default defineConfig({
         '**/learningHub.spec.ts',
         '**/learningRecovery.spec.ts',
         '**/teacherPlanner.spec.ts',
+        '**/educationReporting.spec.ts',
         '**/bece.spec.ts',
         '**/websiteBuilder.spec.ts',
         '**/studentAccess.spec.ts',
