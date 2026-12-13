@@ -1,6 +1,6 @@
-import { classSubjects, studentGrades, type State, type Student } from '../data';
-import { isWeekday } from '../schoolDays';
-import type { Issue, Results, Scope, Sheet } from './types';
+import { classSubjects, studentGrades, type State, type Student } from '../data.ts';
+import { isWeekday } from '../schoolDays.ts';
+import type { Issue, Results, Scope, Sheet } from './types.ts';
 
 const percent = (value: number, total: number) =>
   total ? Math.round((value * 10000) / total) / 100 : null;

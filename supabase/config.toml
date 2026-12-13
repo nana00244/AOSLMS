@@ -33,6 +33,9 @@ import_map = "./functions/deno.json"
 
 [functions.workspace]
 verify_jwt = false
+
+[functions.ghana-reporting]
+verify_jwt = false
 import_map = "./functions/deno.json"
 
 [functions.school-website]

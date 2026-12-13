@@ -1,7 +1,7 @@
-import type { State } from '../data';
-import { assignedClassIdsForTeacher } from '../services/teacherService';
-import { quantity, staffFields, validDay, type Inputs } from './inputs';
-import type { Area, Issue, Results, Sheet } from './types';
+import type { State } from '../data.ts';
+import { assignedClassIdsForTeacher } from '../services/teacherService.ts';
+import { quantity, staffFields, validDay, type Inputs } from './inputs.ts';
+import type { Area, Issue, Results, Sheet } from './types.ts';
 
 export const packages = {
   'Census & EMIS': ['School', 'Enrolment', 'Staff', 'Textbooks', 'Infrastructure'],

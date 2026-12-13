@@ -11,6 +11,8 @@ const keys = {
   workspace_entries: ['section', 'entry_key'],
   workspace_save_receipts: ['actor', 'operation_id'],
   academic_year_archives: ['year'],
+  ghana_reporting_drafts: ['school_year'],
+  ghana_reporting_history: ['id'],
   learning_hub_lessons: ['id'],
   learning_hub_assignments: ['id'],
   learning_hub_attempts: ['id'],
@@ -277,10 +279,21 @@ export async function createBackup(source, directory, passphrase) {
   return verifyBackup(directory, passphrase);
 }
 
+function readManifest(bytes) {
+  const manifest = utf8(bytes);
+  if (manifest.format !== format) throw Error('Unsupported backup.');
+  // Authenticated v1 archives from before Ghana reporting have neither table.
+  const reporting = ['ghana_reporting_drafts', 'ghana_reporting_history'];
+  if (reporting.every((name) => !Object.hasOwn(manifest.summary, name))) {
+    for (const name of reporting)
+      manifest.summary[name] = { count: 0, digest: hash(Buffer.alloc(0)) };
+  }
+  return manifest;
+}
+
 export async function verifyBackup(directory, passphrase) {
   const blocks = encryptedBlocks(directory, passphrase, await readFile(join(directory, 'salt')));
-  const manifest = utf8(await blocks.get('manifest'));
-  if (manifest.format !== format) throw Error('Unsupported backup.');
+  const manifest = readManifest(await blocks.get('manifest'));
   const counts = Object.fromEntries(tables.map((t) => [t, 0]));
   let files = 0;
   for (const [index, part] of manifest.parts.entries()) {
@@ -312,7 +325,7 @@ export async function restoreLocal(target, directory, passphrase) {
     throw Error('Restore is restricted to a disposable loopback Supabase instance.');
   const report = await verifyBackup(directory, passphrase);
   const blocks = encryptedBlocks(directory, passphrase, await readFile(join(directory, 'salt')));
-  const manifest = utf8(await blocks.get('manifest'));
+  const manifest = readManifest(await blocks.get('manifest'));
   if (manifest.source === target.url) throw Error('Source and restore origins must differ.');
   let hasSeed = false;
   for (const table of tables) {

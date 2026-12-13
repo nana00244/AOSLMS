@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
+  History as HistoryIcon,
   Building2,
   ChartNoAxesCombined,
   Download,
@@ -24,6 +25,11 @@ import { report, sections, type Pack } from '../educationReporting/sections';
 import type { Area } from '../educationReporting/types';
 import { Period, Profile, Staff, Inventory, Improvement, Table } from '../educationReporting/Forms';
 import { Review } from '../educationReporting/Review';
+import { reportingApi } from '../educationReporting/cloud';
+import { History } from '../educationReporting/History';
+import { useReportingDraft } from '../educationReporting/useReportingDraft';
+import { SyncBar } from '../educationReporting/SyncBar';
+import { YearInputs } from '../educationReporting/YearInputs';
 import '../educationReporting/reporting.css';
 
 const tabs = [
@@ -32,6 +38,7 @@ const tabs = [
   ['Inventory', BookOpen],
   ['Improvement', ChartNoAxesCombined],
   ['Review & export', FileCheck2],
+  ['History', HistoryIcon],
 ] as const;
 const areas: Record<Area, number> = {
   School: 0,
@@ -48,42 +55,25 @@ export default function EducationReporting() {
   const { user, data } = useStore();
   if (!user?.active || user.role !== 'Administrator')
     return <p>School administrator access required.</p>;
-  const key = JSON.stringify([
-    'aos-ghana-report-v1',
-    user.id,
-    data.settings.name,
-    data.settings.year,
-  ]);
-  return <Workspace key={key} storageKey={key} />;
+  const key = JSON.stringify([user.id, data.settings.year]);
+  return <Workspace key={key} owner={user.id} />;
 }
-function Workspace({ storageKey }: { storageKey: string }) {
+function Workspace({ owner }: { owner: string }) {
   const { data, workspaceRevision, pendingCount, connected, storageError, notify } = useStore();
   const { name: school, year } = data.settings;
-  const [d, set] = useState<Inputs>(() => {
-    try {
-      const cached = sessionStorage.getItem(storageKey);
-      if (cached) return resume(data.settings, cached);
-    } catch {
-      /* Only use compatible working files. */
-    }
-    return emptyInputs(data);
-  });
-  const [storage, storageMessage] = useState('');
+  const api = useMemo(() => reportingApi(owner, year), [owner, year]);
+  const cloud = useReportingDraft(owner, data, connected, api);
+  const {
+    draft: { inputs: d },
+    set,
+  } = cloud;
   const [error, fail] = useState('');
   const [tab, select] = useState(0);
   const [pack, choose] = useState<Pack>('Census & EMIS');
   const input = useRef<HTMLInputElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const { term, from, asOf } = d;
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(storageKey, serialize({ name: school, year }, d));
-      storageMessage('');
-    } catch {
-      storageMessage('Tab storage unavailable. Save the inputs file before leaving.');
-    }
-  }, [storageKey, d, school, year]);
-  const patch = (part: Partial<Inputs>) => set((old) => ({ ...old, ...part }));
+  const patch = (part: Partial<Inputs>) => set({ ...d, ...part });
   function go(i: number) {
     select(i);
     fail('');
@@ -110,7 +100,7 @@ function Workspace({ storageKey }: { storageKey: string }) {
       const next = resume(data.settings, await file.text());
       if (
         !confirm(
-          'Replace this tab’s manual inputs? Reports will be recalculated from the current school records.',
+          'Replace the shared reporting inputs for this school year? Reports will be recalculated from the current school records.',
         )
       )
         return;
@@ -168,23 +158,25 @@ function Workspace({ storageKey }: { storageKey: string }) {
           </>
         }
       />
-      <div className="gh-row gh-tip">
-        <span>
-          {storage ||
-            'Manual counts and actions stay in this tab. Save inputs to continue later. No learner records are saved in the inputs file.'}
-        </span>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            if (confirm('Clear the reporting inputs in this tab? School records are unchanged.')) {
+      {tab !== 5 && (
+        <SyncBar
+          cloud={cloud}
+          online={connected}
+          identity={data.settings}
+          reset={() => {
+            if (
+              confirm(
+                'Clear the shared inputs and inventory for ' +
+                  year +
+                  ' for all administrators? Saved historical reports and school records will remain.',
+              )
+            ) {
               set(emptyInputs(data));
               go(0);
             }
           }}
-        >
-          Reset inputs
-        </Button>
-      </div>
+        />
+      )}
       {error && <div role="alert">{error}</div>}
       <nav className="gh-tabs" aria-label="Reporting sections">
         {tabs.map(([label, Icon], i) => (
@@ -194,7 +186,20 @@ function Workspace({ storageKey }: { storageKey: string }) {
           </button>
         ))}
       </nav>
-      {tab === 0 || invalid ? (
+      {tab === 5 ? (
+        <>
+          <History list={api.list} load={api.load} online={connected} />
+          <YearInputs
+            identity={data.settings}
+            read={api.read}
+            online={connected && cloud.loaded && !cloud.conflict}
+            copy={({ books, noBooks, assets }) => {
+              patch({ books, noBooks, assets });
+              go(2);
+            }}
+          />
+        </>
+      ) : tab === 0 || invalid ? (
         <section className="gh-card gh-stack">
           <div>
             <h2>Reporting period</h2>
@@ -216,7 +221,7 @@ function Workspace({ storageKey }: { storageKey: string }) {
           </Button>
         </div>
       )}
-      {figures && analysis && result && (
+      {tab !== 5 && figures && analysis && result && (
         <>
           {tab === 0 && (
             <>
@@ -282,6 +287,19 @@ function Workspace({ storageKey }: { storageKey: string }) {
               choose={choose}
               context={{ school, year, term, asOf }}
               go={(area) => go(areas[area])}
+              canArchive={
+                !sync && cloud.loaded && !cloud.conflict && workspaceRevision !== undefined
+              }
+              archive={async (snapshot, reviewed) => {
+                if (workspaceRevision === undefined) throw Error('Workspace unavailable');
+                try {
+                  await api.archive({ ...snapshot, revision: workspaceRevision }, d, reviewed);
+                } catch (e) {
+                  notify('Report save unconfirmed. Check History, refresh records and retry.');
+                  throw e;
+                }
+                notify('Report saved in History.');
+              }}
             />
           )}
           {tab !== 4 && (

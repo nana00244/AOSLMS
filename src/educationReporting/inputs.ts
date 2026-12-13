@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { today, type State } from '../data';
-import type { Scope } from './types';
+import { today, type State } from '../data.ts';
+import type { Scope } from './types.ts';
 
 export const regions = [
   'Ahafo',
@@ -57,7 +57,7 @@ const date = z.string().max(10);
 const staff = z
   .object({ trainedF: qty, trainedM: qty, otherF: qty, otherM: qty, supportF: qty, supportM: qty })
   .strict();
-const schema = z
+export const schema = z
   .object({
     code: z.string().max(40),
     district: label,

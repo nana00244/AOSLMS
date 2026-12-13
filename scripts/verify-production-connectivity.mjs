@@ -6,6 +6,7 @@ const project = JSON.parse(readFileSync(new URL('../src/supabase-project.json', 
 const origin = 'https://aoslms-liard.vercel.app';
 const endpoints = [
   'workspace',
+  'ghana-reporting',
   'admin-create-user',
   'generate-report-remark',
   'learning-hub',

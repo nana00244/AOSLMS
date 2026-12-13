@@ -1,26 +1,18 @@
 import { useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { flushSync } from 'react-dom';
 import { CheckCircle2, Download, Printer, FileSpreadsheet, AlertTriangle } from 'lucide-react';
 import { Button } from '../components/ui';
 import { download } from '../store';
-import type { Area, Context, Sheet } from './types';
+import type { Area, Context } from './types';
 import { packages, type Pack, type report } from './sections';
 import { Table } from './Forms';
-import { workbook, csvText } from './export';
+import { csvText } from './export';
+import { PrintPackage, saveBook } from './History';
+import type { Snapshot } from './cloud';
+import { reportStatus } from './snapshot';
 
 function filename(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-}
-function saveBook(name: string, sheets: Sheet[], ctx: Context) {
-  const file = new Blob([workbook(sheets, ctx)], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name + '.xlsx';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 export function Review({
   result,
@@ -28,16 +20,21 @@ export function Review({
   choose,
   context,
   go,
+  canArchive,
+  archive,
 }: {
   result: ReturnType<typeof report>;
   pack: Pack;
   choose: (p: Pack) => void;
   context: Omit<Context, 'status' | 'generated'>;
   go: (a: Area) => void;
+  canArchive: boolean;
+  archive: (snapshot: Omit<Snapshot, 'revision'>, reviewed: boolean) => Promise<void>;
 }) {
   const [approved, setApproved] = useState<typeof result>();
   const [selected, select] = useState('');
   const [printing, print] = useState<Context>();
+  const [saving, busy] = useState(false);
   const [error, fail] = useState('');
   const { issues, sheets, errors } = result;
   const checked = approved === result && !errors;
@@ -45,11 +42,9 @@ export function Review({
     sheets.find((s) => s.name === selected) ??
     sheets.find((s) => s.name === 'Census summary') ??
     sheets[1];
-  function output(kind: 'excel' | 'csv' | 'print') {
+  function output(kind: 'excel' | 'csv' | 'print' | 'archive') {
     fail('');
-    const status = checked
-      ? 'Reviewed by school · For preparation only'
-      : 'DRAFT · Not reviewed · ' + errors + ' blocking checks';
+    const status = reportStatus(checked, errors);
     const ctx = {
       ...context,
       attendanceFrom: result.attendanceFrom,
@@ -75,6 +70,16 @@ export function Review({
         } finally {
           print(undefined);
         }
+      }
+      if (canArchive && !saving) {
+        busy(true);
+        void archive({ context: ctx, pack, sheets }, checked)
+          .catch(() => {
+            fail(
+              'History save was not confirmed. Check your connection and refresh school data before retrying.',
+            );
+          })
+          .finally(() => busy(false));
       }
     } catch (e) {
       fail(e instanceof Error ? e.message : 'Could not prepare this export.');
@@ -153,15 +158,23 @@ export function Review({
           </p>
         </div>
         <div className="gh-actions">
-          <Button onClick={() => output('excel')}>
+          <Button disabled={!canArchive || saving} onClick={() => output('archive')}>
+            {saving ? 'Saving report…' : 'Save to history'}
+          </Button>
+          <Button disabled={saving} onClick={() => output('excel')}>
             <FileSpreadsheet size={17} />
             {checked ? 'Download reviewed workbook' : 'Download draft workbook'}
           </Button>
-          <Button variant="secondary" onClick={() => output('print')}>
+          <Button variant="secondary" disabled={saving} onClick={() => output('print')}>
             <Printer size={16} />
             Print package
           </Button>
         </div>
+        <small>
+          {canArchive
+            ? 'Saving, downloading or printing stores this complete package in school history. Identical copies are saved once.'
+            : 'Local exports only. Reconnect and resolve pending school saves or conflicts to archive this report.'}
+        </small>
         {error && <div role="alert">{error}</div>}
         <small>
           School preparation only. AOS does not submit to the government. Compare the workbook with
@@ -182,7 +195,7 @@ export function Review({
               ))}
             </select>
           </label>
-          <Button variant="secondary" onClick={() => output('csv')}>
+          <Button variant="secondary" disabled={saving} onClick={() => output('csv')}>
             <Download size={16} />
             Download sheet CSV
           </Button>
@@ -193,25 +206,7 @@ export function Review({
           reporting details. The workbook includes every sheet and all checks.
         </small>
       </section>
-      {printing &&
-        createPortal(
-          <div className="gh-print">
-            {sheets.map((sheet) => (
-              <section key={sheet.name}>
-                <h1>{sheet.name}</h1>
-                <b>
-                  {printing.school} · {printing.year} · Term {printing.term}
-                  {printing.attendanceFrom && ' · Attendance from ' + printing.attendanceFrom}
-                </b>
-                <p>
-                  {printing.status} · As of {printing.asOf} · {printing.generated}
-                </p>
-                <Table sheet={sheet} />
-              </section>
-            ))}
-          </div>,
-          document.body,
-        )}
+      {printing && <PrintPackage sheets={sheets} context={printing} />}
     </>
   );
 }

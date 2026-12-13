@@ -3,15 +3,77 @@ import { readFile } from 'node:fs/promises';
 import read from 'read-excel-file/node';
 import { seed } from '../src/data';
 import { mockWorkspace } from './helpers/workspace';
+import { freezeReport } from '../src/educationReporting/snapshot';
+import { emptyInputs } from '../src/educationReporting/inputs';
+import type { Remote, Snapshot } from '../src/educationReporting/cloud';
 
-async function open(page: Page) {
+function reportingServer() {
+  let draft: Remote = { inputs: null, version: 0, changedAt: null };
+  const archive = new Map<string, Snapshot>();
+  return {
+    read: () => draft,
+    attach: async (page: Page, state: ReturnType<typeof seed>) => {
+      await page.route('**/functions/v1/ghana-reporting', async (route) => {
+        const input = route.request().postDataJSON();
+        const ok = (json: unknown) => route.fulfill({ json });
+        if (input.action === 'draft') {
+          if (input.year === '2025/2026')
+            return ok({
+              version: 3,
+              changedAt: new Date().toISOString(),
+              inputs: {
+                ...emptyInputs(state),
+                code: 'OLD',
+                assets: [{ item: 'Classrooms', usable: '23', damaged: '0' }],
+              },
+            });
+          return ok(draft);
+        }
+        if (input.action === 'save') {
+          if (JSON.stringify(input.inputs) === JSON.stringify(draft.inputs)) return ok(draft);
+          if (input.version !== draft.version)
+            return route.fulfill({ status: 409, json: { error: 'Conflict' } });
+          draft = {
+            version: draft.version + 1,
+            inputs: input.inputs,
+            changedAt: new Date().toISOString(),
+          };
+          return ok(draft);
+        }
+        if (input.action === 'archive') {
+          const snapshot = await freezeReport(state, 1, input);
+          archive.set(input.fingerprint, snapshot);
+          return ok({ id: input.fingerprint });
+        }
+        if (input.action === 'history')
+          return ok(
+            [...archive].map(([id, s]) => ({
+              id,
+              pack: s.pack,
+              year: s.context.year,
+              term: s.context.term,
+              asOf: s.context.asOf,
+              createdAt: new Date().toISOString(),
+              reviewed: s.context.status.startsWith('Reviewed'),
+            })),
+          );
+        if (input.action === 'open') return ok(archive.get(input.id));
+        return route.fulfill({ status: 400 });
+      });
+    },
+  };
+}
+
+async function open(page: Page, server = reportingServer()) {
   await page.clock.setFixedTime(new Date('2026-12-13T12:00:00Z'));
   const state = seed();
   state.attendance = { ['2026-12-10|2|' + state.students[0].id]: 'Present' };
-  await mockWorkspace(page, state);
+  const backend = await mockWorkspace(page, state);
+  await server.attach(page, backend.state());
   await page.goto('/#/ghana-reporting');
   const root = page.locator('.gh');
   await expect(root).toBeVisible({ timeout: 20000 });
+  await expect(root.getByRole('button', { name: 'Refresh inputs' })).toBeEnabled();
   const click = (name: string) => root.getByRole('button', { name, exact: true }).click();
   const download = async (name: string) => {
     const [file] = await Promise.all([page.waitForEvent('download'), click(name)]);
@@ -140,6 +202,21 @@ test('Ghana reporting rechecks attendance when the reporting period changes', as
   await expect(approve).toBeDisabled();
   await expect(root.getByText(/Select a term and period with recorded attendance/)).toBeVisible();
 });
+test('Ghana reporting carries inventory forward without overwriting current details', async ({
+  page,
+}) => {
+  const server = reportingServer();
+  const { root, click } = await open(page, server);
+  await root.getByLabel('EMIS school code').fill('NEW');
+  await click('History');
+  await root.getByText('Previous years’ inputs and inventory').click();
+  await click('Find inputs');
+  page.once('dialog', (d) => d.accept());
+  await click('Carry inventory forward');
+  await expect(root.getByLabel('Functional units')).toHaveValue('23');
+  await expect.poll(() => server.read().inputs?.assets[0].usable).toBe('23');
+  expect(server.read().inputs?.code).toBe('NEW');
+});
 test('Ghana reporting denies teacher deep links', async ({ page }) => {
   await mockWorkspace(page, seed(), 'Teacher');
   await page.goto('/#/ghana-reporting');
@@ -148,4 +225,61 @@ test('Ghana reporting denies teacher deep links', async ({ page }) => {
   });
   await expect(page.locator('.gh')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ghana reporting' })).toHaveCount(0);
+});
+test('Ghana reporting shares inventory across devices, archives exact figures and protects offline edits', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  const server = reportingServer();
+  const a = await open(page, server);
+  await a.root.getByLabel('EMIS school code').fill('00432');
+  await a.click('Inventory');
+  await a.root.getByLabel(/there are no textbooks/).check();
+  await a.root.getByLabel('Functional units').fill('8');
+  await a.root.getByLabel('Out of service').fill('2');
+  await expect.poll(() => server.read().inputs?.assets[0].damaged).toBe('2');
+  await a.click('Review this export');
+  await a.approve.check();
+  await a.click('Save to history');
+  await expect(page.getByText('Report saved in History.')).toBeVisible();
+  const other = await browser.newPage({ baseURL: new URL(page.url()).origin });
+  try {
+    const b = await open(other, server);
+    await expect(b.root.getByLabel('EMIS school code')).toHaveValue('00432');
+    await b.click('Inventory');
+    await expect(b.root.getByLabel('Functional units')).toHaveValue('8');
+    await page.context().setOffline(true);
+    await a.click('Inventory');
+    await a.root.getByLabel('Functional units').fill('13');
+    await expect(a.root.getByText(/Offline · Sync/)).toBeVisible();
+    await b.root.getByLabel('Functional units').fill('12');
+    await expect.poll(() => server.read().inputs?.assets[0].usable).toBe('12');
+    await page.context().setOffline(false);
+    await expect(a.root.getByText('Another device saved different inputs')).toBeVisible();
+    await expect(a.root.getByLabel('Functional units')).toHaveValue('13');
+    page.once('dialog', (d) => d.accept());
+    await a.click('Use shared version');
+    await expect(a.root.getByLabel('Functional units')).toHaveValue('12');
+    await b.click('History');
+    await b.click('Open report');
+    await expect(b.root.getByText('Reviewed by school · For preparation only')).toBeVisible();
+    const file = await b.download('Download saved workbook');
+    const book = await read(file.bytes);
+    expect(book.find((s) => s.sheet === 'Infrastructure')?.data[5]).toEqual([
+      'Classrooms',
+      8,
+      2,
+      10,
+    ]);
+    await page.context().setOffline(true);
+    await a.root.getByLabel('Out of service').fill('5');
+    await page.context().setOffline(false);
+    await expect.poll(() => server.read().inputs?.assets[0].damaged).toBe('5');
+    await b.click('Inventory');
+    await b.click('Refresh inputs');
+    await expect(b.root.getByLabel('Out of service')).toHaveValue('5');
+  } finally {
+    await other.close();
+  }
 });

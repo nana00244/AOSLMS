@@ -259,9 +259,6 @@
     justify-content: center;
     padding: 8px 4px;
   }
-  .gh-tabs button:last-child {
-    grid-column: 1/-1;
-  }
   .gh-stats button {
     padding: 12px;
   }

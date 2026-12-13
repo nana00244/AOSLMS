@@ -1,4 +1,4 @@
-import { classSubjects, courseworkSubjectId, type State, type User } from '../data';
+import { classSubjects, courseworkSubjectId, type State, type User } from '../data.ts';
 
 export interface TeacherClassAssignment {
   id: string;
