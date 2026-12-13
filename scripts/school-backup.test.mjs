@@ -36,6 +36,7 @@ function school(source = false) {
     db.workspace_save_receipts = [{ actor: 'staff', operation_id: 'receipt', revision: 51 }];
     db.academic_year_archives = [{ year: '2025/2026', document: { grades: {} } }];
     db.learning_support_plans = [{ id: 'plan', student_id: 'a', document: { kind: 'check' } }];
+    db.teaching_plans = [{ id: 'week', document: { week: 2 } }];
     db.bece_attempts = [{ id: 'paper', student_id: 'a', document: { answers: [1, 0, null] } }];
     db.learning_hub_assignments = [{ id: 'assignment', student_ids: ['a'] }];
     db.learning_hub_lessons = [{ id: 'fractions' }];
@@ -98,6 +99,7 @@ test('encrypted school recovery retains records, multi-page history and every fi
   const report = await createBackup(src, dir, key);
   assert.equal(report.counts.learning_hub_attempts, 403);
   assert.equal(report.counts.learning_support_plans, 1);
+  assert.equal(report.counts.teaching_plans, 1);
   assert.equal(report.counts.bece_attempts, 1);
   assert.equal(report.files, 3);
   assert.equal((await readFile(join(dir, '1.sealed'))).includes('Synthetic school'), false);

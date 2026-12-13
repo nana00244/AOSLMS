@@ -4,6 +4,7 @@ import {
   GraduationCap,
   NotebookPen,
   HeartHandshake,
+  BookOpenCheck,
   LayoutDashboard,
   Users,
   BookOpen,
@@ -66,6 +67,7 @@ import { OfflineStatus } from './components/OfflineStatus';
 const LearningHub = lazy(() =>
   import('./pages/LearningHub').then(({ LearningHub }) => ({ default: LearningHub })),
 );
+const TeacherPlanner = lazy(() => import('./pages/TeacherPlanner'));
 const LearningRecovery = lazy(() =>
   import('./pages/LearningRecovery').then((m) => ({ default: m.LearningRecovery })),
 );
@@ -107,6 +109,12 @@ const nav = [
     path: '/learning-hub',
     icon: BookOpen,
     roles: ['Administrator', 'Teacher', 'Student'],
+  },
+  {
+    label: 'Teacher planner',
+    path: '/teacher-planner',
+    icon: BookOpenCheck,
+    roles: ['Administrator', 'Teacher'],
   },
   {
     label: 'Learning recovery',
@@ -844,6 +852,12 @@ function Shell() {
                 '/learning-hub',
                 <Suspense fallback={<p role="status">Loading Learning Hub…</p>}>
                   <LearningHub />
+                </Suspense>,
+              ],
+              [
+                '/teacher-planner',
+                <Suspense fallback={<p role="status">Opening teacher planner…</p>}>
+                  <TeacherPlanner />
                 </Suspense>,
               ],
               [

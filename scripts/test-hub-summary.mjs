@@ -12,6 +12,17 @@ try {
   `);
   await db.exec(sql('20261028161503_learning_hub.sql'));
   await db.exec(sql('20261213091000_learning_activity_summaries.sql'));
+  await db.exec(sql('20261213164500_teaching_plans.sql'));
+  await db.exec(`
+    set role service_role;
+    insert into teaching_plans(owner_id,author,school_year,term,class_id,subject,document)
+      values('00000000-0000-4000-8000-000000000001','Teacher','2026/2027',1,'four','Mathematics','{}');
+  `);
+  await assert.rejects(db.exec('update teaching_plans set shared=true'), /check constraint/);
+  await assert.rejects(
+    db.exec("update teaching_plans set status='approved',reviewer_id=owner_id,reviewed_at=now()"),
+    /check constraint/,
+  );
   await db.exec(`
     set role service_role;
     insert into learning_hub_assignments(id, lesson_id, class_id, student_ids, due_date)
@@ -57,6 +68,7 @@ try {
   assert.equal(assigned.attempts.find((a) => a.assignment_id).score_sum, 80);
   for (const role of ['anon', 'authenticated']) {
     await db.exec('set role ' + role);
+    await assert.rejects(db.query('select * from teaching_plans'), /permission denied/);
     await assert.rejects(summary([]), /permission denied/);
   }
   console.log(

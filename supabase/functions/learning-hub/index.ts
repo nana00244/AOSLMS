@@ -4,6 +4,7 @@ import catalog from './lesson-catalog.json' with { type: 'json' };
 import { gradePractice, learnerLesson, manages, profileUser, requestSchema } from './rules.ts';
 
 import { studyRequest, studyActions } from './study.ts';
+import { plannerRequest } from './planner.ts';
 import bank from './adaptive.ts';
 import type { NaccaQuestion } from '../../../src/nacca/types.ts';
 import { evaluateAnswer } from '../../../src/nacca/answerChecker.ts';
@@ -57,6 +58,13 @@ serveApi(async (request) => {
     if (!['Administrator', 'Teacher', 'Student'].includes(user.role))
       return json({ error: 'Learning Hub access is unavailable for this role' }, 403);
     const raw = await readJson(request, 1024 * 1024);
+    if (
+      raw &&
+      typeof raw === 'object' &&
+      'action' in raw &&
+      String(raw.action).startsWith('planner-')
+    )
+      return await plannerRequest(client, user, raw, indicators);
     // The hub only needs enrolment. Reconstructing the entire workspace also loads every
     // grade and attachment and can time out before a learner can open an assignment.
     const roster: { id: string; classId: string }[] = await rows(() =>

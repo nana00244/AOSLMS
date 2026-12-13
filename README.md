@@ -2,6 +2,10 @@
 
 School administration and learning management app with a deployed Supabase backend: authenticated administrator, teacher, student and accountant workspaces; cloud academic and finance records; and private learning files.
 
+## Teacher planner
+
+[Plan a term, review lessons and print examinations](docs/teacher-planner.md) from the staff workspace. Apply `20261213164500_teaching_plans.sql` after the Phase 1 migrations and deploy the updated `learning-hub` function before publishing this client.
+
 ## Phase 1 rollout
 
 Apply both migrations in order before publishing changes. The first adds protected academic-year archives. The second adds staff activity summaries, learning support plans and BECE attempts. Deploy `workspace`, `admin-create-user`, `generate-report-remark` and `learning-hub` before the browser build. Check the target school before every deployment and run `node scripts/verify-production-connectivity.mjs` afterward. Test with a staging school first. Ensure prepared devices have refreshed before any year close.

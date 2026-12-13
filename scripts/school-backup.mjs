@@ -16,6 +16,7 @@ const keys = {
   learning_hub_attempts: ['id'],
   learning_hub_readings: ['id'],
   learning_support_plans: ['id'],
+  teaching_plans: ['id'],
   bece_attempts: ['id'],
   audit_log: ['id'],
   workspace_head: ['id'],

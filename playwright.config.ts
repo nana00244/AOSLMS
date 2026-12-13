@@ -12,6 +12,7 @@ export default defineConfig({
         '**/attendanceWeekdays.spec.ts',
         '**/learningHub.spec.ts',
         '**/learningRecovery.spec.ts',
+        '**/teacherPlanner.spec.ts',
         '**/bece.spec.ts',
         '**/websiteBuilder.spec.ts',
         '**/studentAccess.spec.ts',

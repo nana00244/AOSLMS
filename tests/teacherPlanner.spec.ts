@@ -1,0 +1,192 @@
+import { test, expect, type Page } from '@playwright/test';
+import { mockWorkspace } from './helpers/workspace';
+import { seed } from '../src/data';
+import { requestSchema } from '../src/planner/validation';
+import type { Plan } from '../src/planner/types';
+
+async function school(page: Page) {
+  const state = seed();
+  const backend = await mockWorkspace(page, state, 'Teacher');
+  const teacher = state.users.find((u) => u.role === 'Teacher')!;
+  const records = new Map<string, Plan>();
+  const assigned: string[][] = [];
+  await page.route('**/functions/v1/learning-hub', async (route) => {
+    const raw = route.request().postDataJSON();
+    if (raw.action === 'load')
+      return route.fulfill({
+        json: {
+          lessons: [],
+          readings: [],
+          assignments: [],
+          attempts: teacher.classes.map((classId) => ({
+            id: classId,
+            lessonId: 'b7-math-fractions',
+            studentId: state.students.find((s) => s.classId === classId)!.id,
+            correct: 1,
+            total: 4,
+            score: 25,
+            createdAt: '2026-09-07T10:00:00Z',
+          })),
+        },
+      });
+    if (raw.action === 'plans') return route.fulfill({ json: [] });
+    if (raw.action === 'assign') {
+      assigned.push(raw.studentIds);
+      return route.fulfill({ json: raw });
+    }
+    const input = requestSchema.parse(raw);
+    if (input.action === 'planner-list')
+      return route.fulfill({ json: [...records.values()].filter((p) => p.term === input.term) });
+    const now = new Date().toISOString();
+    const prior = input.id ? records.get(input.id) : undefined;
+    expect(input.updatedAt).toEqual(prior?.updatedAt);
+    if (input.action === 'planner-save') {
+      const p: Plan = {
+        id: crypto.randomUUID(),
+        owner: teacher.id,
+        author: teacher.name,
+        status: 'draft',
+        feedback: '',
+        comments: [],
+        reviewer: '',
+        shared: false,
+        ...prior,
+        ...input.lesson,
+        updatedAt: now,
+      };
+      records.set(p.id, p);
+      return route.fulfill({ json: p });
+    }
+    const p = prior!;
+    p.updatedAt = now;
+    switch (input.transition) {
+      case 'submit':
+        p.status = 'submitted';
+        break;
+      case 'approve':
+        p.status = 'approved';
+        p.reviewedAt = now;
+        p.reviewer = 'Head';
+        p.feedback = input.feedback ?? '';
+        break;
+      case 'teach':
+        p.status = 'taught';
+        p.taughtOn = input.taughtOn;
+        break;
+      case 'share':
+        p.shared = true;
+        break;
+      case 'comment':
+        p.comments.push({ author: teacher.name, body: input.feedback!, at: now });
+        break;
+    }
+    return route.fulfill({ json: p });
+  });
+  await page.addInitScript(() => {
+    window.print = () => {
+      const doc = document.querySelector('.tp-sheet,.tp-document')!;
+      document.body.dataset.sheet = doc.textContent ?? '';
+      document.body.dataset.keys = String(doc.querySelectorAll('.tp-guide').length);
+    };
+  });
+  await page.goto('/#/teacher-planner');
+  const root = page.locator('.tp');
+  const click = (name: string) => root.getByRole('button', { name, exact: true }).click();
+  return { backend, root, click, records, assigned };
+}
+
+test('teacher approves a suggested skill, head reviews, then approved work powers coverage, sharing and printing', async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  const { backend, root, click, records, assigned } = await school(page);
+  await expect(root.getByText(/1 of 1 checked below 50%/)).toBeVisible({ timeout: 30000 });
+  expect(records.size).toBe(0);
+  await click('Plan reteaching');
+  await expect(root.getByLabel('Teaching and learning materials')).not.toHaveValue('');
+  await root.getByLabel('Extra support').fill('Use folded strips.');
+  await click('Add resource');
+  await root.getByLabel('Resource title').fill('Fractions');
+  await root.getByLabel('HTTPS link').fill('https://nacca.gov.gh/');
+  await click('Print notes');
+  await expect(page.locator('body')).toHaveAttribute('data-sheet', /Use folded strips/);
+  await click('Save draft');
+  await root.locator('.tp-list button').first().click();
+  await expect(root.getByLabel('Extra support')).toHaveValue('Use folded strips.');
+  await expect(root.getByRole('button', { name: 'Submit for approval' })).toBeDisabled();
+  await root.getByLabel(/I have checked/).check();
+  await click('Submit for approval');
+  await expect(
+    root.getByText('In review', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  await backend.login('Administrator');
+  await page.goto('/#/teacher-planner');
+  await root.getByRole('button', { name: /Headteacher review/ }).click();
+  await root.locator('.tp-list button').first().click();
+  await root.getByLabel('Private feedback').fill('Ready for class');
+  await click('Approve lesson');
+  await expect(root.getByText(/No lessons waiting/)).toBeVisible();
+  await backend.login('Teacher');
+  await page.goto('/#/teacher-planner');
+  await root.locator('.tp-list button').first().click();
+  await expect(root.getByText('Ready for class')).toBeVisible();
+  page.on('dialog', (d) => d.accept());
+  await click('Assign class practice');
+  await expect.poll(() => assigned.length).toBe(1);
+  expect(assigned[0].length).toBeGreaterThan(0);
+  await click('Share with colleagues');
+  await root.getByLabel('Staff discussion').fill('Try this in pairs.');
+  await click('Post comment');
+  await expect(root.getByText('Try this in pairs.', { exact: true })).toBeVisible();
+  await click('Mark as taught');
+  await expect(root.getByText('Taught', { exact: true })).toBeVisible();
+  await click('Back to planner');
+  await expect(root.locator('progress')).toHaveAttribute('value', '100');
+  await click('Shared library');
+  await root.locator('.tp-list button').first().click();
+  await click('Use as template');
+  await expect(root.getByLabel('Extra support')).toHaveValue('Use folded strips.');
+  await expect(root.getByLabel('Week', { exact: true })).toHaveValue('2');
+  await click('Back to planner');
+  await click('Examination');
+  await root.getByRole('checkbox').first().check();
+  await click('Print exam paper');
+  const body = page.locator('body');
+  await expect(body).toHaveAttribute('data-keys', '0');
+  await expect(body).toHaveAttribute('data-sheet', /Examination paper/);
+  await click('Print marking guide');
+  await expect(body).toHaveAttribute('data-keys', /^[1-9]/);
+  await expect(body).toHaveAttribute('data-sheet', /Teacher marking guide/);
+});
+test('mobile scheme schedules multiple indicators and keeps them separate by term', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  const { root, click, records } = await school(page);
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('B7');
+  const checkboxes = root.getByRole('checkbox');
+  await checkboxes.nth(0).check();
+  await checkboxes.nth(1).check();
+  await root.getByLabel('First lesson date').fill('2026-10-05');
+  await click('Save 2 weekly drafts');
+  await expect(root.locator('.tp-list button')).toHaveCount(2);
+  expect([...records.values()].map((p) => p.date)).toEqual(['2026-10-05', '2026-10-12']);
+  await click('Print scheme');
+  await expect(page.locator('body')).toHaveAttribute('data-sheet', /Week 2/);
+  const fits = async () =>
+    expect(await root.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await fits();
+  await root.getByLabel(/Term ·/).selectOption('1');
+  await expect(root.getByText(/Weekly scheme · 0 lessons/)).toBeVisible();
+  await root.getByLabel(/Term ·/).selectOption('2');
+  await root.locator('.tp-list button').first().click();
+  await fits();
+});
+test('student cannot reach the staff planner', async ({ page }) => {
+  await mockWorkspace(page, seed(), 'Student');
+  await page.goto('/#/teacher-planner');
+  await expect(page.getByText('Access denied', { exact: true })).toBeVisible();
+  await expect(page.locator('.tp')).toHaveCount(0);
+});

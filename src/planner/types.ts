@@ -1,0 +1,63 @@
+export interface Question {
+  id: string;
+  prompt: string;
+  options: string[];
+  answer: string;
+  rubric: { description: string; marks: number }[];
+}
+export interface Notes {
+  objective: string;
+  materials: string;
+  starter: string;
+  teaching: string;
+  support: string;
+  core: string;
+  extension: string;
+  plenary: string;
+}
+export interface Lesson {
+  classId: string;
+  subject: string;
+  year: string;
+  term: number;
+  week: number;
+  date: string;
+  minutes: number;
+  skillId: string;
+  notes: Notes;
+  resources: { title: string; url: string }[];
+  questions: Question[];
+}
+export interface Plan extends Lesson {
+  id: string;
+  owner: string;
+  author: string;
+  status: 'draft' | 'submitted' | 'returned' | 'approved' | 'taught';
+  shared: boolean;
+  updatedAt: string;
+  feedback: string;
+  reviewer: string;
+  reviewedAt?: string;
+  taughtOn?: string;
+  comments: { author: string; body: string; at: string }[];
+}
+export type Operation =
+  | { action: 'planner-list'; year: string; term: number }
+  | { action: 'planner-save'; lesson: Lesson; id?: string; updatedAt?: string }
+  | {
+      action: 'planner-change';
+      id: string;
+      updatedAt: string;
+      transition:
+        | 'submit'
+        | 'withdraw'
+        | 'approve'
+        | 'return'
+        | 'teach'
+        | 'share'
+        | 'unshare'
+        | 'delete'
+        | 'comment';
+      feedback?: string;
+      taughtOn?: string;
+    };

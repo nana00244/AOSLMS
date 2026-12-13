@@ -1,0 +1,400 @@
+import { useState } from 'react';
+import { ArrowLeft, Plus, ChevronRight, Lightbulb, BookOpenCheck } from 'lucide-react';
+import { Button } from '../components/ui';
+import { compareHubLevels, displayHubLevel } from '../learningHub/displayOrder';
+import { skills, skillById } from '../recovery/content';
+import { addDays } from '../recovery/model';
+import { PrintNotes } from './PrintNotes';
+import { PrintExam } from './Assessment';
+import {
+  combine,
+  coverage,
+  defaultLevel,
+  nextSlot,
+  skillTitle,
+  stages,
+  createLesson,
+  fixed,
+  type Context,
+} from './model';
+import type { Lesson, Plan } from './types';
+import type { Priority } from './suggestions';
+import { marks } from './paper';
+
+export function Schedule({
+  ctx,
+  plans,
+  back,
+  create,
+}: {
+  ctx: Context;
+  plans: Plan[];
+  back: () => void;
+  create: (lessons: Lesson[]) => void;
+}) {
+  const options = skills.filter((s) => s.subject === ctx.subject);
+  const levels = [...new Set(options.map((s) => s.level))].sort(compareHubLevels);
+  const [level, select] = useState(() => defaultLevel(ctx.classId, levels));
+  const [query, search] = useState('');
+  const [chosen, choose] = useState<string[]>([]);
+  const [week, setWeek] = useState(() => nextSlot(plans).week);
+  const [date, setDate] = useState(() => nextSlot(plans).date);
+  const available = options.filter(
+    (s) =>
+      s.level === level &&
+      [s.code, s.strand, s.sub_strand, s.objective]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const used = new Set(plans.map((p) => p.skillId));
+  const valid =
+    Number.isInteger(week) && week > 0 && !!date && chosen.length > 0 && week + chosen.length <= 53;
+  return (
+    <div className="tp-stack">
+      <div>
+        <Button variant="ghost" onClick={back}>
+          <ArrowLeft size={16} />
+          Back to planner
+        </Button>
+      </div>
+      <section className="tp-panel tp-stack">
+        <div>
+          <h2>Plan from the curriculum</h2>
+          <p>
+            {ctx.classId} · {ctx.subject} · Term {ctx.term} · {ctx.year}
+          </p>
+        </div>
+        <div className="tp-grid">
+          <label>
+            NaCCA level
+            <select value={level} onChange={(e) => select(e.target.value)}>
+              {levels.map((l) => (
+                <option key={l} value={l}>
+                  {displayHubLevel(l)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Find an indicator
+            <input
+              type="search"
+              value={query}
+              placeholder="Code, strand or learning objective"
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="tp-pool" role="group" aria-label="Curriculum indicators">
+          {available.map((s) => {
+            const selected = chosen.includes(s.id);
+            return (
+              <label className="tp-tick" key={s.id}>
+                <input
+                  type="checkbox"
+                  disabled={!selected && chosen.length >= 12}
+                  checked={selected}
+                  onChange={() =>
+                    choose(selected ? chosen.filter((id) => id !== s.id) : [...chosen, s.id])
+                  }
+                />
+                <span>
+                  <strong>
+                    {s.code} · {s.sub_strand}
+                  </strong>
+                  {used.has(s.id) && <small> · Already planned</small>}
+                  <br />
+                  {s.objective || s.strand}
+                </span>
+              </label>
+            );
+          })}
+          {!available.length && <p>No matching indicators at this level.</p>}
+        </div>
+        <p>
+          Select one indicator for a lesson, or up to 12 in teaching order for consecutive weeks.
+          Suggested dates are editable.
+        </p>
+        <div className="tp-grid">
+          <label>
+            Starting week
+            <input
+              type="number"
+              min={1}
+              max={52}
+              value={week || ''}
+              onChange={(e) => setWeek(+e.target.value)}
+            />
+          </label>
+          <label>
+            First lesson date
+            <input
+              type="date"
+              max="9998-12-31"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+        </div>
+        {chosen.map((id, i) => (
+          <div className="tp-row tp-line" key={id}>
+            <span>
+              <b>
+                Week {week + i} · {date && addDays(date, i * 7)}
+              </b>
+              <br />
+              {skillTitle(id)}
+            </span>
+            <Button variant="ghost" onClick={() => choose(chosen.filter((s) => s !== id))}>
+              Remove
+            </Button>
+          </div>
+        ))}
+        {chosen.length > 1 && (
+          <small>
+            Each selected indicator becomes a saved draft with editable notes and assessment. No
+            drafts will be submitted automatically.
+          </small>
+        )}
+        {week + chosen.length > 53 && <p role="alert">Select an earlier starting week.</p>}
+        <Button
+          disabled={!valid}
+          onClick={() =>
+            create(
+              chosen.map((id, i) =>
+                createLesson(ctx, skillById.get(id)!, week + i, addDays(date, 7 * i)),
+              ),
+            )
+          }
+        >
+          {chosen.length > 1 ? 'Save ' + chosen.length + ' weekly drafts' : 'Prepare lesson'}
+        </Button>
+      </section>
+    </div>
+  );
+}
+
+export function Cards({
+  rows,
+  open,
+  empty,
+}: {
+  rows: Plan[];
+  open: (p: Plan) => void;
+  empty: string;
+}) {
+  return rows.length ? (
+    <div className="tp-list">
+      {rows.map((p) => (
+        <button key={p.id} onClick={() => open(p)}>
+          <span className="tp-week">
+            <strong>Week {p.week}</strong>
+            <small>{p.date}</small>
+          </span>
+          <span>
+            <strong>{skillTitle(p.skillId)}</strong>
+            <br />
+            <small>
+              {p.classId} · {p.subject} · {p.author} · {p.questions.length} questions
+            </small>
+          </span>
+          <span className="tp-status" data-stage={p.status}>
+            {stages[p.status]}
+          </span>
+          <ChevronRight size={18} />
+        </button>
+      ))}
+    </div>
+  ) : (
+    <p>{empty}</p>
+  );
+}
+export function Scheme({
+  plans,
+  school,
+  priorities,
+  open,
+  add,
+  reteach,
+  info,
+}: {
+  plans: Plan[];
+  school: string;
+  priorities: Priority[];
+  open: (p: Plan) => void;
+  add: () => void;
+  reteach: (r: Priority) => void;
+  info: string;
+}) {
+  const [filter, set] = useState('');
+  const [all, expand] = useState(false);
+  const { taught, planned, percent } = coverage(plans);
+  const visible = plans.filter((p) => !filter || p.status === filter);
+  return (
+    <>
+      <div className="tp-overview">
+        <section className="tp-panel tp-stack">
+          <h2>
+            <BookOpenCheck size={20} /> Curriculum coverage
+          </h2>
+          <div>
+            <strong className="tp-metric">
+              {taught} / {planned}
+            </strong>{' '}
+            indicators taught
+            <progress aria-label="Curriculum coverage" value={percent} max={100} />
+            <p>
+              {planned
+                ? percent + '% of distinct indicators in this scheme. Repeated lessons count once.'
+                : 'Start a scheme by choosing the indicators you intend to teach.'}
+            </p>
+          </div>
+          <div className="tp-row">
+            <span>{plans.filter((p) => p.status === 'approved').length} ready to teach</span>
+            <span>{plans.filter((p) => p.status === 'returned').length} to revise</span>
+          </div>
+        </section>
+        <section className="tp-panel tp-stack tp-priority">
+          <h2>
+            <Lightbulb size={20} /> Suggested reteaching
+          </h2>
+          {info ? (
+            <p>{info}</p>
+          ) : priorities.length ? (
+            <>
+              {(all ? priorities : priorities.slice(0, 2)).map((r) => (
+                <div key={r.skill.id} className="tp-row">
+                  <div>
+                    <strong>{skillTitle(r.skill.id)}</strong>
+                    <p>
+                      {r.struggling} of {r.checked} checked below 50% · Mean {r.percent}%<br />
+                      Latest evidence · {r.latest}
+                    </p>
+                  </div>
+                  <Button variant="secondary" onClick={() => reteach(r)}>
+                    Plan reteaching
+                  </Button>
+                </div>
+              ))}
+              {priorities.length > 2 && (
+                <Button variant="ghost" onClick={() => expand(!all)}>
+                  {all ? 'Show less' : 'See all ' + priorities.length + ' suggestions'}
+                </Button>
+              )}
+            </>
+          ) : (
+            <p>
+              No recorded skill is below the reteaching threshold. Check unassessed skills in
+              Learning recovery.
+            </p>
+          )}
+          <small>
+            Uses the latest Learning Hub or recovery check per active learner and skill, across
+            terms. You decide what to reteach.
+          </small>
+        </section>
+      </div>
+      <section className="tp-panel tp-stack">
+        <div className="tp-row">
+          <h2>Weekly scheme · {plans.length} lessons</h2>
+          <PrintNotes school={school} scheme={plans} />
+        </div>
+        {plans.length > 0 ? (
+          <>
+            <select
+              aria-label="Filter lesson status"
+              value={filter}
+              onChange={(e) => set(e.target.value)}
+            >
+              <option value="">All stages</option>
+              {Object.entries(stages).map(([value, t]) => (
+                <option key={value} value={value}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <Cards rows={visible} open={open} empty="No lessons match this stage." />
+          </>
+        ) : (
+          <div className="tp-row">
+            <p>Choose one indicator or schedule a sequence of weekly drafts.</p>
+            <Button variant="secondary" onClick={add}>
+              <Plus size={16} />
+              Plan from NaCCA
+            </Button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+export function Exam({ plans, school, ctx }: { plans: Plan[]; school: string; ctx: Context }) {
+  const [selection, select] = useState<string[]>([]);
+  const [excluded, exclude] = useState<string[]>([]);
+  const [title, name] = useState(
+    ctx.classId + ' · ' + ctx.subject + ' · Term ' + ctx.term + ' · ' + ctx.year,
+  );
+  const source = plans.filter(fixed);
+  const bank = combine(source.filter((p) => selection.includes(p.id)));
+  const questions = bank.filter((q) => !excluded.includes(q.id));
+  return (
+    <section className="tp-panel tp-stack">
+      <div>
+        <h2>Build an examination</h2>
+        <p>
+          Combine approved lessons in teaching order. Repeated questions with identical options
+          appear once, using the first marking guide.
+        </p>
+      </div>
+      {!source.length && (
+        <p>Approved and taught lessons will appear here after headteacher review.</p>
+      )}
+      {source.map((p) => (
+        <label className="tp-tick" key={p.id}>
+          <input
+            type="checkbox"
+            checked={selection.includes(p.id)}
+            onChange={(e) =>
+              select(
+                e.target.checked ? [...selection, p.id] : selection.filter((id) => id !== p.id),
+              )
+            }
+          />
+          Week {p.week} · {skillTitle(p.skillId)} · {p.questions.length} items
+        </label>
+      ))}
+      {!!bank.length && (
+        <>
+          <label>
+            Examination title
+            <input value={title} maxLength={180} onChange={(e) => name(e.target.value)} />
+          </label>
+          <details>
+            <summary>
+              Choose questions · {questions.length} of {bank.length}
+            </summary>
+            {bank.map((q) => (
+              <label key={q.id} className="tp-tick tp-line">
+                <input
+                  type="checkbox"
+                  checked={!excluded.includes(q.id)}
+                  onChange={(e) =>
+                    exclude(
+                      e.target.checked ? excluded.filter((id) => id !== q.id) : [...excluded, q.id],
+                    )
+                  }
+                />
+                {q.prompt} ({marks(q)} marks)
+              </label>
+            ))}
+          </details>
+          {!!questions.length && !!title.trim() && (
+            <PrintExam title={title} questions={questions} school={school} />
+          )}
+        </>
+      )}
+    </section>
+  );
+}

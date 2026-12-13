@@ -1,0 +1,36 @@
+# Teacher planner
+
+Open **Teacher planner** in a Teacher or Administrator workspace. The planner uses the school year and the selected term. Save drafts online before leaving the page. Refresh for new reviews and staff comments.
+
+## Prepare a week or a term
+
+1. Select a class, subject and term. Choose **New lesson**, then search by NaCCA code, strand or objective. Choose the appropriate teaching level, especially when your school uses a custom class name.
+2. Select a single indicator to prepare an editable lesson, or select up to twelve in order and save a sequence of weekly drafts. The dates advance by seven days. Adjust them for holidays. The sequence remains the teacher’s choice.
+3. Review the suggested materials, starter, worked example, support, core activity, extension and exit check. Add HTTPS resource links colleagues can access. Keep pupil names, marks and confidential links out of lessons and staff discussions.
+4. Review each suggested question and its answer. Edit wording, assign whole marks to criteria, reorder questions, choose other items from the bank or create your own. Check that the example taught does not give away the assessment. Print the scheme or individual notes when needed.
+5. Save a draft or confirm your review and submit for approval. To revise a pending submission, withdraw it first. A returned lesson includes private comments. Revise it and submit again.
+
+## Evidence and coverage
+
+The planner draws on 1,451 indicators in the current school bank across Mathematics, English Language, Science, Computing, History, Creative Arts and Religious and Moral Education. Coverage varies by subject and year group. The coverage percentage is the count of distinct indicators marked taught divided by the distinct indicators in the visible term scheme. It does not certify completion of the national syllabus. Teachers see their own scheme. Administrators see their own plans and submitted, returned, approved and taught work for the class.
+
+**Suggested reteaching** uses the latest recorded Learning Hub or recovery evidence for each active learner and skill. It flags the existing recovery band below 50% after rounding. Skills are ranked by count below threshold, then lowest mean and most recent evidence. Results can include previous terms. Check sample size, date and classroom observations. The rules generate editable suggestions and never assign work or mark an indicator taught on their own.
+
+## Review, collaboration and assessment
+
+- The school administrator acting as headteacher opens **Headteacher review** and approves or requests revisions with feedback. The author cannot approve their own work. A lesson authored by an administrator needs another administrator to sign off.
+- After approval the author can record the delivery date and explicitly assign linked Learning Hub practice to active class members. This assigns the existing digital activity for the indicator. Teacher-edited examination questions stay in the planner.
+- Authors can share approved lessons with staff teaching the subject. Colleagues can comment and adapt a separate draft through **Shared library**. Private headteacher feedback is withheld from peers. Stopping sharing leaves independent copies intact.
+- In **Examination**, select approved or taught lessons, review the included questions and set the paper title, time and instructions. Identical prompts with the same options use the first marking guide. Print **Exam paper** for pupils and **Marking guide** separately for staff. Save a PDF from the print dialog to retain the exact selection. Lesson assessments persist, while the combined paper selection lasts for the current view.
+
+## Release and verification
+
+Apply `20261213164500_teaching_plans.sql` and deploy `learning-hub` with its shared import map before the frontend. The encrypted backup includes `teaching_plans`. The service alone can access the table. RLS intentionally has no client policies. The service checks staff permissions, indicator subject, ownership, workflow and the last update timestamp. Refresh after a conflict.
+
+Run `npm test -- src/planner`, `npm run test:hub-database`, `npm run test:backup`, `npm run build` and `npm run test:e2e -- tests/teacherPlanner.spec.ts`. Browser tests use synthetic school accounts. They verify submitted work through review and teaching, separate print contents, class practice, sharing and copying, mobile scheduling, term separation and student denial. The database test uses disposable PostgreSQL data.
+
+### REA evidence
+
+The pre-change AOS build at commit `0ec09ce` yielded 29 parsed JavaScript files and no parse failures. REA record `ev_9cf1d38aee9bf5f0b67cb69c5542ec66ed21e6297df6e891e8a2efb93407f7b5` and module page `ev_7936ffa01f07d3b6beb5c5c901b688272ff5e74e78b97ec677eac6a010e73623` identify the prior Learning Recovery, study API and curriculum assets. Source review confirmed the reusable skill and latest-result logic in `src/recovery`.
+
+The planner build yielded 32 parsed JavaScript files and no parse failures. REA record `ev_424441da75bd1d91a975361bdc49a78ece368ffac0d2b39ad29d6a0456b0839c` and inventory page `ev_5d8559a82ca2aca35226bad9cf58dce200ab3b6dcef47eeddfd665af595f6c1f` include the separate TeacherPlanner asset. Static semantic graph coverage was partial. The interaction and permission findings rely on browser, endpoint and database tests.
