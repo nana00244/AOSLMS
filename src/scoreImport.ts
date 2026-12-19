@@ -187,7 +187,9 @@ export function applyScoreImport(state: State, user: User, request: ScoreImportR
     const grade = next.grades[key] || { sba: null, exam: null, remark: '' };
     next.grades[key] = {
       ...grade,
-      ...(sheet.category !== 'exam' ? { sba: assessment.sba ?? 0 } : {}),
+      ...(sheet.category !== 'exam'
+        ? { sba: assessment.sba ?? 0, reportSbaOverride: undefined }
+        : {}),
       ...(sheet.category === 'exam' ? { exam: assessment.exam } : {}),
     };
   }

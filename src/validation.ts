@@ -115,7 +115,12 @@ export const workspaceSchema = z
     ),
     grades: z.record(
       z.string(),
-      z.object({ sba: number.max(50).nullable(), exam: number.max(50).nullable(), remark: text }),
+      z.object({
+        sba: number.max(50).nullable(),
+        exam: number.max(50).nullable(),
+        remark: text,
+        reportSbaOverride: z.boolean().optional(),
+      }),
     ),
     remarks: z.record(z.string(), text),
     conduct: z.record(

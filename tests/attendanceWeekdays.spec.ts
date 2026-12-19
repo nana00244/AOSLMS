@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { emptyState } from '../src/emptyState';
-import { applyChanges } from '../src/backendAccess';
+import read from 'read-excel-file/node';
+import { applyChanges, projectWorkspace } from '../src/backendAccess';
 import { workspaceSchema } from '../src/validation';
 import { isSchoolAttendanceKey, schoolDaysInMonth } from '../src/schoolDays';
 
-async function mockRegister(page: Page, threeMonths = false) {
+async function mockRegister(page: Page, threeMonths = false, teacher = false) {
   const owner = '00000000-0000-4000-8000-000000000001';
   let state = emptyState();
   state.settings.year = '2026/2027';
@@ -50,6 +51,25 @@ async function mockRegister(page: Page, threeMonths = false) {
     state.conduct['S1|1'] = { attendanceAttended: '20', attendanceTotal: '22' };
     state.conduct['S1|2'] = { attendanceAttended: '20', attendanceTotal: '22' };
   }
+  if (teacher) {
+    state.users[0] = {
+      ...state.users[0],
+      role: 'Teacher',
+      classes: ['BS 1', 'BS 2'],
+      classAllowedSubjects: { 'BS 1': ['Mathematics'] },
+    };
+    state.classes.push('BS 2');
+    state.students.push(
+      { ...state.students[0], id: 'S2', name: 'Other Class', classId: 'BS 2' },
+      { ...state.students[0], id: 'S3', name: 'Classmate' },
+    );
+    state.attendance['2026-10-16|1|S3'] = 'Absent';
+    state.attendance['2026-10-16|1|S2'] = 'Present';
+    state.attendance['2026-10-20|1|S2'] = 'Present';
+    state.attendance['2026-10-16|2|S1'] = 'Late';
+    state.grades['S1|1|English Language'] = { sba: 27, exam: 32, remark: '' };
+  }
+  const visible = () => projectWorkspace(state, state.users[0]);
   let saves = 0;
   let revision = 1;
   await page.routeWebSocket('**', (socket) => socket.close());
@@ -76,7 +96,7 @@ async function mockRegister(page: Page, threeMonths = false) {
     if (!route.request().url().includes('/functions/v1/workspace'))
       return route.fulfill({ json: {} });
     const body = route.request().postDataJSON();
-    if (body.action === 'load') return route.fulfill({ json: { state, revision } });
+    if (body.action === 'load') return route.fulfill({ json: { state: visible(), revision } });
     expect(['save-pending', 'save-batch']).toContain(body.action);
     // Emulate the production cleanup; the first response deliberately contained legacy data.
     state.attendance = Object.fromEntries(
@@ -87,7 +107,7 @@ async function mockRegister(page: Page, threeMonths = false) {
         applyChanges(state, state.users[0], save.changes),
       ) as typeof state;
     saves++;
-    return route.fulfill({ json: { state, revision: ++revision } });
+    return route.fulfill({ json: { state: visible(), revision: ++revision } });
   });
   return {
     get state() {
@@ -209,4 +229,70 @@ test('report attendance stays live across three months, report edits, correction
   await expect.poll(() => fixture.saves).toBe(2);
   await page.goto('/#/reports?student=S1');
   await expect(report).toContainText(/ATTENDANCE:\s*65\s*OUT OF\s*66\s*SESSIONS/);
+});
+test('subject teacher undoes a saved date for the entire selected class only', async ({ page }) => {
+  const fixture = await mockRegister(page, false, true);
+  await page.goto('/#/attendance');
+  await page.getByLabel('Attendance month', { exact: true }).fill('2026-10');
+  await page.getByLabel('Attendance date', { exact: true }).selectOption('2026-10-16');
+  await expect(page.getByText(/2 saved sessions/)).toBeVisible();
+  await page.getByPlaceholder('Search student name or ID...').fill('Synthetic');
+  const undo = page.getByRole('button', { name: 'Undo register' });
+  page.once('dialog', (d) => d.dismiss());
+  await undo.click();
+  await expect(undo).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await undo.click();
+  await expect.poll(() => fixture.saves).toBe(1);
+  await expect(undo).toHaveCount(0);
+  expect(fixture.state.attendance).toEqual({
+    '2026-10-19|1|S1': 'Late',
+    '2026-10-16|1|S2': 'Present',
+    '2026-10-20|1|S2': 'Present',
+    '2026-10-16|2|S1': 'Late',
+  });
+  await page.goto('/#/reports?student=S1');
+  await expect(page.locator('.assessment-bar').first()).toContainText(
+    /ATTENDANCE:\s*1\s*OUT OF\s*1\s*SESSIONS/,
+  );
+});
+
+test('subject teacher can see and save another subject on the full report', async ({ page }) => {
+  const fixture = await mockRegister(page, false, true);
+  await page.goto('/#/reports?student=S1');
+  await page.getByRole('button', { name: 'Edit report card' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('English Language Exam', { exact: true })).toHaveValue('32');
+  await dialog.getByLabel('English Language Exam', { exact: true }).fill('43');
+  await dialog.getByLabel('Class Teacher’s Remarks').fill('A good term.');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => fixture.saves).toBe(1);
+  expect(fixture.state.grades['S1|1|English Language']).toEqual({ sba: 27, exam: 43, remark: '' });
+  expect(fixture.state.remarks['S1|1']).toBe('A good term.');
+  await page.reload();
+  await expect(
+    page.locator('.assessment-table tbody tr').filter({ hasText: 'English Language' }).first(),
+  ).toContainText('43');
+});
+
+test('directory exports all filtered rows to an Excel file with text IDs and phone numbers', async ({
+  page,
+}) => {
+  const fixture = await mockRegister(page);
+  for (let i = 0; i < 10; i++)
+    fixture.state.students.push({
+      ...fixture.state.students[0],
+      name: 'Match ' + i,
+      id: '000' + i,
+      phone: '0123456789',
+    });
+  await page.goto('/#/students');
+  await page.getByPlaceholder('Search name or admission number...').fill('Match');
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export Excel (10)' }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toMatch(/\.xlsx$/);
+  const [sheet] = await read(await file.path());
+  expect(sheet.data.slice(5)).toHaveLength(10);
+  expect(sheet.data.at(-1)).toEqual(expect.arrayContaining(['0009', 'Match 9', '0123456789']));
 });

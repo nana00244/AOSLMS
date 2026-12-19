@@ -1,7 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { termRegister } from '../attendanceSummary';
 import { isWeekday, schoolDaysInMonth, previousSchoolDay } from '../schoolDays';
 import { AttendanceImport } from '../components/AttendanceImport';
-import { CheckCheck, Save, Users, UserCheck, UserX, Clock3, Check, Printer } from 'lucide-react';
+import {
+  CheckCheck,
+  Undo2,
+  Save,
+  Users,
+  UserCheck,
+  UserX,
+  Clock3,
+  Check,
+  Printer,
+} from 'lucide-react';
 import { useStore } from '../store';
 import { today, standing, type AttendanceStatus } from '../data';
 import {
@@ -26,6 +37,13 @@ export function Attendance() {
     [q, setQ] = useState(''),
     [tab, setTab] = useState('Daily register'),
     [draft, setDraft] = useState<Record<string, AttendanceStatus>>({});
+  const [saving, setSaving] = useState(false);
+  const register = useMemo(
+    () => termRegister(data, viewTerm),
+    [data.students, data.attendance, viewTerm],
+  );
+  const sessions = register.sessions.get(cls);
+  const saved = sessions?.has(date);
   const roster = data.students.filter((s) => s.classId === cls && s.status === 'Active');
   const key = (id: string) => `${date}|${viewTerm}|${id}`;
   const status = (id: string) => draft[key(id)] || data.attendance[key(id)];
@@ -34,6 +52,43 @@ export function Attendance() {
   const month = date.slice(0, 7);
   const days = schoolDaysInMonth(month);
   const dirty = Object.keys(draft).length > 0;
+  async function saveRegister(undo: boolean) {
+    if (saving || !isWeekday(date) || !allowedClasses.includes(cls)) return;
+    if (
+      undo &&
+      (!saved ||
+        !window.confirm(
+          `Undo the register for ${cls} on ${date} (Term ${viewTerm})? This removes all marks for this class on this date, including students hidden by search.`,
+        ))
+    )
+      return;
+    setSaving(true);
+    try {
+      const success = await update(
+        (d) => {
+          const attendance = { ...d.attendance };
+          for (const pupil of d.students) {
+            if (pupil.classId !== cls) continue;
+            const id = key(pupil.id);
+            if (undo) delete attendance[id];
+            else if (draft[id] && pupil.status === 'Active') attendance[id] = draft[id];
+          }
+          return { ...d, attendance };
+        },
+        `Attendance ${undo ? 'undone' : 'saved'} for ${cls}, ${date}, Term ${viewTerm}`,
+      );
+      if (success) {
+        setDraft({});
+        notify(
+          undo
+            ? 'Register undone. Report card counts updated.'
+            : 'Attendance saved. Report card counts updated.',
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <>
       <PageHeader
@@ -43,7 +98,17 @@ export function Attendance() {
         actions={
           tab === 'Daily register' ? (
             <>
+              {saved && (
+                <Button
+                  variant="secondary"
+                  disabled={saving || dirty}
+                  onClick={() => saveRegister(true)}
+                >
+                  <Undo2 size={16} /> Undo register
+                </Button>
+              )}
               <Button
+                disabled={saving || !roster.length}
                 variant="secondary"
                 onClick={() => {
                   if (!isWeekday(date)) return;
@@ -58,24 +123,7 @@ export function Attendance() {
                 <CheckCheck size={17} />
                 Mark all present
               </Button>
-              <Button
-                onClick={async () => {
-                  if (Object.keys(draft).some((key) => !isWeekday(key.split('|')[0]))) {
-                    notify('Attendance can only be recorded Monday to Friday.');
-                    return;
-                  }
-                  if (
-                    !(await update(
-                      (d) => ({ ...d, attendance: { ...d.attendance, ...draft } }),
-                      `Attendance saved for ${cls}, ${date}`,
-                    ))
-                  )
-                    return;
-                  setDraft({});
-                  notify('Attendance saved. Report card counts updated.');
-                }}
-                disabled={!dirty}
-              >
+              <Button onClick={() => saveRegister(false)} disabled={!dirty || saving}>
                 <Save size={16} />
                 Save register{dirty ? ' •' : ''}
               </Button>
@@ -92,12 +140,23 @@ export function Attendance() {
       <div className="filter-bar">
         <Button
           variant="secondary"
-          disabled={dirty || !allowedClasses.length}
+          disabled={saving || dirty || !allowedClasses.length}
           onClick={() => setImporting(true)}
         >
           Import attendance CSV
         </Button>
-        {dirty && <span>Save pending daily changes before importing.</span>}
+        <Badge tone="blue">
+          Term {viewTerm} · {sessions?.size ?? 0} saved{' '}
+          {sessions?.size === 1 ? 'session' : 'sessions'}
+        </Badge>
+        {dirty && (
+          <>
+            <span>Save or discard changes before switching registers.</span>
+            <Button variant="ghost" disabled={saving} onClick={() => setDraft({})}>
+              Discard changes
+            </Button>
+          </>
+        )}
       </div>
       {importing && (
         <AttendanceImport
@@ -125,6 +184,7 @@ export function Attendance() {
         <div className="filter-bar">
           <SearchBox value={q} onChange={setQ} placeholder="Search student name or ID..." />
           <select
+            disabled={dirty || saving}
             aria-label="Attendance class"
             value={cls}
             onChange={(e) => setCls(e.target.value)}
@@ -134,6 +194,7 @@ export function Attendance() {
             ))}
           </select>
           <input
+            disabled={dirty || saving}
             aria-label="Attendance month"
             type="month"
             value={month}
@@ -143,6 +204,7 @@ export function Attendance() {
             }}
           />
           <select
+            disabled={dirty || saving}
             aria-label="Attendance date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
@@ -162,6 +224,7 @@ export function Attendance() {
           {isAdministrator ? (
             <select
               aria-label="Register term"
+              disabled={dirty || saving}
               value={viewTerm}
               onChange={(e) => setViewTerm(Number(e.target.value))}
             >
@@ -200,6 +263,7 @@ export function Attendance() {
                 >
                   {statuses.map((st) => (
                     <button
+                      disabled={saving}
                       aria-pressed={status(s.id) === st}
                       className={`status-option ${status(s.id) === st ? `selected ${st.toLowerCase()}` : ''}`}
                       key={st}

@@ -2,7 +2,7 @@ import { beforeAll, afterAll, beforeEach, expect, test, vi } from 'vitest';
 import { seed } from './data';
 import { attitudeItems } from './reportAttitudes';
 import { overlayChanges } from './saveRecovery';
-import { attendanceSummary } from './attendanceSummary';
+import { termRegister } from './attendanceSummary';
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn() }));
 vi.mock('../supabase/functions/_shared/http.ts', async () => ({
   ...(await import('../supabase/functions/_shared/security')),
@@ -90,10 +90,10 @@ function setup(completed: string[] = []) {
       // Model the database's derived report fields, which must be read back after commit.
       for (const pupil of state.students) {
         const key = `${pupil.id}|1`;
-        const summary = attendanceSummary(state.attendance, pupil.id, 1);
+        const summary = termRegister(state, 1).summary(pupil);
         state.conduct[key] = {
           ...state.conduct[key],
-          attendanceSource: 'register',
+          attendanceSource: 'class-register',
           attendanceAttended: String(summary.attended),
           attendanceTotal: String(summary.total),
         };
@@ -247,9 +247,9 @@ test('attendance acknowledgement requests return a fresh snapshot with derived r
   expect(response.status).toBe(200);
   const saved = await response.json();
   expect(saved.state.attendance[dateKey]).toBe('Present');
-  expect(saved.state.conduct[key].attendanceSource).toBe('register');
+  expect(saved.state.conduct[key].attendanceSource).toBe('class-register');
   expect(saved.state.conduct[key].attendanceTotal).toBe(
-    String(attendanceSummary(state.attendance, state.students[0].id, 1).total),
+    String(termRegister(state, 1).summary(state.students[0]).total),
   );
   expect(rpc.mock.calls.map((c) => c[0])).toEqual([
     'read_workspace_snapshot_json',

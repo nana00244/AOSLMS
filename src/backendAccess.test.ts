@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seed, type User } from './data';
+import { seed, studentGrades, gradeKey, type User } from './data';
 import { applyChanges, changesBetween, projectWorkspace } from './backendAccess';
 import { workspaceSchema } from './validation';
 
@@ -145,15 +145,51 @@ describe('server-side workspace access', () => {
       ]),
     ).toThrow('Class or subject');
   });
-  it('enforces teacher subject restrictions', () => {
+  it('shares current reports for assigned classes without granting other coursework access', () => {
     const restricted = { ...teacher, classAllowedSubjects: { [first.classId]: ['Mathematics'] } };
+    const term = base.settings.term;
+    const key = gradeKey(first.id, term, 'English Language');
+    const assignment = {
+      ...base.assignments[0],
+      classId: first.classId,
+      subject: 'English Language',
+      term: String(term),
+      category: 'Homework',
+      scores: { [first.id]: { score: 10 } },
+      points: 15,
+    };
+    const state = { ...base, assignments: [assignment] };
+    const view = projectWorkspace(state, restricted);
+    expect(view.assignments).toEqual([]);
+    expect(view.grades[key]).toEqual(state.grades[key]);
+    expect(view.reportCoursework?.[key]?.hasSba).toBe(true);
+    expect(studentGrades(view, first)).toEqual(studentGrades(state, first));
+    expect(changesBetween(view, view)).toEqual([]);
+    const after = { sba: 48, exam: 45, remark: 'Good', reportSbaOverride: true };
+    const saved = applyChanges(state, restricted, [
+      { collection: 'grades', id: key, before: state.grades[key], after },
+    ]);
+    expect(studentGrades(saved, first).find((g) => g.subject === 'English Language')).toMatchObject(
+      { sba: 48, exam: 45 },
+    );
+    for (const id of [
+      gradeKey(other.id, term, 'English Language'),
+      gradeKey(first.id, term === 1 ? 2 : 1, 'English Language'),
+    ]) {
+      expect(view.grades[id]).toBeUndefined();
+      expect(() =>
+        applyChanges(state, restricted, [
+          { collection: 'grades', id, before: state.grades[id], after },
+        ]),
+      ).toThrow('Class or subject');
+    }
     expect(() =>
-      applyChanges(base, restricted, [
+      applyChanges(state, restricted, [
         {
-          collection: 'grades',
-          id: `${first.id}|1|English Language`,
-          before: base.grades[`${first.id}|1|English Language`],
-          after: { sba: 50, exam: 50, remark: '' },
+          collection: 'assignments',
+          id: assignment.id,
+          before: assignment,
+          after: { ...assignment, title: 'Changed' },
         },
       ]),
     ).toThrow('subject');

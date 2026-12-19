@@ -6,19 +6,7 @@ import { download } from '../store';
 import type { Snapshot, HistoryItem } from './cloud';
 import type { Context, Sheet } from './types';
 import { Table } from './Forms';
-import { csvText, workbook } from './export';
-
-export function saveBook(name: string, sheets: Sheet[], ctx: Context) {
-  const file = new Blob([workbook(sheets, ctx)], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name + '.xlsx';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
+import { csvText, saveBook } from './export';
 
 export function PrintPackage({ sheets, context }: { sheets: Sheet[]; context: Context }) {
   return createPortal(

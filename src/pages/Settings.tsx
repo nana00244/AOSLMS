@@ -760,8 +760,9 @@ export function UsersPage() {
               <fieldset className="class-checkboxes">
                 <legend>Subject access by class</legend>
                 <p className="muted">
-                  Choose each class independently: all subjects in one class, and selected subjects
-                  in another.
+                  Choose the subjects each teacher manages for coursework in each class. Both class
+                  and subject teachers can view and edit all subjects on current report cards for
+                  their assigned classes.
                 </p>
                 {edit.classes.map((classId) => {
                   const restricted = edit.classAllowedSubjects?.[classId] !== undefined;

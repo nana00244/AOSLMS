@@ -1,4 +1,10 @@
-import { courseworkSubjectId, type State, type User } from './data.ts';
+import {
+  courseworkAssessment,
+  gradeKey,
+  courseworkSubjectId,
+  type State,
+  type User,
+} from './data.ts';
 import { emptyState } from './emptyState.ts';
 import { normalizeTeachingAccess } from './accountRules.ts';
 import { removeStudents } from './studentRecords.ts';
@@ -70,7 +76,12 @@ function classScope(state: State, key: string, id: string, value: any): string[]
   return [value?.classId || ''];
 }
 function subjectScope(state: State, key: string, id: string, value: any): string | undefined {
-  if (key === 'grades') return id.split('|').slice(2).join('|');
+  if (key === 'grades') {
+    // Report grades are shared across the class for the active term. Assignment,
+    // submission and resource access still requires the assigned subject.
+    const [, term, ...subject] = id.split('|');
+    return term === String(state.settings.term) ? undefined : subject.join('|');
+  }
   if (key === 'submissions')
     return state.assignments.find((a) => a.id === value?.assignmentId)?.subject;
   return value?.subject;
@@ -126,10 +137,46 @@ export function projectWorkspace(state: State, user: User): State {
   const result: any = emptyState();
   for (const [key, value] of Object.entries(state)) {
     if (key === 'version') continue;
+    if (key === 'reportCoursework') continue;
     result[key] = materialize(
       key,
       new Map(entries(key, value).filter(([id, row]) => readable(state, user, key, id, row))),
     );
+  }
+  if (user.role === 'Teacher' && state.assignments.length) {
+    // Derive only the missing report totals. Never send another subject's
+    // assignment details, individual exercise marks or submission text.
+    const totals: NonNullable<State['reportCoursework']> = {};
+    for (const classId of user.classes) {
+      if (!canTeach(user, classId) || !user.classAllowedSubjects?.[classId]) continue;
+      const students = state.students.filter((p) => p.classId === classId);
+      const hidden = state.assignments.filter(
+        (a) =>
+          a.classId === classId &&
+          isCurrentTerm(state, 'assignments', a) &&
+          !canTeach(user, classId, a.subject),
+      );
+      for (const subject of new Set(hidden.map((a) => a.subject))) {
+        const assignments = hidden.filter((a) => a.subject === subject);
+        const ids = new Set(assignments.map((a) => a.id));
+        const submissions = state.submissions.filter((s) => ids.has(s.assignmentId));
+        const scoped = { ...state, students, assignments, submissions };
+        const counts = new Map();
+        for (const pupil of students) {
+          const { hasSba, sba, exam } = courseworkAssessment(
+            scoped,
+            pupil.id,
+            classId,
+            subject,
+            state.settings.term,
+            counts,
+          );
+          if (hasSba || exam != null)
+            totals[gradeKey(pupil.id, state.settings.term, subject)] = { hasSba, sba, exam };
+        }
+      }
+    }
+    if (Object.keys(totals).length) result.reportCoursework = totals;
   }
   if (user.role === 'Student')
     result.assignments = result.assignments.map((a: any) => ({
@@ -153,7 +200,7 @@ export interface Change {
 export function changesBetween(before: State, after: State): Change[] {
   const changes: Change[] = [];
   for (const key of Object.keys(after)) {
-    if (key === 'logs') continue; // Audit events are exclusively authored on the server.
+    if (key === 'logs' || key === 'reportCoursework') continue; // Server-derived fields.
     const oldRows = new Map(entries(key, (before as any)[key]));
     const newRows = new Map(entries(key, (after as any)[key]));
     for (const id of new Set([...oldRows.keys(), ...newRows.keys()])) {
@@ -172,7 +219,10 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
   for (const change of changes) {
     const { collection: key, id, before } = change;
     let after = change.after;
-    if (!Object.hasOwn(state, key) || ['logs', 'version', 'teacherAssignments'].includes(key))
+    if (
+      !Object.hasOwn(state, key) ||
+      ['logs', 'version', 'teacherAssignments', 'reportCoursework'].includes(key)
+    )
       throw new Error('This record requires the account administration endpoint');
     const rows = new Map(entries(key, (next as any)[key]));
     const old = rows.get(id);

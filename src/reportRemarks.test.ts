@@ -37,6 +37,16 @@ describe('AI report remarks privacy and authorization', () => {
       reportRemarkScores({ ...data, grades: {} }, teacher, pupil.id, state.settings.term),
     ).toThrow('Save at least');
   });
+  it('uses the same full report for subject and class teachers', () => {
+    expect(reportRemarkScores(state, teacher, pupil.id, state.settings.term)).toEqual(
+      reportRemarkScores(
+        state,
+        { ...teacher, classAllowedSubjects: {} },
+        pupil.id,
+        state.settings.term,
+      ),
+    );
+  });
   it('rejects wrong role, inactive staff, unrelated classes and historical teacher terms', () => {
     for (const user of [
       { ...teacher, role: 'Student' as const },

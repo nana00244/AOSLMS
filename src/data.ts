@@ -173,6 +173,8 @@ export interface Payroll {
   paid: boolean;
 }
 export interface Grade {
+  // Only explicit report edits take precedence over the calculated SBA.
+  reportSbaOverride?: boolean;
   sba: number | null;
   exam: number | null;
   remark: string;
@@ -302,6 +304,8 @@ export interface State {
   submissions: Submission[];
   attendance: Record<string, AttendanceStatus>;
   grades: Record<string, Grade>;
+  // Read-only totals for subjects whose individual assignments are private.
+  reportCoursework?: Record<string, Pick<CourseworkAssessment, 'hasSba' | 'sba' | 'exam'>>;
   remarks: Record<string, string>;
   conduct: Record<string, ReportConduct>;
   verified: string[];
@@ -491,6 +495,7 @@ export function courseworkAssessment(
   classId: string,
   subject: string,
   term = state.settings.term,
+  classEntryCounts?: Map<CourseworkCategory, number>,
 ): CourseworkAssessment {
   const assignments = state.assignments.filter(
     (assignment) =>
@@ -553,9 +558,12 @@ export function courseworkAssessment(
       hasExam = true;
       examRaw = Math.round((earned / possible) * 100);
     } else {
-      const highestCount = state.students
-        .filter((pupil) => pupil.classId === classId)
-        .reduce((highest, pupil) => Math.max(highest, scoresFor(pupil.id).length), 0);
+      const highestCount =
+        classEntryCounts?.get(category) ??
+        state.students
+          .filter((pupil) => pupil.classId === classId)
+          .reduce((highest, pupil) => Math.max(highest, scoresFor(pupil.id).length), 0);
+      classEntryCounts?.set(category, highestCount);
       if (!highestCount) continue;
       const possible = highestCount * 15;
       hasSba = true;
@@ -686,9 +694,11 @@ export function paid(state: State, id: string) {
 }
 export function studentGrades(state: State, s: Student) {
   return classSubjects(s.classId).map((subject) => {
-    const assessment = courseworkAssessment(state, s.id, s.classId, subject);
-    const saved = state.grades[gradeKey(s.id, state.settings.term, subject)];
-    const sba = assessment.hasSba ? assessment.sba : saved?.sba;
+    const key = gradeKey(s.id, state.settings.term, subject);
+    const assessment =
+      state.reportCoursework?.[key] ?? courseworkAssessment(state, s.id, s.classId, subject);
+    const saved = state.grades[key];
+    const sba = assessment.hasSba && !saved?.reportSbaOverride ? assessment.sba : saved?.sba;
     const exam = saved ? saved.exam : assessment.exam;
     return {
       subject,

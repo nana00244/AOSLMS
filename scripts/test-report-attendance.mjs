@@ -25,8 +25,9 @@ try {
     on conflict(section,entry_key) do update set value=excluded.value`,
       [section, key, JSON.stringify(value)],
     );
-  await put('students', 'i:a:1', { id: 'a' });
-  await put('students', 'i:b:1', { id: 'b' });
+  await put('students', 'i:a:1', { id: 'a', classId: 'BS 1' });
+  await put('students', 'i:b:1', { id: 'b', classId: 'BS 2' });
+  await put('students', 'i:c:1', { id: 'c', classId: 'BS 1' });
   await put('settings', 'o:term', 1);
   await put('conduct', 'o:a|1', {
     attendanceAttended: '21',
@@ -59,6 +60,12 @@ try {
       'utf8',
     ),
   );
+  await db.exec(
+    readFileSync(
+      new URL('../supabase/migrations/20261219215053_class_register_sessions.sql', import.meta.url),
+      'utf8',
+    ),
+  );
   const report = async (id = 'a') =>
     (
       await db.query(
@@ -68,9 +75,9 @@ try {
     ).rows[0].value;
   assert.deepEqual(await report(), {
     attendanceAttended: '47',
-    attendanceTotal: '63',
+    attendanceTotal: '49',
     attendanceRecorded: '49',
-    attendanceSource: 'register',
+    attendanceSource: 'class-register',
     promotedTo: 'BS 2',
     attitudes: { conduct: 'EXEMPLARY' },
   });
@@ -78,7 +85,7 @@ try {
   assert.equal((await report('b')).attendanceTotal, '63');
   assert.equal(
     (await db.query('select revision from public.workspace_revisions')).rows[0].revision,
-    2,
+    3,
   );
   const commit = async () =>
     db.exec('update public.workspace_head set revision=revision+1 where id');
@@ -86,8 +93,13 @@ try {
   await put('attendance', 'o:2026-12-04|1|a', 'Present');
   await commit();
   assert.equal((await report()).attendanceAttended, '48');
-  assert.equal((await report()).attendanceTotal, '64');
-  assert.equal((await report('b')).attendanceTotal, '64', 'new school day updates every pupil');
+  assert.equal((await report()).attendanceTotal, '50');
+  assert.equal((await report('b')).attendanceTotal, '63', 'another class is unaffected');
+  assert.equal(
+    (await report('c')).attendanceTotal,
+    '50',
+    'classmate without marks has same sessions',
+  );
   await put('attendance', 'o:2026-12-04|1|a', 'Absent');
   await commit();
   assert.equal((await report()).attendanceAttended, '47');
@@ -95,7 +107,7 @@ try {
     "delete from public.workspace_entries where section='attendance' and entry_key='o:2026-12-04|1|a'",
   );
   await commit();
-  assert.equal((await report()).attendanceTotal, '63', 'deleting last mark removes school day');
+  assert.equal((await report()).attendanceTotal, '49', 'deleting last mark removes school day');
   await put('conduct', 'o:a|1', {
     attendanceAttended: '21',
     attendanceTotal: '23',
@@ -106,7 +118,7 @@ try {
   assert.equal((await report()).promotedTo, 'BS 3');
   await put('attendance', 'o:2027-01-05|2|a', 'Late');
   await commit();
-  assert.equal((await report()).attendanceTotal, '63', 'term 2 never changes term 1');
+  assert.equal((await report()).attendanceTotal, '49', 'term 2 never changes term 1');
   assert.equal(
     (
       await db.query(
@@ -125,7 +137,7 @@ try {
     false,
   );
   console.log(
-    'PASS: 47/63 backfill, unchanged marks, realtime revision, insert/correction/delete, all-pupil totals, old-client override repair, term isolation and restricted backup.',
+    'PASS: 47/49 backfill, unchanged marks, realtime revision, insert/correction/delete, class totals, old-client override repair, term isolation and restricted backup.',
   );
 } finally {
   await db.close();

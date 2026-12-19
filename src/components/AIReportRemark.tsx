@@ -85,7 +85,7 @@ export function AIReportRemark({
         </strong>
       </p>
       <p>
-        Generate a draft from saved scores in subjects you can access. Only subject names and scores
+        Generate a draft from all saved subject scores on this report. Only subject names and scores
         are sent to DeepSeek through Dahl, with Gemini as backup if DeepSeek cannot generate a
         draft. Review and edit the wording before saving it to the report card.
       </p>

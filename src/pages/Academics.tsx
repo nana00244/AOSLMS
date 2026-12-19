@@ -1,5 +1,5 @@
 import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../reportAttitudes';
-import { attendanceSummary } from '../attendanceSummary';
+import { termRegister } from '../attendanceSummary';
 import { scoreRemark } from '../scoreRemarks';
 import { useEffect, useMemo, useState } from 'react';
 import { courseworkCellChanged } from '../courseworkGrid';
@@ -30,7 +30,6 @@ import {
 import { csv, useStore } from '../store';
 import { ScoreSheetImport } from '../components/ScoreSheetImport';
 import { AIReportRemark } from '../components/AIReportRemark';
-import { canTeach } from '../backendAccess';
 import { downloadLearningFile, uploadLearningFile, invokeBackend } from '../backend';
 import { isSupabaseConfigured } from '../supabase';
 import {
@@ -759,7 +758,9 @@ export function Coursework() {
                     const current = grades[key] || { sba: null, exam: null, remark: '' };
                     grades[key] = {
                       ...current,
-                      ...(assessment.hasSba ? { sba: assessment.sba ?? 0 } : {}),
+                      ...(assessment.hasSba
+                        ? { sba: assessment.sba ?? 0, reportSbaOverride: undefined }
+                        : {}),
                       ...(assessment.hasExam ? { exam: assessment.exam ?? 0 } : {}),
                     };
                   }
@@ -1192,7 +1193,9 @@ export function Coursework() {
                     const key = gradeKey(pupil.id, d.settings.term, selected.subject);
                     grades[key] = {
                       ...(d.grades[key] || { sba: null, exam: null, remark: '' }),
-                      ...(assessment.hasSba ? { sba: assessment.sba ?? 0 } : {}),
+                      ...(assessment.hasSba
+                        ? { sba: assessment.sba ?? 0, reportSbaOverride: undefined }
+                        : {}),
                       ...(assessment.hasExam ? { exam: assessment.exam ?? 0 } : {}),
                     };
                   }
@@ -1555,9 +1558,18 @@ export function Reports() {
   const reportClassKey = JSON.stringify(
     batch ? [...new Set(roster.map((pupil) => pupil.classId))] : student ? [student.classId] : [],
   );
+  const register = useMemo(() => termRegister(data, term), [data.attendance, data.students, term]);
   const reportMetrics = useMemo(
     () => buildReportMetrics(viewData, JSON.parse(reportClassKey)),
-    [data.students, data.assignments, data.submissions, data.grades, term, reportClassKey],
+    [
+      data.students,
+      data.assignments,
+      data.submissions,
+      data.grades,
+      data.reportCoursework,
+      term,
+      reportClassKey,
+    ],
   );
   const editable = !historical && !loadingYear && (role === 'Administrator' || role === 'Teacher');
   useEffect(() => {
@@ -1752,6 +1764,10 @@ export function Reports() {
               data={viewData}
               student={pupil}
               metrics={reportMetrics.get(pupil.id)!}
+              attendance={register.summary(
+                pupil,
+                role === 'Student' ? data.conduct[`${pupil.id}|${term}`] : undefined,
+              )}
               localDraft={!connected || pendingCount > 0}
             />
           ))}
@@ -1776,21 +1792,17 @@ function ReportSheet({
   data,
   student,
   metrics,
+  attendance,
   localDraft = false,
 }: {
   data: State;
   student: Student;
   metrics: ReportMetrics;
+  attendance: { attended: number; total: number };
   localDraft?: boolean;
 }) {
   const { grades, classSize, position } = metrics;
   const hasGrades = grades.length > 0 && grades.every((g) => g.complete);
-  const attendance = attendanceSummary(
-    data.attendance,
-    student.id,
-    data.settings.term,
-    data.conduct[`${student.id}|${data.settings.term}`],
-  );
   const rk = `${student.id}|${data.settings.term}`;
 
   // Calculations for total aggregates
@@ -2031,7 +2043,7 @@ function ReportCardEditor({
   reportTerm: number;
   onClose: () => void;
 }) {
-  const { data, update, notify, role, user } = useStore();
+  const { data, update, notify, role } = useStore();
   const rk = `${student.id}|${reportTerm}`;
   const conductData = data.conduct[rk] || {};
 
@@ -2049,24 +2061,24 @@ function ReportCardEditor({
   const [positionOverride, setPositionOverride] = useState(conductData['positionOverride'] || '');
 
   // Attendance & Promotion
-  const attendance = attendanceSummary(data.attendance, student.id, term, conductData);
+  const attendance = useMemo(
+    () => termRegister(data, term).summary(student),
+    [data.attendance, data.students, term, student],
+  );
   const [promotedTo, setPromotedTo] = useState(conductData['promotedTo'] || '');
 
   // Subject Grades
-  const [grades, setGrades] = useState<
-    { subject: string; sba: number | string; exam: number | string; remark: string }[]
-  >(
-    studentGrades({ ...data, settings: { ...data.settings, term: reportTerm } }, student)
-      .filter(
-        (g) => role === 'Administrator' || (user && canTeach(user, student.classId, g.subject)),
-      )
-      .map((g) => ({
+  const [initialGrades] = useState(() =>
+    studentGrades({ ...data, settings: { ...data.settings, term: reportTerm } }, student).map(
+      (g) => ({
         subject: g.subject,
         sba: g.hasSba ? g.sba : '',
         exam: g.hasExam ? g.exam : '',
         remark: g.remark || '',
-      })),
+      }),
+    ),
   );
+  const [grades, setGrades] = useState(initialGrades);
 
   // Remarks
   const [teacherRemark, setTeacherRemark] = useState(data.remarks[rk] || '');
@@ -2172,24 +2184,33 @@ function ReportCardEditor({
 
           // 3. Update grades for this student and term
           const updatedGrades = { ...d.grades };
-          // Remove any existing grades for this student & term
-          for (const key of Object.keys(updatedGrades)) {
-            if (
-              key.startsWith(`${student.id}|${term}|`) &&
-              (role === 'Administrator' ||
-                grades.some((g) => key === gradeKey(student.id, term, g.subject)))
-            ) {
-              delete updatedGrades[key];
-            }
+          // A remark-only edit must not freeze calculated scores or overwrite
+          // grades saved by another teacher while this editor was open.
+          for (const original of initialGrades) {
+            if (!grades.some((g) => g.subject.trim() === original.subject))
+              delete updatedGrades[gradeKey(student.id, term, original.subject)];
           }
           for (const g of grades) {
-            if (g.subject.trim() && (g.sba !== '' || g.exam !== '' || g.remark.trim())) {
-              updatedGrades[gradeKey(student.id, Number(term), g.subject.trim())] = {
-                sba: g.sba === '' ? null : Number(g.sba),
-                exam: g.exam === '' ? null : Number(g.exam),
-                remark: g.remark.trim(),
-              };
+            const subject = g.subject.trim();
+            if (!subject) continue;
+            const original = initialGrades.find((row) => row.subject === subject);
+            const key = gradeKey(student.id, term, subject);
+            const current = updatedGrades[key];
+            const sbaChanged = g.sba !== original?.sba;
+            const examChanged = g.exam !== original?.exam;
+            const remarkChanged = g.remark !== original?.remark;
+            if (!sbaChanged && !examChanged && !remarkChanged) continue;
+            if (g.sba === '' && g.exam === '' && !g.remark.trim()) {
+              delete updatedGrades[key];
+              continue;
             }
+            updatedGrades[key] = {
+              ...current,
+              sba: !sbaChanged && current ? current.sba : g.sba === '' ? null : Number(g.sba),
+              exam: !examChanged && current ? current.exam : g.exam === '' ? null : Number(g.exam),
+              remark: !remarkChanged && current ? current.remark : g.remark.trim(),
+              ...(sbaChanged ? { reportSbaOverride: g.sba !== '' || undefined } : {}),
+            };
           }
 
           // 4. Update remarks
@@ -2446,9 +2467,8 @@ function ReportCardEditor({
             </Field>
           </div>
           <p>
-            Updated automatically from the register for Term {term}. Total sessions counts distinct
-            school days recorded across the school. Present and Late count as attended; unmarked
-            days are not counted as present. Correct attendance in the register.
+            Each weekday saved for {student.classId} in Term {term} counts once. Present and Late
+            count as attended. Correct or undo a day in the register.
           </p>
         </fieldset>
 

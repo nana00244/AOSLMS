@@ -1,4 +1,16 @@
-# Register attendance and report cards — 3 December 2026
+# Register attendance and report cards
+
+## Current calculation — 19 December 2026
+
+Each weekday with at least one saved mark in a class counts as one session for that class and term. CSV imports and manual register saves count the same way. Corrections replace marks on that date. Present and Late count as attended. A missing mark leaves the pupil's attended count unchanged. A class with no saved sessions shows a dash on the report.
+
+Use **Attendance → Daily register → Undo register** to remove a mistaken day. Check the class, date and term in the confirmation. This clears all marks for that register, including rows outside the current search. Save the corrected register to restore the session.
+
+The stored mark key contains date, term and student ID. The app and database resolve each pupil's class from the roster in the selected academic year. A transfer within the year can therefore change both classes' totals. The active workspace migration leaves archived years and original marks untouched.
+
+Staff reports and printouts use `termRegister` so pending local changes appear immediately. A student can only see their own marks, so their session total comes from the database's `class-register` calculation. Migration `20261219215053_class_register_sessions.sql` replaces the earlier school-wide calculation described below.
+
+## Previous behavior — 3 December 2026
 
 The report editor previously copied the current attendance counts into `conduct.attendanceAttended` and `conduct.attendanceTotal` whenever a report was saved, including saves that only changed remarks. The report sheet preferred those stored values over the register. Later attendance saves and realtime refreshes could therefore load correctly while the report continued showing old totals.
 
@@ -19,7 +31,7 @@ REA observed rendered viewport pixels; it did not drive the changes or verify pr
 
 Validation in the original workspace: 187 unit tests passed (2 optional fixture tests skipped); all 5 targeted attendance/report browser checks passed; TypeScript, production build and formatting checks passed. Deployment preparation applied the attendance changes to the latest GitHub main while preserving its newer offline reports, authentication and test-fixture fixes. On that checkout, 242 unit tests passed (2 optional fixture tests skipped).
 
-## Follow-up: school sessions and stored totals
+## Superseded school-wide calculation
 
 The follow-up audit confirmed a pupil with monthly Present counts of 14, 16, 14 and 3, plus 2 marked absences. The correct result is 47 attended out of 63 school session days, with 14 unmarked days. A pupil's 49 marked days is not the school-session denominator. Session days are distinct recorded weekdays across the school for the selected term; an entirely unrecorded day cannot be inferred to be a school session or holiday.
 

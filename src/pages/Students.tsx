@@ -7,6 +7,7 @@ import {
   Plus,
   Upload,
   Download,
+  FileSpreadsheet,
   Eye,
   Pencil,
   Users,
@@ -59,6 +60,55 @@ export function Students() {
       ),
     [data.students, q, cls, status],
   );
+  async function exportDirectory() {
+    if (!isAdmin || !filtered.length) return;
+    try {
+      const { saveBook } = await import('../educationReporting/export');
+      const date = today();
+      saveBook(
+        'student-directory-' + date,
+        [
+          {
+            name: 'Student directory',
+            note: 'Confidential student records. Keep this workbook private.',
+            headers: [
+              'Admission No',
+              'Full Name',
+              'Class',
+              'Gender',
+              'Date of Birth',
+              'Guardian',
+              'Phone',
+              'Status',
+              'Enrolled',
+            ],
+            rows: filtered.map((s) => [
+              s.id,
+              s.name,
+              s.classId,
+              s.gender,
+              s.dob,
+              s.guardian,
+              s.phone,
+              s.status,
+              s.enrolled,
+            ]),
+          },
+        ],
+        {
+          school: data.settings.name,
+          year: data.settings.year,
+          term: data.settings.term,
+          asOf: date,
+          generated: date,
+          status: filtered.length + ' students',
+        },
+      );
+    } catch {
+      notify('Could not export the directory. Please try again.');
+    }
+  }
+
   const pages = Math.max(1, Math.ceil(filtered.length / 8));
   const current = Math.min(page, pages);
   const pageStudents = filtered.slice((current - 1) * 8, current * 8);
@@ -170,7 +220,11 @@ export function Students() {
         description="Every learner has a story. Keep theirs in one place."
         actions={
           <>
-            <Button variant="secondary" onClick={() => setImporting(true)}>
+            <Button
+              variant="secondary"
+              title="Upload an Excel workbook or CSV file"
+              onClick={() => setImporting(true)}
+            >
               <Upload size={16} />
               Bulk import
             </Button>
@@ -288,8 +342,19 @@ export function Students() {
             }
           >
             <Download size={16} />
-            Export
+            Export CSV
           </Button>
+          {isAdmin && (
+            <Button
+              variant="secondary"
+              onClick={exportDirectory}
+              disabled={!filtered.length}
+              title="Download all students matching the current filters"
+            >
+              <FileSpreadsheet size={16} />
+              Export Excel ({filtered.length})
+            </Button>
+          )}
         </div>
         {selectedIds.length > 0 && (
           <div className="bulk-actions-bar" role="region" aria-label="Student batch operations">

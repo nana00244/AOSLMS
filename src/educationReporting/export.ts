@@ -247,3 +247,15 @@ export function workbook(sheets: Sheet[], ctx: Context): Uint8Array<ArrayBuffer>
   });
   return zipSync(files, { level: 4 });
 }
+
+export function saveBook(name: string, sheets: Sheet[], ctx: Context) {
+  const file = new Blob([workbook(sheets, ctx)], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name + '.xlsx';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
