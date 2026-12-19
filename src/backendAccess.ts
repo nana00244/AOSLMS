@@ -1,3 +1,4 @@
+import { classOnDate, preserveTransfer } from './registerRoster.ts';
 import {
   courseworkAssessment,
   gradeKey,
@@ -71,7 +72,11 @@ function studentId(key: string, id: string, value: any): string {
 function classScope(state: State, key: string, id: string, value: any): string[] {
   if (key === 'fees') return [id];
   const sid = studentId(key, id, value);
-  if (sid) return [state.students.find((s) => s.id === sid)?.classId || ''];
+  if (sid) {
+    const pupil = state.students.find((s) => s.id === sid);
+    if (key === 'attendance' && pupil) return [classOnDate(pupil, id.split('|')[0])];
+    return [pupil?.classId || ''];
+  }
   if (key === 'resources' && value?.targetClassIds?.length) return value.targetClassIds;
   return [value?.classId || ''];
 }
@@ -137,11 +142,26 @@ export function projectWorkspace(state: State, user: User): State {
   const result: any = emptyState();
   for (const [key, value] of Object.entries(state)) {
     if (key === 'version') continue;
-    if (key === 'reportCoursework') continue;
+    if (key === 'reportCoursework' || key === 'formerRegisterStudents') continue;
     result[key] = materialize(
       key,
       new Map(entries(key, value).filter(([id, row]) => readable(state, user, key, id, row))),
     );
+  }
+  if (user.role === 'Teacher') {
+    const former = state.students
+      .filter(
+        (s) =>
+          !canTeach(user, s.classId) && s.classHistory?.some((move) => canTeach(user, move.from)),
+      )
+      .map(({ id, name, classId, status, classHistory }) => ({
+        id,
+        name,
+        classId,
+        status,
+        classHistory,
+      }));
+    if (former.length) result.formerRegisterStudents = former;
   }
   if (user.role === 'Teacher' && state.assignments.length) {
     // Derive only the missing report totals. Never send another subject's
@@ -200,10 +220,17 @@ export interface Change {
 export function changesBetween(before: State, after: State): Change[] {
   const changes: Change[] = [];
   for (const key of Object.keys(after)) {
-    if (key === 'logs' || key === 'reportCoursework') continue; // Server-derived fields.
+    if (key === 'logs' || key === 'reportCoursework' || key === 'formerRegisterStudents') continue; // Server-derived fields.
     const oldRows = new Map(entries(key, (before as any)[key]));
     const newRows = new Map(entries(key, (after as any)[key]));
     for (const id of new Set([...oldRows.keys(), ...newRows.keys()])) {
+      if (
+        key === 'students' &&
+        oldRows.has(id) &&
+        newRows.has(id) &&
+        oldRows.get(id).classId !== newRows.get(id).classId
+      )
+        newRows.set(id, preserveTransfer(oldRows.get(id), newRows.get(id), before.settings));
       if (!same(oldRows.get(id), newRows.get(id)))
         changes.push({ collection: key, id, before: oldRows.get(id), after: newRows.get(id) });
     }
@@ -221,7 +248,13 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
     let after = change.after;
     if (
       !Object.hasOwn(state, key) ||
-      ['logs', 'version', 'teacherAssignments', 'reportCoursework'].includes(key)
+      [
+        'logs',
+        'version',
+        'teacherAssignments',
+        'reportCoursework',
+        'formerRegisterStudents',
+      ].includes(key)
     )
       throw new Error('This record requires the account administration endpoint');
     const rows = new Map(entries(key, (next as any)[key]));
@@ -384,6 +417,7 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
         after.date = new Date().toISOString();
       }
     }
+    if (key === 'students' && old && after) after = preserveTransfer(old, after, state.settings);
     if (after === undefined) rows.delete(id);
     else rows.set(id, after);
     (next as any)[key] = materialize(key, rows);

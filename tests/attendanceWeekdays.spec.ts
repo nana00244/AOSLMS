@@ -244,7 +244,7 @@ test('subject teacher undoes a saved date for the entire selected class only', a
   page.once('dialog', (d) => d.accept());
   await undo.click();
   await expect.poll(() => fixture.saves).toBe(1);
-  await expect(undo).toHaveCount(0);
+  await expect(undo).toBeDisabled();
   expect(fixture.state.attendance).toEqual({
     '2026-10-19|1|S1': 'Late',
     '2026-10-16|1|S2': 'Present',
@@ -295,4 +295,70 @@ test('directory exports all filtered rows to an Excel file with text IDs and pho
   const [sheet] = await read(await file.path());
   expect(sheet.data.slice(5)).toHaveLength(10);
   expect(sheet.data.at(-1)).toEqual(expect.arrayContaining(['0009', 'Match 9', '0123456789']));
+});
+test('Undo stays visible on mobile and monthly audit and lists saved dates across months', async ({
+  page,
+}) => {
+  const fixture = await mockRegister(page, false, true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/attendance');
+  const undo = page.getByRole('button', { name: 'Undo register' });
+  await page.getByLabel('Attendance month', { exact: true }).fill('2026-11');
+  await expect(undo).toBeVisible();
+  await expect(undo).toBeDisabled();
+  await page.getByRole('tab', { name: 'Monthly audit' }).click();
+  await page.getByLabel('Saved register dates').selectOption('2026-10-19');
+  await expect(undo).toBeEnabled();
+  await undo.scrollIntoViewIfNeeded();
+  await expect(undo).toBeInViewport({ ratio: 1 });
+  page.once('dialog', (d) => d.accept());
+  await undo.click();
+  await expect.poll(() => fixture.saves).toBe(1);
+  await page.reload();
+  await expect(page.getByLabel('Saved register dates').locator('option')).toHaveCount(2);
+  expect(fixture.state.attendance['2026-10-19|1|S1']).toBeUndefined();
+});
+
+test('directory transfer survives reload, splits monthly registers and protects the new class during undo', async ({
+  page,
+}) => {
+  const fixture = await mockRegister(page);
+  fixture.state.classes.push('BS 2');
+  fixture.state.students.push({
+    ...fixture.state.students[0],
+    id: 'S2',
+    name: 'Other Pupil',
+    classId: 'BS 2',
+  });
+  fixture.state.attendance['2026-10-16|1|S2'] = 'Absent';
+  await page.goto('/#/students');
+  await page.getByRole('button', { name: 'Edit Synthetic Pupil' }).click();
+  await page.getByLabel('Class / stream').selectOption('BS 2');
+  await page.getByLabel('Transfer date').fill('2026-10-19');
+  await page.getByRole('button', { name: 'Save student' }).click();
+  await expect.poll(() => fixture.saves).toBe(1);
+  await page.reload();
+  await page.goto('/#/attendance');
+  await page.getByLabel('Saved register dates').selectOption('2026-10-16');
+  await expect(page.getByRole('group', { name: 'Attendance for Synthetic Pupil' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Monthly audit' }).click();
+  await expect(page.locator('.monthly-register tbody')).toContainText('1 / 0 / 0 / 0');
+  await page.getByLabel('Attendance class', { exact: true }).selectOption('BS 2');
+  await expect(
+    page.locator('.monthly-register tbody tr').filter({ hasText: 'Synthetic Pupil' }),
+  ).toContainText('0 / 1 / 0 / 0');
+  await page.getByRole('tab', { name: 'Daily register' }).click();
+  await expect(page.getByRole('group', { name: 'Attendance for Synthetic Pupil' })).toHaveCount(0);
+  await page.getByLabel('Attendance class', { exact: true }).selectOption('BS 1');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Undo register' }).click();
+  await expect.poll(() => fixture.saves).toBe(2);
+  expect(fixture.state.attendance).toEqual({
+    '2026-10-16|1|S2': 'Absent',
+    '2026-10-19|1|S1': 'Late',
+  });
+  await page.goto('/#/reports?student=S1');
+  await expect(page.locator('.assessment-bar').first()).toContainText(
+    /ATTENDANCE:\s*1\s*OUT OF\s*1\s*SESSIONS/,
+  );
 });

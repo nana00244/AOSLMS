@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ImportStudents } from '../components/RosterImport';
+import { transferStudent } from '../registerRoster';
 import { removeStudents } from '../studentRecords';
 import { isSupabaseConfigured } from '../supabase';
 import { Link } from 'react-router-dom';
@@ -35,6 +36,7 @@ export function Students() {
   const { data, update, notify, role } = useStore();
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkAction, setBulkAction] = useState('');
+  const [transferDate, setTransferDate] = useState(today);
   const [destination, setDestination] = useState('');
   const isAdmin = role === 'Administrator';
   const classList = data.classes || [];
@@ -139,7 +141,7 @@ export function Students() {
         (d) => ({
           ...d,
           students: d.students.map((s) =>
-            selectedIds.includes(s.id) ? { ...s, classId: target } : s,
+            selectedIds.includes(s.id) ? transferStudent(s, target, d.settings, transferDate) : s,
           ),
         }),
         `Reassigned ${count} student${count === 1 ? '' : 's'} to ${target}`,
@@ -281,7 +283,10 @@ export function Students() {
             <Button
               variant="secondary"
               disabled={!selected.length}
-              onClick={() => setBulkAction('move')}
+              onClick={() => {
+                setTransferDate(today());
+                setBulkAction('move');
+              }}
             >
               Reassign selected
             </Button>
@@ -366,6 +371,7 @@ export function Students() {
               <Button
                 variant="secondary"
                 onClick={() => {
+                  setTransferDate(today());
                   setReassignClass(classList[0] || '');
                   setReassignModalOpen(true);
                 }}
@@ -578,6 +584,7 @@ export function Students() {
               student{selectedIds.length === 1 ? '' : 's'}. This change will synchronize immediately
               with the school database.
             </p>
+            <TransferDate value={transferDate} onChange={setTransferDate} />
             <Field label="Target Class">
               <select
                 value={reassignClass}
@@ -687,9 +694,9 @@ export function Students() {
           ) : (
             <>
               <p>
-                Existing attendance, academic records, bills and payments stay with each student.
-                Moving class does not bill fees.
+                Earlier attendance stays with the former class. Moving class does not bill fees.
               </p>
+              <TransferDate value={transferDate} onChange={setTransferDate} />
               <Field label="Destination class">
                 <select value={destination} onChange={(e) => setDestination(e.target.value)}>
                   <option value="">Choose a class</option>
@@ -705,7 +712,9 @@ export function Students() {
               Cancel
             </Button>
             <Button
-              disabled={bulkAction === 'move' && !destination}
+              disabled={
+                bulkAction === 'move' && (!destination || !transferDate || transferDate > today())
+              }
               onClick={async () => {
                 if (
                   !(await update(
@@ -715,7 +724,9 @@ export function Students() {
                         : {
                             ...d,
                             students: d.students.map((s) =>
-                              selected.includes(s.id) ? { ...s, classId: destination } : s,
+                              selected.includes(s.id)
+                                ? transferStudent(s, destination, d.settings, transferDate)
+                                : s,
                             ),
                           },
                     `${bulkAction === 'delete' ? 'Deleted' : 'Reassigned'} ${selected.length} selected student(s)`,
@@ -735,6 +746,28 @@ export function Students() {
     </>
   );
 }
+function TransferDate({
+  value,
+  onChange,
+  min,
+}: {
+  value: string;
+  onChange: (date: string) => void;
+  min?: string;
+}) {
+  return (
+    <Field label="Transfer date" hint="The new class counts attendance from this date.">
+      <input
+        type="date"
+        required
+        min={min}
+        max={today()}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </Field>
+  );
+}
 function StudentForm({
   student,
   onClose,
@@ -747,13 +780,27 @@ function StudentForm({
   const { data } = useStore();
   const classList = data.classes || [];
   const [s, setS] = useState(student);
+  const [transferDate, setTransferDate] = useState(today);
+  const [former, setFormer] = useState('');
+  const [transferTerm, setTransferTerm] = useState(data.settings.term);
+  const moving = !!student.id && s.classId !== student.classId;
+  const latest = student.classHistory?.at(-1);
   return (
     <Modal title={student.id ? 'Edit student' : 'Welcome a new student'} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          const source = moving ? student.classId : former;
+          const record = source
+            ? transferStudent(
+                { ...s, classId: source },
+                s.classId,
+                { year: data.settings.year, term: transferTerm },
+                transferDate,
+              )
+            : s;
           onSave({
-            ...s,
+            ...record,
             name: s.name.trim(),
             id: s.id.trim() || `AOS-2026-${uid().slice(0, 8).toUpperCase()}`,
           });
@@ -781,6 +828,49 @@ function StudentForm({
               ))}
             </select>
           </Field>
+          {!!student.id && !moving && !latest && (
+            <Field
+              label="Previous class (optional)"
+              hint="For a transfer made before date tracking began."
+            >
+              <select value={former} onChange={(e) => setFormer(e.target.value)}>
+                <option value="">No earlier transfer</option>
+                {classList
+                  .filter((c) => c !== s.classId)
+                  .map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+              </select>
+            </Field>
+          )}
+          {(moving || !!former) && (
+            <TransferDate value={transferDate} onChange={setTransferDate} min={latest?.date} />
+          )}
+          {(moving || !!former) && (
+            <Field label="Transfer term">
+              <select
+                value={transferTerm}
+                onChange={(e) => setTransferTerm(Number(e.target.value))}
+              >
+                {[1, 2, 3]
+                  .filter(
+                    (t) =>
+                      t <= data.settings.term &&
+                      (!latest || latest.year !== data.settings.year || t >= latest.term),
+                  )
+                  .map((t) => (
+                    <option key={t} value={t}>
+                      Term {t}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          )}
+          {latest && !moving && (
+            <p>
+              Transferred from {latest.from} on {latest.date}.
+            </p>
+          )}
           <Field label="Gender">
             <select value={s.gender} onChange={(e) => setS({ ...s, gender: e.target.value })}>
               <option>Female</option>

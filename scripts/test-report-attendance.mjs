@@ -29,6 +29,7 @@ try {
   await put('students', 'i:b:1', { id: 'b', classId: 'BS 2' });
   await put('students', 'i:c:1', { id: 'c', classId: 'BS 1' });
   await put('settings', 'o:term', 1);
+  await put('settings', 'o:year', '2026/2027');
   await put('conduct', 'o:a|1', {
     attendanceAttended: '21',
     attendanceTotal: '23',
@@ -128,6 +129,38 @@ try {
     '1',
   );
   await db.exec('reset role');
+  await db.exec(
+    readFileSync(
+      new URL(
+        '../supabase/migrations/20261219221053_attendance_transfer_history.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  await db.exec('set role service_role');
+  await put('students', 'i:a:1', {
+    id: 'a',
+    classId: 'BS 2',
+    classHistory: [{ from: 'BS 1', date: '2026-12-01', year: '2026/2027', term: 1 }],
+  });
+  await commit();
+  assert.equal((await report('c')).attendanceTotal, '46', 'former class keeps earlier sessions');
+  assert.equal((await report('a')).attendanceTotal, '3', 'new class starts on transfer day');
+  assert.equal((await report('a')).attendanceAttended, '3');
+  assert.equal((await report('b')).attendanceTotal, '63');
+  await db.exec(
+    "delete from public.workspace_entries where section='attendance' and entry_key='o:2026-09-08|1|a'",
+  );
+  await commit();
+  assert.equal(
+    (await report('c')).attendanceTotal,
+    '45',
+    'undo in former class removes only that day',
+  );
+  assert.equal((await report('a')).attendanceTotal, '3');
+  assert.equal((await report('b')).attendanceTotal, '63');
+  await db.exec('reset role');
   assert.equal(
     (
       await db.query(
@@ -137,7 +170,7 @@ try {
     false,
   );
   console.log(
-    'PASS: 47/49 backfill, unchanged marks, realtime revision, insert/correction/delete, class totals, old-client override repair, term isolation and restricted backup.',
+    'PASS: 47/49 backfill, unchanged marks, realtime revision, insert/correction/delete, class totals, transfer dates, former-class undo, old-client override repair, term isolation and restricted backup.',
   );
 } finally {
   await db.close();

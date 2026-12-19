@@ -1,4 +1,5 @@
 import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../reportAttitudes';
+import { reportPeriod } from '../registerRoster';
 import { termRegister } from '../attendanceSummary';
 import { scoreRemark } from '../scoreRemarks';
 import { useEffect, useMemo, useState } from 'react';
@@ -1558,7 +1559,10 @@ export function Reports() {
   const reportClassKey = JSON.stringify(
     batch ? [...new Set(roster.map((pupil) => pupil.classId))] : student ? [student.classId] : [],
   );
-  const register = useMemo(() => termRegister(data, term), [data.attendance, data.students, term]);
+  const register = useMemo(
+    () => termRegister(data, term),
+    [data.attendance, data.students, data.formerRegisterStudents, data.settings.year, term],
+  );
   const reportMetrics = useMemo(
     () => buildReportMetrics(viewData, JSON.parse(reportClassKey)),
     [
@@ -2063,8 +2067,16 @@ function ReportCardEditor({
   // Attendance & Promotion
   const attendance = useMemo(
     () => termRegister(data, term).summary(student),
-    [data.attendance, data.students, term, student],
+    [
+      data.attendance,
+      data.students,
+      data.formerRegisterStudents,
+      data.settings.year,
+      term,
+      student,
+    ],
   );
+  const period = reportPeriod(student, term, data.settings.year);
   const [promotedTo, setPromotedTo] = useState(conductData['promotedTo'] || '');
 
   // Subject Grades
@@ -2467,8 +2479,9 @@ function ReportCardEditor({
             </Field>
           </div>
           <p>
-            Each weekday saved for {student.classId} in Term {term} counts once. Present and Late
-            count as attended. Correct or undo a day in the register.
+            Each weekday saved for {period.classId} in Term {term}
+            {period.start ? ' from ' + period.start : ''} counts once. Present and Late count as
+            attended. Correct or undo a day in the register.
           </p>
         </fieldset>
 

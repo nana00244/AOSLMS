@@ -1,3 +1,4 @@
+import { today } from '../data';
 import { useState } from 'react';
 import { useStore } from '../store';
 import { Modal, Button, Field } from './ui';
@@ -14,6 +15,7 @@ export function ImportStudents({ onClose }: { onClose: () => void }) {
     [mapping, setMapping] = useState<Record<string, string>>({}),
     [error, setError] = useState(''),
     [reading, setReading] = useState(false);
+  const [transferDate, setTransferDate] = useState(today);
   const plan = planRoster(rows, data.students, mapping);
   const count = (action: string) => plan.filter((p) => p.action === action).length;
   return (
@@ -96,6 +98,17 @@ export function ImportStudents({ onClose }: { onClose: () => void }) {
             Review close name matches and class changes before saving. No fees or login accounts are
             created by this import.
           </p>
+          {!!count('move') && (
+            <Field label="Transfer date" hint="Earlier attendance stays with the former class.">
+              <input
+                type="date"
+                max={today()}
+                required
+                value={transferDate}
+                onChange={(e) => setTransferDate(e.target.value)}
+              />
+            </Field>
+          )}
           <div className="table-scroll" style={{ maxHeight: 340, overflow: 'auto' }}>
             <table>
               <thead>
@@ -122,11 +135,14 @@ export function ImportStudents({ onClose }: { onClose: () => void }) {
           </div>
           <div className="modal-actions">
             <Button
-              disabled={!count('create') && !count('move')}
+              disabled={
+                (!count('create') && !count('move')) ||
+                (!!count('move') && (!transferDate || transferDate > today()))
+              }
               onClick={async () => {
                 if (
                   !(await update(
-                    (d) => applyRoster(d, rows, mapping),
+                    (d) => applyRoster(d, rows, mapping, transferDate),
                     'Class rosters imported from workbook',
                   ))
                 )

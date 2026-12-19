@@ -1,3 +1,4 @@
+import { registerRoster } from '../registerRoster';
 import { useState } from 'react';
 import { useStore } from '../store';
 import { Modal, Button, Field } from './ui';
@@ -22,8 +23,9 @@ export function AttendanceImport({
   const [term, setTerm] = useState(data.settings.term);
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
-  const matches = file ? matchAttendanceStudents(file, data.students, classId) : [];
-  const entries = file ? attendanceImportEntries(file, data.students, classId, term) : {};
+  const pupils = registerRoster(data);
+  const matches = file ? matchAttendanceStudents(file, pupils, classId) : [];
+  const entries = file ? attendanceImportEntries(file, pupils, classId, term) : {};
   const changed = Object.entries(entries).filter(([key, value]) => data.attendance[key] !== value);
   const replaced = changed.filter(([key]) => data.attendance[key]).length;
   const matched = matches.filter((m) => m.student).length;
@@ -32,7 +34,7 @@ export function AttendanceImport({
       <p>
         Upload a CSV monthly register with a class/month heading, Student Name and daily columns
         such as Sep 08. Unmatched or ambiguous students are skipped. Only recognised daily marks are
-        imported. Saturday and Sunday marks are skipped.
+        imported. Weekends and marks outside a student's dates in this class are skipped.
       </p>
       <Field label="Attendance CSV file">
         <input
@@ -130,7 +132,7 @@ export function AttendanceImport({
                       ...d,
                       attendance: {
                         ...d.attendance,
-                        ...attendanceImportEntries(file, d.students, classId, term),
+                        ...attendanceImportEntries(file, registerRoster(d), classId, term),
                       },
                     }),
                     `Attendance CSV imported: ${classId}, ${file.month}, term ${term}`,

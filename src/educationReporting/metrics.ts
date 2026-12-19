@@ -1,3 +1,4 @@
+import { classOnDate } from '../registerRoster.ts';
 import { classSubjects, studentGrades, type State, type Student } from '../data.ts';
 import { isWeekday } from '../schoolDays.ts';
 import type { Issue, Results, Scope, Sheet } from './types.ts';
@@ -217,13 +218,18 @@ function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[])
       early++;
       continue;
     }
-    const row = marks.get(s.classId)!;
+    const room = classOnDate(s, day);
+    const row = marks.get(room);
+    if (!row) {
+      invalid++;
+      continue;
+    }
     if (!Object.hasOwn(row, status)) {
       invalid++;
       continue;
     }
     row[status]++;
-    days.get(s.classId)!.add(day);
+    days.get(room)!.add(day);
   }
   const note =
     'Term ' +
@@ -250,7 +256,7 @@ function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[])
   };
   const coverage: Sheet = {
     name: 'Register coverage',
-    note: 'A register day has one or more valid marks in that class. Weekdays start with the first eligible admission in the period. Missing days can include holidays. Current class assignments apply.',
+    note: 'A register day has one or more valid marks in that class. Weekdays start with the first eligible admission in the period. Missing days can include holidays. Transfers take effect on the recorded transfer date.',
     headers: [
       'Class',
       'Eligible weekdays',
@@ -268,7 +274,10 @@ function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[])
     sheet.rows.push([c, Present, Late, Absent, Excused, n, percent(Present + Late, n), missed]);
     return n;
   };
-  for (const [c, members] of roster) {
+  for (const c of roster.keys()) {
+    const members = [...eligible.values()].filter(
+      (s) => s.classId === c || s.classHistory?.some((move) => move.from === c),
+    );
     const row = marks.get(c)!;
     const dates = days.get(c)!;
     const first = members.reduce((min, s) => {
@@ -276,9 +285,18 @@ function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[])
       return admission < min ? admission : min;
     }, scope.asOf);
     const start = first < scope.from ? scope.from : first;
-    const weekdays = members.length ? weekdayCount(start, scope.asOf) : 0;
+    const inClass = (day: string, s: Student) =>
+      (!s.enrolled || s.enrolled <= day) && classOnDate(s, day) === c;
+    let weekdays = members.length ? weekdayCount(start, scope.asOf) : 0;
+    if (members.some((s) => s.classHistory?.length)) {
+      weekdays = 0;
+      for (let stamp = Date.parse(start); stamp <= Date.parse(scope.asOf); stamp += 86400000) {
+        const day = new Date(stamp).toISOString().slice(0, 10);
+        if (isWeekday(day) && members.some((s) => inClass(day, s))) weekdays++;
+      }
+    }
     let expected = 0;
-    for (const d of dates) for (const s of members) if (!s.enrolled || s.enrolled <= d) expected++;
+    for (const d of dates) for (const s of members) if (inClass(d, s)) expected++;
     const missing = expected - row.Present - row.Late - row.Absent - row.Excused;
     all.total += add(c, row, missing);
     all.missed += missing;

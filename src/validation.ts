@@ -46,6 +46,13 @@ export const workspaceSchema = z
         id,
         name: text,
         classId,
+        classHistory: z
+          .array(z.object({ from: classId, date: z.iso.date(), year: text, term }))
+          .refine(
+            (rows) => rows.every((row, i) => !i || rows[i - 1].date < row.date),
+            'Transfer dates must be in order.',
+          )
+          .optional(),
         gender: text,
         dob: text,
         guardian: text,

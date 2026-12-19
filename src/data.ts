@@ -6,6 +6,7 @@ export interface Student {
   id: string;
   name: string;
   classId: string;
+  classHistory?: { from: string; date: string; year: string; term: number }[];
   gender: string;
   dob: string;
   guardian: string;
@@ -303,6 +304,8 @@ export interface State {
   assignments: Assignment[];
   submissions: Submission[];
   attendance: Record<string, AttendanceStatus>;
+  // Teacher projection only. Former pupils must not appear in the current student directory.
+  formerRegisterStudents?: Pick<Student, 'id' | 'name' | 'classId' | 'classHistory' | 'status'>[];
   grades: Record<string, Grade>;
   // Read-only totals for subjects whose individual assignments are private.
   reportCoursework?: Record<string, Pick<CourseworkAssessment, 'hasSba' | 'sba' | 'exam'>>;

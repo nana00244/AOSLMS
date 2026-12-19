@@ -4,9 +4,11 @@
 
 Each weekday with at least one saved mark in a class counts as one session for that class and term. CSV imports and manual register saves count the same way. Corrections replace marks on that date. Present and Late count as attended. A missing mark leaves the pupil's attended count unchanged. A class with no saved sessions shows a dash on the report.
 
-Use **Attendance → Daily register → Undo register** to remove a mistaken day. Check the class, date and term in the confirmation. This clears all marks for that register, including rows outside the current search. Save the corrected register to restore the session.
+In **Attendance**, select the class and use **Choose a saved date** to find registers across months. **Undo register** stays visible in both Daily register and Monthly audit. It becomes available after selecting a saved day and saving or discarding any draft. Check the class, date and term in the confirmation. This clears all marks for that register, including rows outside the current search. Save the corrected register to restore the session.
 
-The stored mark key contains date, term and student ID. The app and database resolve each pupil's class from the roster in the selected academic year. A transfer within the year can therefore change both classes' totals. The active workspace migration leaves archived years and original marks untouched.
+The stored mark key contains date, term and student ID. The student's class history records the former class, transfer date, year and term. The transfer date is the first day in the new class. Earlier dates stay on the former register. Monthly audits, imports, teacher access and report totals use these dates. Each new stay starts a fresh attendance count. A transfer in a later term leaves prior term counts in the earlier class.
+
+For a move that predates this feature, edit the student in Student directory, keep the current class selected and enter the previous class, transfer date and term. Without that information, older marks remain associated with the current class. Migration `20261219221053_attendance_transfer_history.sql` updates derived totals without changing original marks or archived years.
 
 Staff reports and printouts use `termRegister` so pending local changes appear immediately. A student can only see their own marks, so their session total comes from the database's `class-register` calculation. Migration `20261219215053_class_register_sessions.sql` replaces the earlier school-wide calculation described below.
 

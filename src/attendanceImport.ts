@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import { isWeekday } from './schoolDays';
-import type { AttendanceStatus, Student } from './data';
+import { classOnDate, type RegisterStudent } from './registerRoster';
+import type { AttendanceStatus } from './data';
 
 export const normalize = (s: string) =>
   s
@@ -153,10 +154,12 @@ export function similarity(a: string, b: string): number {
 }
 export function matchAttendanceStudents(
   file: AttendanceFile,
-  students: Student[],
+  students: RegisterStudent[],
   classId: string,
 ) {
-  const roster = students.filter((s) => s.classId === classId);
+  const roster = students.filter(
+    (s) => s.classId === classId || s.classHistory?.some((move) => move.from === classId),
+  );
   const matches = file.rows.map((row) => {
     let candidates = row.admission
       ? roster.filter((s) => normalize(s.id) === normalize(row.admission))
@@ -190,9 +193,9 @@ export function matchAttendanceStudents(
       : m,
   );
 }
-export function attendanceImportEntries(
+export function attendanceImportEntries<T extends RegisterStudent>(
   file: AttendanceFile,
-  students: Student[],
+  students: T[],
   classId: string,
   term: number,
 ) {
@@ -200,7 +203,7 @@ export function attendanceImportEntries(
     matchAttendanceStudents(file, students, classId).flatMap((m) =>
       m.student
         ? Object.entries(m.row.marks)
-            .filter(([date]) => isWeekday(date))
+            .filter(([date]) => isWeekday(date) && classOnDate(m.student!, date) === classId)
             .map(([date, status]) => [`${date}|${term}|${m.student!.id}`, status])
         : [],
     ),

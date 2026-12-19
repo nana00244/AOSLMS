@@ -1,3 +1,4 @@
+import { transferStudent } from './registerRoster';
 import { classKey, matchAttendanceClass, nameKey, normalize, similarity } from './attendanceImport';
 import { today, uid, type State, type Student } from './data';
 export interface RosterRow {
@@ -124,16 +125,19 @@ export function applyRoster(
   state: State,
   rows: RosterRow[],
   mapping: Record<string, string>,
+  transferDate = today(),
 ): State {
   const plan = planRoster(rows, state.students, mapping);
   const students = [...state.students];
   const classes = new Set(state.classes);
   for (const item of plan) {
     if (item.action === 'move')
-      students[students.findIndex((s) => s.id === item.student!.id)] = {
-        ...item.student!,
-        classId: item.classId,
-      };
+      students[students.findIndex((s) => s.id === item.student!.id)] = transferStudent(
+        item.student!,
+        item.classId,
+        state.settings,
+        transferDate,
+      );
     if (item.action === 'create') {
       const id =
         item.row.admission && item.row.admission.length <= 150 && !/[|]/.test(item.row.admission)

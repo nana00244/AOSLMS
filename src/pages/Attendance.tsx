@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { classOnDate, registerRoster } from '../registerRoster';
 import { termRegister } from '../attendanceSummary';
 import { isWeekday, schoolDaysInMonth, previousSchoolDay } from '../schoolDays';
 import { AttendanceImport } from '../components/AttendanceImport';
@@ -40,17 +41,29 @@ export function Attendance() {
   const [saving, setSaving] = useState(false);
   const register = useMemo(
     () => termRegister(data, viewTerm),
-    [data.students, data.attendance, viewTerm],
+    [data.students, data.formerRegisterStudents, data.attendance, data.settings.year, viewTerm],
   );
   const sessions = register.sessions.get(cls);
   const saved = sessions?.has(date);
-  const roster = data.students.filter((s) => s.classId === cls && s.status === 'Active');
+  const savedDates = [...(sessions ?? [])].sort().reverse();
+  const pupils = registerRoster(data);
+  const roster = pupils.filter((s) => classOnDate(s, date) === cls && s.status === 'Active');
   const key = (id: string) => `${date}|${viewTerm}|${id}`;
   const status = (id: string) => draft[key(id)] || data.attendance[key(id)];
-  const shown = roster.filter((s) => (s.name + s.id).toLowerCase().includes(q.toLowerCase()));
   const count = (s: AttendanceStatus) => roster.filter((p) => status(p.id) === s).length;
   const month = date.slice(0, 7);
   const days = schoolDaysInMonth(month);
+  const displayed =
+    tab === 'Daily register'
+      ? roster
+      : pupils.filter((s) =>
+          days.some(
+            (day) =>
+              classOnDate(s, day) === cls &&
+              (s.status === 'Active' || data.attendance[`${day}|${viewTerm}|${s.id}`]),
+          ),
+        );
+  const shown = displayed.filter((s) => (s.name + s.id).toLowerCase().includes(q.toLowerCase()));
   const dirty = Object.keys(draft).length > 0;
   async function saveRegister(undo: boolean) {
     if (saving || !isWeekday(date) || !allowedClasses.includes(cls)) return;
@@ -67,8 +80,8 @@ export function Attendance() {
       const success = await update(
         (d) => {
           const attendance = { ...d.attendance };
-          for (const pupil of d.students) {
-            if (pupil.classId !== cls) continue;
+          for (const pupil of registerRoster(d)) {
+            if (classOnDate(pupil, date) !== cls) continue;
             const id = key(pupil.id);
             if (undo) delete attendance[id];
             else if (draft[id] && pupil.status === 'Active') attendance[id] = draft[id];
@@ -98,15 +111,6 @@ export function Attendance() {
         actions={
           tab === 'Daily register' ? (
             <>
-              {saved && (
-                <Button
-                  variant="secondary"
-                  disabled={saving || dirty}
-                  onClick={() => saveRegister(true)}
-                >
-                  <Undo2 size={16} /> Undo register
-                </Button>
-              )}
               <Button
                 disabled={saving || !roster.length}
                 variant="secondary"
@@ -149,6 +153,32 @@ export function Attendance() {
           Term {viewTerm} · {sessions?.size ?? 0} saved{' '}
           {sessions?.size === 1 ? 'session' : 'sessions'}
         </Badge>
+        <select
+          style={{ minWidth: '11rem' }}
+          aria-label="Saved register dates"
+          value={saved ? date : ''}
+          disabled={dirty || saving || !savedDates.length}
+          onChange={(e) => setDate(e.target.value)}
+        >
+          <option value="" disabled>
+            {savedDates.length ? 'Choose a saved date' : 'No saved dates'}
+          </option>
+          {savedDates.map((day) => (
+            <option key={day} value={day}>
+              {day} · Saved
+            </option>
+          ))}
+        </select>
+        <Button
+          variant="danger"
+          disabled={!saved || saving || dirty}
+          onClick={() => saveRegister(true)}
+        >
+          <Undo2 size={17} /> Undo register
+        </Button>
+        <span role="status">
+          {saved ? `${cls} · ${date} saved` : `No register saved for ${cls} on ${date}.`}
+        </span>
         {dirty && (
           <>
             <span>Save or discard changes before switching registers.</span>
@@ -218,6 +248,7 @@ export function Attendance() {
                   year: 'numeric',
                   timeZone: 'UTC',
                 })}
+                {sessions?.has(day) ? ' · Saved' : ''}
               </option>
             ))}
           </select>
@@ -295,7 +326,11 @@ export function Attendance() {
               </thead>
               <tbody>
                 {shown.map((s) => {
-                  const values = days.map((d) => data.attendance[`${d}|${viewTerm}|${s.id}`]);
+                  const values = days.map((d) =>
+                    classOnDate(s, d) === cls
+                      ? data.attendance[`${d}|${viewTerm}|${s.id}`]
+                      : undefined,
+                  );
                   const marked = values.filter(Boolean),
                     attended = marked.filter((v) => v === 'Present' || v === 'Late').length;
                   const percent = marked.length ? (attended / marked.length) * 100 : 0;
