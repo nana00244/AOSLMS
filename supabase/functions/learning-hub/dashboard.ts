@@ -1,0 +1,145 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { User } from '../../../src/data.ts';
+import { profileAccess } from '../../../src/learnerProfile/permissions.ts';
+import { json } from '../_shared/http.ts';
+import { planView } from './study.ts';
+
+type Pupil = { id: string; classId: string; status: string };
+
+// Reuse the profile's subject permissions, but only schedule work for the current class.
+// The caller cannot choose the roster or supply a list of pupils.
+export async function dashboardRequest(
+  client: SupabaseClient,
+  user: User,
+  roster: Pupil[],
+  skills: Map<string, { subject: string }>,
+  rows: (query: () => unknown) => Promise<any[]>,
+) {
+  if (!user.active || !['Teacher', 'Administrator'].includes(user.role))
+    return json({ error: 'Teaching staff access required.' }, 403);
+  const pupils = roster
+    .filter((s) => s.status === 'Active' && profileAccess(user, s.classId))
+    .map(({ id, classId }) => ({ id, classId }));
+  const rooms = new Map(pupils.map((p) => [p.id, p.classId]));
+  const allowed = (r: any) =>
+    rooms.get(r.student_id) === r.class_id &&
+    !!r.subject &&
+    profileAccess(user, r.class_id, r.subject);
+  const plans = [],
+    family = [],
+    attempts = [];
+  const asOf = new Date().toISOString();
+  async function collect(batch: string[]) {
+    const read = (table: string, columns: string) =>
+      rows(() => client.from(table).select(columns).in('student_id', batch).order('id'));
+    const base = 'id,student_id,class_id,subject,document';
+    const [support, entries, practice] = await Promise.all([
+      read('learning_support_plans', base + ',updated_at'),
+      read('learner_family_entries', base),
+      read(
+        'learning_hub_attempts',
+        'id,student_id,lesson_id,assignment_id,correct,total,score,created_at',
+      ),
+    ]);
+    const visiblePlans = support.filter(allowed).flatMap<ReturnType<typeof planView>>((r) => {
+      const d = r.document;
+      if (skills.get(d?.skillId)?.subject !== r.subject) return [];
+      const plan = planView(r);
+      if (d.kind === 'check')
+        return [{ ...plan, document: { kind: d.kind, skillId: d.skillId, result: d.result } }];
+      if (d.kind !== 'support' || typeof d.lesson !== 'string' || typeof d.reviewedBy !== 'string')
+        return [];
+      // Neither lesson drafts nor teacher names belong in the offline queue.
+      const {
+        kind,
+        skillId,
+        baseline,
+        reviewedOn,
+        reassessOn,
+        retainOn,
+        deliveredOn,
+        reassessment,
+        retention,
+      } = d;
+      return [
+        {
+          ...plan,
+          document: {
+            kind,
+            skillId,
+            baseline,
+            reviewedOn,
+            reassessOn,
+            retainOn,
+            deliveredOn,
+            reassessment,
+            retention,
+            lesson: '',
+            reviewedBy: '',
+          },
+        },
+      ];
+    });
+    const visibleEntries = entries.filter(allowed).flatMap((r) => {
+      const d = r.document;
+      if (
+        !d ||
+        !['Activity', 'Response'].includes(d.kind) ||
+        d.id !== r.id ||
+        d.studentId !== r.student_id ||
+        d.classId !== r.class_id ||
+        d.subject !== r.subject
+      )
+        return [];
+      const { id, studentId, classId, year, subject, skillId, planId, kind, date, due, replyTo } =
+        d;
+      return [{ id, studentId, classId, year, subject, skillId, planId, kind, date, due, replyTo }];
+    });
+    // One most recent Hub result per learner and indicator is enough for triage.
+    const latest = new Map<string, (typeof practice)[number]>();
+    for (const r of practice) {
+      const room = rooms.get(r.student_id),
+        skill = skills.get(r.lesson_id);
+      if (
+        !room ||
+        !skill ||
+        !profileAccess(user, room, skill.subject) ||
+        !(Date.parse(r.created_at) <= Date.parse(asOf)) ||
+        !Number.isInteger(r.correct) ||
+        !Number.isInteger(r.total) ||
+        r.total < 1 ||
+        r.correct < 0 ||
+        r.correct > r.total
+      )
+        continue;
+      const key = JSON.stringify([r.student_id, r.lesson_id]);
+      if (!latest.has(key) || Date.parse(latest.get(key).created_at) < Date.parse(r.created_at))
+        latest.set(key, r);
+    }
+    return {
+      plans: visiblePlans,
+      family: visibleEntries,
+      attempts: Array.from(latest.values(), (r) => ({
+        id: r.id,
+        studentId: r.student_id,
+        lessonId: r.lesson_id,
+        assignmentId: r.assignment_id,
+        createdAt: r.created_at,
+        correct: r.correct,
+        total: r.total,
+        score: r.score,
+      })),
+    };
+  }
+  for (let i = 0; i < pupils.length; i += 96) {
+    const jobs = [];
+    for (let j = i; j < Math.min(i + 96, pupils.length); j += 32)
+      jobs.push(collect(pupils.slice(j, j + 32).map((p) => p.id)));
+    for (const batch of await Promise.all(jobs)) {
+      plans.push(...batch.plans);
+      family.push(...batch.family);
+      attempts.push(...batch.attempts);
+    }
+  }
+  return json({ asOf, pupils, plans, family, attempts });
+}

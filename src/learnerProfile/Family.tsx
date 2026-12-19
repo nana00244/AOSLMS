@@ -10,6 +10,7 @@ import type { FamilyEntry } from './familyModel';
 import './family.css';
 
 interface Props {
+  activityId?: string;
   student: Student;
   school: string;
   year: string;
@@ -102,19 +103,36 @@ export function Family(props: Props) {
     />
   );
 }
-function FamilyRecord({ student, school, year, subjects, focus, plans, entries, save }: Props) {
+function FamilyRecord({
+  student,
+  school,
+  year,
+  subjects,
+  focus,
+  plans,
+  entries,
+  save,
+  activityId,
+}: Props) {
   const now = today();
   const target = skillById.get(focus);
   const skill = target && subjects.includes(target.subject) ? target : undefined;
-  const [kind, choose] = useState<FamilyEntry['kind']>('Activity');
+  const original = entries.find(
+    (e) =>
+      e.kind === 'Activity' &&
+      e.id === activityId &&
+      e.studentId === student.id &&
+      subjects.includes(e.subject),
+  );
+  const [kind, choose] = useState<FamilyEntry['kind']>(original ? 'Response' : 'Activity');
   const [course, select] = useState(skill?.subject || subjects[0] || '');
   const [link, toggle] = useState(true);
-  const [channel, contact] = useState<FamilyEntry['channel']>('Paper');
-  const [language, speak] = useState('English');
+  const [channel, contact] = useState<FamilyEntry['channel']>(original?.channel ?? 'Paper');
+  const [language, speak] = useState(original?.language ?? 'English');
   const [date, record] = useState(now);
   const [due, follow] = useState(() => addDays(now, 7));
   const [planId, connect] = useState('');
-  const [replyId, answer] = useState('');
+  const [replyId, answer] = useState(original?.id ?? '');
   const [drafts, write] = useState<Record<string, string>>({});
   const [busy, lock] = useState(false);
   const [notice, announce] = useState('');
@@ -229,6 +247,15 @@ function FamilyRecord({ student, school, year, subjects, focus, plans, entries, 
           them.
         </p>
       </header>
+      {activityId && !original && (
+        <p role="alert">
+          The requested activity is unavailable. Check the learner history before recording a
+          response.
+        </p>
+      )}
+      {reply && answered.has(reply.id) && (
+        <p role="status">A response is already recorded for this activity.</p>
+      )}
       <form ref={form} onSubmit={submit}>
         <fieldset disabled={busy}>
           <div className="lp-home-fields">

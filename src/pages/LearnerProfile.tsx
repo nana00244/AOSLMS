@@ -56,6 +56,11 @@ export default function LearnerProfile() {
     <div className="lp-page">
       <PageHeader
         title="Learner profile"
+        actions={
+          <Link className="btn btn-secondary" to="/interventions">
+            Intervention dashboard
+          </Link>
+        }
         description={
           'Learning evidence, support and family participation · ' +
           data.settings.year +
@@ -90,6 +95,7 @@ export default function LearnerProfile() {
             user.role,
             student.id,
             student.classId,
+            params.toString(),
             user.classAllowedSubjects?.[student.classId],
             data.settings.year,
           ])}
@@ -107,6 +113,7 @@ export default function LearnerProfile() {
   );
 }
 function Profile({ student, user }: { student: Student; user: User }) {
+  const [params] = useSearchParams();
   const { data, connected, workspaceRevision } = useStore();
   const { classId, id } = student;
   const { year } = data.settings;
@@ -126,8 +133,12 @@ function Profile({ student, user }: { student: Student; user: User }) {
   const [problem, fail] = useState('');
   const [blocked, block] = useState(false);
   const [refresh, reload] = useState(0);
-  const [choice, select] = useState('');
-  const [tab, go] = useState(0);
+  const initialSkill = skillById.get(params.get('skill') ?? '');
+  const [choice, select] = useState(
+    initialSkill && profileAccess(user, classId, initialSkill.subject) ? initialSkill.id : '',
+  );
+  const [tab, go] = useState(params.get('tab') === 'family' ? 3 : 0);
+  const [activity, setActivity] = useState(params.get('activity') ?? '');
   const [familyFocus, link] = useState<string>();
   const allowed = (subject: string) => profileAccess(user, classId, subject);
   const visible = (entry: { studentId: string; classId: string; subject: string }) =>
@@ -290,6 +301,7 @@ function Profile({ student, user }: { student: Student; user: User }) {
                       <Button
                         onClick={() => {
                           link(focus);
+                          setActivity('');
                           go(3);
                         }}
                       >
@@ -339,11 +351,20 @@ function Profile({ student, user }: { student: Student; user: User }) {
                   Open a skill check
                 </Link>
               </div>
-              <Family
-                {...{ student, year, subjects, plans, entries, save }}
-                school={data.settings.name}
-                focus={familyFocus ?? focus}
-              />
+              {activity && !known ? (
+                <p>
+                  {loading
+                    ? 'Opening home activity…'
+                    : 'Open this learner’s profile online to load the original home activity.'}
+                </p>
+              ) : (
+                <Family
+                  activityId={activity}
+                  {...{ student, year, subjects, plans, entries, save }}
+                  school={data.settings.name}
+                  focus={familyFocus ?? focus}
+                />
+              )}
             </>
           )}
         </>

@@ -5,6 +5,7 @@ import { gradePractice, learnerLesson, manages, profileUser, requestSchema } fro
 
 import { studyRequest, studyActions } from './study.ts';
 import { profileRequest } from './profile.ts';
+import { dashboardRequest } from './dashboard.ts';
 import { plannerRequest } from './planner.ts';
 import bank from './adaptive.ts';
 import type { NaccaQuestion } from '../../../src/nacca/types.ts';
@@ -70,13 +71,15 @@ serveApi(async (request) => {
       return await plannerRequest(client, user, raw, indicators);
     // The hub only needs enrolment. Reconstructing the entire workspace also loads every
     // grade and attachment and can time out before a learner can open an assignment.
-    const roster: { id: string; classId: string }[] = await rows(() =>
+    const roster: { id: string; classId: string; status: string }[] = await rows(() =>
       client
         .from('workspace_entries')
-        .select('id:value->>id,classId:value->>classId')
+        .select('id:value->>id,classId:value->>classId,status:value->>status')
         .eq('section', 'students')
         .order('entry_key'),
     );
+    if (raw?.action === 'intervention-dashboard')
+      return await dashboardRequest(client, user, roster, indicators, rows);
     const rosterById = new Map(roster.map((s) => [s.id, s]));
     const student = roster.find((s) => s.id === user.studentId);
     if (user.role === 'Student' && !student)

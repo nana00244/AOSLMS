@@ -27,7 +27,22 @@ export const familySchema = z
       (e.kind === 'Response') === !!e.replyTo,
   );
 export type FamilyEntry = z.infer<typeof familySchema> & { pending?: boolean };
-export function validReply(response: FamilyEntry, activity?: FamilyEntry) {
+export type FamilyLink = Pick<
+  FamilyEntry,
+  | 'id'
+  | 'studentId'
+  | 'classId'
+  | 'subject'
+  | 'year'
+  | 'skillId'
+  | 'planId'
+  | 'replyTo'
+  | 'date'
+  | 'due'
+  | 'kind'
+  | 'pending'
+>;
+export function validReply(response: FamilyLink, activity?: FamilyLink) {
   return (
     !!activity &&
     activity.id === response.replyTo &&

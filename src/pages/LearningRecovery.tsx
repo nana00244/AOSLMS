@@ -284,6 +284,22 @@ function Workspace({
   const plans = records.filter(isIntervention);
   const latest = latestEvidence(students, subject, hub.attempts, records);
   const groups = suggestGroups(latest, plans);
+  const focusGroup =
+    initial &&
+    target &&
+    groups.find(
+      (g) => g.skill.id === initial.id && g.students.some((s) => s.studentId === target.id),
+    );
+  if (focusGroup) groups.unshift(...groups.splice(groups.indexOf(focusGroup), 1));
+  const focusPlan =
+    initial &&
+    target &&
+    plans.find(
+      (p) =>
+        p.id === params.get('plan') &&
+        p.studentId === target.id &&
+        p.document.skillId === initial.id,
+    );
   const due = plans.filter((p) => {
     const step = nextStep(p.document);
     return step.stage !== 'Complete' && step.date <= today();
@@ -485,12 +501,14 @@ function Workspace({
       )}
       {tab === 'Groups' && (
         <Groups
+          focusGroup={focusGroup}
           {...{ groups, name, run, persist, classId, reviewer, latest, check }}
           onSaved={() => setTab('Follow-up')}
         />
       )}
       {tab === 'Follow-up' && (
         <FollowUp
+          focusPlan={focusPlan?.id}
           {...{ plans, name, run, persist, practice, classId, subject }}
           initialSearch={initial ? target?.name : undefined}
         />

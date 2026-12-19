@@ -385,6 +385,7 @@ for (const size of [
       'reports',
       'ghana-reporting',
       'learner-profile',
+      'interventions',
       'timetable',
       'resources',
       'certificates',

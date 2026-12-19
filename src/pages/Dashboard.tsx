@@ -65,6 +65,11 @@ export function Dashboard() {
                 Backup
               </Button>
             )}
+            {teacher && (
+              <Link className="btn btn-secondary" to="/interventions">
+                Intervention dashboard
+              </Link>
+            )}
             <Link
               className="btn btn-primary"
               to={finance ? '/finance' : learner ? '/coursework' : '/reports'}

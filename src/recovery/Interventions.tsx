@@ -27,6 +27,7 @@ type Shared = {
   classId: string;
 };
 type GroupProps = Shared & {
+  focusGroup?: Group;
   groups: Group[];
   reviewer: string;
   onSaved: () => void;
@@ -66,6 +67,7 @@ export function Groups(props: GroupProps) {
 }
 
 function Review({
+  focusGroup,
   group,
   name,
   run,
@@ -88,7 +90,7 @@ function Review({
   );
   const earlier = prerequisite(skill);
   return (
-    <details className="lr-details">
+    <details className="lr-details" open={focusGroup === group || undefined}>
       <summary>
         {title(skill)} · {level} · {students.length}
       </summary>
@@ -203,6 +205,7 @@ function Review({
 }
 
 type FollowProps = Shared & {
+  focusPlan?: string;
   initialSearch?: string;
   plans: Intervention[];
   subject: string;
@@ -286,6 +289,7 @@ export function FollowUp(props: FollowProps) {
       const x = nextStep(a.document),
         y = nextStep(b.document);
       return (
+        Number(b.id === props.focusPlan) - Number(a.id === props.focusPlan) ||
         Number(x.stage === 'Complete') - Number(y.stage === 'Complete') ||
         x.date.localeCompare(y.date)
       );
@@ -358,6 +362,7 @@ export function FollowUp(props: FollowProps) {
 }
 
 function Plan({
+  focusPlan,
   plan,
   name,
   persist,
@@ -374,7 +379,7 @@ function Plan({
     return 'Updated plan for ' + name(plan.studentId);
   };
   return (
-    <details className="lr-details">
+    <details className="lr-details" open={focusPlan === plan.id || undefined}>
       <summary>
         {name(plan.studentId)} · {title(skill)} · {stage} {date}
         {stage !== 'Complete' && date < today() ? ' · Overdue' : ''}
