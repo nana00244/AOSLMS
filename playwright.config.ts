@@ -14,6 +14,7 @@ export default defineConfig({
         '**/learningRecovery.spec.ts',
         '**/teacherPlanner.spec.ts',
         '**/educationReporting.spec.ts',
+        '**/learnerProfile.spec.ts',
         '**/bece.spec.ts',
         '**/websiteBuilder.spec.ts',
         '**/studentAccess.spec.ts',

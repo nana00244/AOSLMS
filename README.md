@@ -6,6 +6,10 @@ School administration and learning management app with a deployed Supabase backe
 
 Use the [five commitments and release checks](docs/product-direction.md) when choosing work. Keep learner profiles current, give each learning gap a practical intervention and follow-up, include families without smartphones, and protect school operations during interruptions.
 
+## Learner profiles
+
+Teachers and administrators can [follow an individual learner from assessment to support, reassessment and family participation](docs/learner-profile.md). Apply `20261214064549_learner_family_participation.sql` and deploy the updated `learning-hub` function before publishing this client.
+
 ## Ghana reporting
 
 Administrators can [prepare and review school census, EMIS and improvement reports](docs/ghana-reporting.md) in **Ghana reporting**. Inputs and inventories sync across devices. Save fixed copies in History for later download or printing. Apply `20261213221449_ghana_reporting.sql` and deploy `ghana-reporting` before publishing this client.

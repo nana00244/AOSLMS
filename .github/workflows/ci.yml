@@ -22,6 +22,7 @@ jobs:
       - run: npm run test:backup
       - run: node scripts/test-report-attendance.mjs
       - run: node scripts/test-ghana-reporting.mjs
+      - run: node scripts/test-learner-profile.mjs
       - run: npm run format:check
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

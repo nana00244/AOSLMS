@@ -97,7 +97,7 @@ const schema = z.discriminatedUnion('action', [
     })
     .strict(),
 ]);
-const planView = (row: any) => ({
+export const planView = (row: any) => ({
   id: row.id,
   classId: row.class_id,
   studentId: row.student_id,
@@ -105,7 +105,7 @@ const planView = (row: any) => ({
   document: row.document,
   updatedAt: row.updated_at,
 });
-const attemptView = (row: any) => ({
+export const attemptView = (row: any) => ({
   ...row.document,
   id: row.id,
   classId: row.class_id,
@@ -161,18 +161,16 @@ export async function studyRequest(
     if (!validSubmission(s))
       return json({ error: 'Invalid practice paper or version. Start a new paper.' }, 400);
     const { id, subject, ...responses } = s;
-    const { error } = await client
-      .from('bece_attempts')
-      .upsert(
-        {
-          id,
-          student_id: user.studentId,
-          class_id: pupil.classId,
-          subject,
-          document: { ...responses, correct: grade(s) },
-        },
-        { onConflict: 'id', ignoreDuplicates: true },
-      );
+    const { error } = await client.from('bece_attempts').upsert(
+      {
+        id,
+        student_id: user.studentId,
+        class_id: pupil.classId,
+        subject,
+        document: { ...responses, correct: grade(s) },
+      },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
     if (error) throw error;
     const saved = await client
       .from('bece_attempts')

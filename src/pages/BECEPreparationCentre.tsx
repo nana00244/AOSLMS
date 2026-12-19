@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpenCheck,
   CalendarDays,
@@ -37,11 +38,24 @@ function Centre({ user }: { user: User }) {
   const staff = user.role !== 'Student';
   const key = 'aos.bece.v1.' + user.id + '.' + (user.studentId ?? 'preview');
   const [draft, setDraft] = useState(() => restore(key));
-  const [tab, switchTab] = useState('Practice');
+  const [params] = useSearchParams();
+  const target =
+    staff &&
+    data.students.find(
+      (s) =>
+        s.id === params.get('student') &&
+        (user.role === 'Administrator' || canTeach(user, s.classId)),
+    );
+  const direct = useRef(
+    target
+      ? { id: target.id, attempt: params.get('attempt'), subject: params.get('subject') }
+      : undefined,
+  );
+  const [tab, switchTab] = useState(target ? 'Results' : 'Practice');
   const [paper, select] = useState(papers[0]);
   const [rows, save] = useState<Attempt[]>([]);
   const recent = useRef(new Map<string, Attempt>());
-  const [choice, pick] = useState('');
+  const [choice, pick] = useState(target ? target.id : '');
   const [selected, show] = useState<Attempt>();
   const [refresh, reload] = useState(0);
   const [error, fail] = useState('');
@@ -57,6 +71,7 @@ function Centre({ user }: { user: User }) {
   const queue = history.filter((a) => a.mode === 'written' && !a.marks);
   const visible = pending ? queue : history;
   const change = (next: string) => {
+    direct.current = undefined;
     show(undefined);
     switchTab(next);
     filter(false);
@@ -68,6 +83,15 @@ function Centre({ user }: { user: User }) {
     fail('');
     attemptsFor(user.id)
       .then((list) => {
+        const link = direct.current;
+        if (active && link) {
+          show(
+            list.find(
+              (a) => a.studentId === link.id && a.id === link.attempt && a.subject === link.subject,
+            ),
+          );
+          direct.current = undefined;
+        }
         // A resumed mock may expire while the initial history request is still in flight.
         if (active)
           save(
@@ -173,7 +197,13 @@ function Centre({ user }: { user: User }) {
           {staff && (
             <label className="bc-hide">
               Learner
-              <select value={choice} onChange={(e) => pick(e.target.value)}>
+              <select
+                value={choice}
+                onChange={(e) => {
+                  direct.current = undefined;
+                  pick(e.target.value);
+                }}
+              >
                 <option value="">{tab === 'Results' ? 'All learners' : 'Select a learner'}</option>
                 {learners.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -198,6 +228,11 @@ function Centre({ user }: { user: User }) {
           )}
           {tab === 'Results' && !busy && !error && (
             <section className="bc-card bc-stack">
+              {staff && choice && (
+                <Link to={'/learner-profile?student=' + encodeURIComponent(choice)}>
+                  View learner profile
+                </Link>
+              )}
               <div className="bc-row">
                 <h2>Practice history</h2>
                 {staff && (

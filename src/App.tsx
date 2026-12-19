@@ -8,6 +8,7 @@ import {
   BookOpenCheck,
   LayoutDashboard,
   Users,
+  BookUser,
   BookOpen,
   ClipboardCheck,
   CalendarDays,
@@ -70,6 +71,7 @@ const LearningHub = lazy(() =>
 );
 const TeacherPlanner = lazy(() => import('./pages/TeacherPlanner'));
 const EducationReporting = lazy(() => import('./pages/EducationReporting'));
+const LearnerProfile = lazy(() => import('./pages/LearnerProfile'));
 const LearningRecovery = lazy(() =>
   import('./pages/LearningRecovery').then((m) => ({ default: m.LearningRecovery })),
 );
@@ -82,6 +84,12 @@ const nav = [
     roles: ['Administrator', 'Teacher', 'Student', 'Accountant'],
   },
   { label: 'Student directory', path: '/students', icon: Users, roles: ['Administrator'] },
+  {
+    label: 'Learner profiles',
+    path: '/learner-profile',
+    icon: BookUser,
+    roles: ['Administrator', 'Teacher'],
+  },
   {
     label: 'Attendance',
     path: '/attendance',
@@ -862,6 +870,12 @@ function Shell() {
                 </Suspense>,
               ],
               ['/timetable', <Timetable />],
+              [
+                '/learner-profile',
+                <Suspense fallback={<p role="status">Opening learner profile…</p>}>
+                  <LearnerProfile />
+                </Suspense>,
+              ],
               [
                 '/learning-hub',
                 <Suspense fallback={<p role="status">Loading Learning Hub…</p>}>

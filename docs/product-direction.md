@@ -8,9 +8,9 @@ Use these five commitments to choose and review work. Prioritise a missing step 
 
 ### 1. Every learner has a continuously updated learning profile
 
-[Learning recovery](../src/recovery/model.ts) selects the latest evidence for each learner and skill from Learning Hub, diagnostics, reassessments and retention checks. A teacher currently views this by subject. An unchecked skill has no score.
+[Learner profiles](learner-profile.md) brings together dated skill evidence from Learning Hub, diagnostics, reassessments and retention checks alongside gradebook and BECE performance. An unchecked skill has no score.
 
-**Next** — Show a dated history across terms, with the NaCCA indicator, source and teacher corrections. Link coursework and BECE items only where a teacher has confirmed the skill mapping. A whole-subject mark cannot establish mastery of one indicator.
+**Next** — Add a teacher correction trail for indicator evidence. Link coursework and BECE items only where a teacher has confirmed the skill mapping. A whole-subject mark cannot establish mastery of one indicator.
 
 **Check** — A newly enrolled learner starts with unchecked skills. A paper diagnostic and a later online attempt appear in order after sync. A late upload of older evidence preserves the current result. A class transfer preserves history and changes who may read it.
 
@@ -34,7 +34,9 @@ Use these five commitments to choose and review work. Prioritise a missing step 
 
 [Student records](../src/pages/Students.tsx) include guardian and phone fields. They do not establish a safe contact preference or confirm a family has received an activity.
 
-**Next** — Start with a printable take-home activity and return slip, plus school-recorded conversations by phone or in person. Ask for a preferred language and safe contact method. Offer an oral explanation and a no-phone route. Consider opt-in SMS after verifying cost, consent and delivery arrangements. Keep learner scores and sensitive details off shared phones.
+[Family participation](learner-profile.md) supports printable home activities and return slips. Staff can record oral feedback and link responses to the originating activity and skill. Pending entries can sync after an outage.
+
+**Next** — Add a family-approved contact preference and preferred language. Consider opt-in SMS after verifying cost, consent and delivery arrangements. Keep learner scores and sensitive details off shared phones.
 
 **Check** — A family without a phone can receive an activity, ask a question and return feedback. Staff can distinguish attempted contact, confirmed receipt and a response. Family participation never determines a learner's grade.
 
@@ -42,7 +44,7 @@ Use these five commitments to choose and review work. Prioritise a missing step 
 
 The [prepared workspace](offline-use.md) already retains authorised records and queues many edits. New sign-ins and some learning actions still require connectivity.
 
-**This release** — [Ghana reporting](ghana-reporting.md) addresses durable manual inputs, inventory and historical reports across devices. Verify a second authorised device can open a saved report after the live roster changes. The archived figures, period and review status must stay unchanged. A local copy must remain distinguishable from a confirmed cloud save.
+**Reporting** — [Ghana reporting](ghana-reporting.md) addresses durable manual inputs, inventory and historical reports across devices. Verify a second authorised device can open a saved report after the live roster changes. The archived figures, period and review status must stay unchanged. A local copy must remain distinguishable from a confirmed cloud save.
 
 **Next** — Test each teaching workflow on a prepared device with the network disabled. Extend durable offline capture to unsupported actions, starting with diagnostics and follow-up results.
 

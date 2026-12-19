@@ -1,0 +1,168 @@
+.uls,
+.uls-grid,
+.uls-main,
+.uls-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 14px;
+  align-content: start;
+}
+.uls {
+  color: var(--school-navy);
+  line-height: 1.55;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.uls :is(h2, h3, h4, p, ol, dl, dd) {
+  margin: 0;
+}
+.uls h2 {
+  font-size: var(--text-lg);
+}
+.uls h3 {
+  font-size: 1.1rem;
+}
+.uls h4 {
+  font-size: var(--text-md);
+}
+.uls :is(small, time) {
+  font-size: var(--text-xs);
+}
+.uls :is(small, p, time) {
+  color: var(--school-blue-muted);
+}
+.uls-grid {
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2fr);
+  align-items: start;
+}
+.uls-list {
+  display: grid;
+  gap: 4px;
+  max-height: 34rem;
+  overflow: auto;
+  padding: 3px;
+  min-width: 0;
+}
+.uls-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 12px;
+  background: var(--school-white);
+  color: var(--school-navy);
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.uls-list button:hover {
+  border-color: var(--school-blue);
+}
+.uls-list button[aria-pressed='true'] {
+  background: var(--school-blue-tint);
+  border-color: var(--school-blue);
+  box-shadow: inset 3px 0 var(--school-blue);
+}
+.uls-list button > span,
+.uls-plan h4,
+.uls li,
+.uls-links,
+.uls-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.uls-list button > span,
+.uls-plan h4 span {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.uls-list strong,
+.uls [data-level='Reteach'],
+.uls [data-due='true'] {
+  color: #952c21;
+}
+.uls [data-level='On track'] {
+  color: #196045;
+}
+.uls [data-level='Guided practice'] {
+  color: #835000;
+}
+.uls-main,
+.uls-plan,
+.uls-result {
+  padding: clamp(12px, 2vw, 20px);
+  background: var(--school-white);
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 12px;
+}
+.uls-plan {
+  gap: 8px;
+}
+.uls-result {
+  background: var(--school-blue-tint);
+  padding: 10px 14px;
+  justify-content: start;
+}
+.uls-result small {
+  margin-inline-start: auto;
+}
+.uls :is(summary, a) {
+  font-weight: 600;
+  color: var(--school-blue);
+  cursor: pointer;
+}
+.uls summary {
+  padding-block: 8px;
+}
+.uls a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  justify-self: start;
+}
+.uls-links {
+  justify-content: flex-start;
+}
+.uls-text {
+  white-space: pre-wrap;
+}
+.uls ol {
+  padding: 0;
+  list-style: none;
+  max-height: 25rem;
+  overflow: auto;
+}
+.uls li,
+.uls dl > div {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--school-blue-rule);
+}
+.uls dl > div {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.uls dt {
+  font-weight: 600;
+  flex: 0 1 115px;
+}
+.uls dd {
+  flex: 1 1 170px;
+}
+@media (max-width: 780px) {
+  .uls-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .uls-list {
+    max-height: 15rem;
+  }
+  .uls-result small {
+    margin-inline-start: 0;
+  }
+}

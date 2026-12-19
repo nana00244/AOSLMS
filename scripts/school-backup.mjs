@@ -18,6 +18,7 @@ const keys = {
   learning_hub_attempts: ['id'],
   learning_hub_readings: ['id'],
   learning_support_plans: ['id'],
+  learner_family_entries: ['id'],
   teaching_plans: ['id'],
   bece_attempts: ['id'],
   audit_log: ['id'],
@@ -284,6 +285,8 @@ function readManifest(bytes) {
   if (manifest.format !== format) throw Error('Unsupported backup.');
   // Authenticated v1 archives from before Ghana reporting have neither table.
   const reporting = ['ghana_reporting_drafts', 'ghana_reporting_history'];
+  if (!Object.hasOwn(manifest.summary, 'learner_family_entries'))
+    manifest.summary.learner_family_entries = { count: 0, digest: hash(Buffer.alloc(0)) };
   if (reporting.every((name) => !Object.hasOwn(manifest.summary, name))) {
     for (const name of reporting)
       manifest.summary[name] = { count: 0, digest: hash(Buffer.alloc(0)) };

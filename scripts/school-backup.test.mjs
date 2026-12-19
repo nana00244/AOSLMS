@@ -35,6 +35,9 @@ function school(source = false) {
     ];
     db.workspace_save_receipts = [{ actor: 'staff', operation_id: 'receipt', revision: 51 }];
     db.academic_year_archives = [{ year: '2025/2026', document: { grades: {} } }];
+    db.learner_family_entries = [
+      { id: 'note', document: { kind: 'Activity', subject: 'Science' } },
+    ];
     db.ghana_reporting_drafts = [{ school_year: '2026/2027', version: 2, inputs: { books: [] } }];
     db.ghana_reporting_history = [
       { id: 'report-1', snapshot: { sheets: [{ name: 'Enrolment' }] } },
@@ -104,6 +107,7 @@ test('encrypted school recovery retains records, multi-page history and every fi
   assert.equal(report.counts.learning_hub_attempts, 403);
   assert.equal(report.counts.learning_support_plans, 1);
   assert.equal(report.counts.teaching_plans, 1);
+  assert.equal(report.counts.learner_family_entries, 1);
   assert.equal(report.counts.ghana_reporting_drafts, 1);
   assert.equal(report.counts.ghana_reporting_history, 1);
   assert.equal(report.counts.bece_attempts, 1);

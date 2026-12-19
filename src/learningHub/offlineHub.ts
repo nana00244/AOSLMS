@@ -13,7 +13,10 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-async function transaction<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) {
+export async function learningTransaction<T>(
+  mode: IDBTransactionMode,
+  run: (s: IDBObjectStore) => IDBRequest<T>,
+) {
   const db = await open();
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction('entries', mode);
@@ -29,6 +32,7 @@ async function transaction<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore)
   });
 }
 
+const transaction = learningTransaction;
 const key = (...parts: string[]) => JSON.stringify(parts);
 export const cacheHub = (owner: string, snapshot: HubSnapshot) =>
   transaction('readwrite', (s) => s.put(snapshot, key('snapshot', owner)));
@@ -36,7 +40,10 @@ export const readCachedHub = (owner: string): Promise<HubSnapshot | undefined> =
   transaction('readonly', (s) => s.get(key('snapshot', owner)));
 /** Sign-out/access revocation clears the downloaded projection, never unsynced work. */
 export const forgetCachedHub = (owner: string) =>
-  transaction('readwrite', (s) => s.delete(key('snapshot', owner)));
+  transaction('readwrite', (s) => {
+    s.delete(ownerRange('learner', owner));
+    return s.delete(key('snapshot', owner));
+  });
 
 export const retainReading = (reading: PendingReading) =>
   transaction('readwrite', (s) => s.put(reading, key('reading', reading.owner, reading.id)));
@@ -79,7 +86,7 @@ export async function acknowledgeReading(owner: string, pendingId: string, readi
     };
   });
 }
-function ownerRange(kind: string, owner: string) {
+export function ownerRange(kind: string, owner: string) {
   const prefix = key(kind, owner).slice(0, -1) + ',';
   return IDBKeyRange.bound(prefix, prefix + '\uffff');
 }

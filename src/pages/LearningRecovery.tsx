@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Users, UserRound, CalendarCheck, RefreshCw, Send } from 'lucide-react';
 import { Button, Field, PageHeader } from '../components/ui';
 import { canTeach } from '../backendAccess';
@@ -48,8 +48,13 @@ export function LearningRecovery() {
 
 function Centre({ user }: { user: User }) {
   const { data, allowedClasses, notify } = useStore();
-  const [room, setRoom] = useState('');
-  const [course, setCourse] = useState('');
+  const [params] = useSearchParams();
+  const target = data.students.find(
+    (s) =>
+      s.id === params.get('student') && s.status === 'Active' && allowedClasses.includes(s.classId),
+  );
+  const [room, setRoom] = useState(target?.classId ?? '');
+  const [course, setCourse] = useState(params.get('subject') ?? '');
   const [plans, setPlans] = useState<PlanRecord[]>([]);
   const [hub, setHub] = useState<OfflineHubSnapshot>();
   const [version, setVersion] = useState(0);
@@ -148,6 +153,11 @@ function Centre({ user }: { user: User }) {
       )}
       {loading ? (
         <p role="status">Checking plans and Learning Hub results…</p>
+      ) : params.has('student') && !target ? (
+        <p role="alert">
+          This learner is no longer active in an assigned class.{' '}
+          <Link to="/learner-profile">Choose a learner</Link>
+        </p>
       ) : !classId ? (
         <p>No classes have been assigned.</p>
       ) : (
@@ -243,12 +253,22 @@ function Workspace({
   onAssign,
 }: WorkspaceProps) {
   const available = useMemo(() => skills.filter((s) => s.subject === subject), [subject]);
-  const [tab, setTab] = useState<Tab>('Diagnostic');
-  const [selected, setSelected] = useState(students[0].id);
+  const [params] = useSearchParams();
+  const target = students.find((s) => s.id === params.get('student'));
+  const initial = target && available.find((s) => s.id === params.get('skill'));
+  const [tab, setTab] = useState<Tab>(
+    initial && params.get('tab') === 'groups'
+      ? 'Groups'
+      : initial && params.get('tab') === 'follow-up'
+        ? 'Follow-up'
+        : 'Diagnostic',
+  );
+  const [selected, setSelected] = useState(target?.id ?? students[0].id);
   const student = students.find((s) => s.id === selected) ?? students[0];
   const [search, setSearch] = useState('');
   const levels = Array.from(new Set(available.map((s) => s.level))).sort(compareHubLevels);
   const [level, setLevel] = useState(() => {
+    if (initial) return initial.level;
     const year = Number(classId.match(/\d+/)?.[0]) + (/JHS/i.test(classId) ? 6 : 0);
     return levels.find((l) => Number(l.match(/\d+/)?.[0]) === year) ?? levels.at(-1)!;
   });
@@ -259,7 +279,7 @@ function Workspace({
         .toLowerCase()
         .includes(search.toLowerCase().trim()),
   );
-  const [skillId, setSkillId] = useState('');
+  const [skillId, setSkillId] = useState(initial?.id ?? '');
   const skill = options.find((s) => s.id === skillId) ?? options[0];
   const plans = records.filter(isIntervention);
   const latest = latestEvidence(students, subject, hub.attempts, records);
@@ -318,6 +338,9 @@ function Workspace({
           </button>
         ))}
       </nav>
+      <Link to={'/learner-profile?student=' + encodeURIComponent(student.id)}>
+        View {student.name}’s unified profile
+      </Link>
       {tab === 'Diagnostic' && (
         <div className="lr-columns">
           <section className="lr-panel lr-stack">
@@ -467,7 +490,10 @@ function Workspace({
         />
       )}
       {tab === 'Follow-up' && (
-        <FollowUp {...{ plans, name, run, persist, practice, classId, subject }} />
+        <FollowUp
+          {...{ plans, name, run, persist, practice, classId, subject }}
+          initialSearch={initial ? target?.name : undefined}
+        />
       )}
     </>
   );

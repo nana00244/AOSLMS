@@ -1,0 +1,106 @@
+.lp-page,
+.lp-select,
+.lp-tabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.lp-page {
+  color: var(--school-navy);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.lp-page :is(h2, h3, p) {
+  margin: 0;
+}
+.lp-page h2 {
+  font-size: var(--text-lg);
+}
+.lp-page small,
+.lp-info,
+.lp-tabs span {
+  font-size: var(--text-xs);
+  color: var(--school-blue-muted);
+}
+.lp-select {
+  grid-template-columns: 1fr 2fr;
+  align-items: end;
+}
+.lp-select > * {
+  min-width: 0;
+}
+.lp-page select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.lp-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.lp-summary {
+  background: var(--school-blue-tint);
+  border-left: 4px solid var(--school-blue);
+  padding: 16px;
+  border-radius: 6px;
+}
+.lp-summary p {
+  margin: 4px 0 0;
+}
+.lp-tabs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.lp-tabs button {
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 16px;
+}
+.lp-tabs button:hover,
+.lp-tabs button[aria-pressed='true'] {
+  background: var(--school-blue-tint);
+  border-color: var(--school-blue);
+  color: var(--school-blue);
+}
+.lp-tabs button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px var(--school-blue);
+}
+.lp-page .btn {
+  white-space: normal;
+  max-width: 100%;
+}
+.lp-page .uls {
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 14px;
+  background: white;
+}
+@media (max-width: 850px) {
+  .lp-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 570px) {
+  .lp-select {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-tabs button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .lp-tabs span {
+    font-size: 12px;
+  }
+}

@@ -203,6 +203,7 @@ function Review({
 }
 
 type FollowProps = Shared & {
+  initialSearch?: string;
   plans: Intervention[];
   subject: string;
   practice: (s: Skill, id: string, dueDate: string) => ReactNode;
@@ -266,7 +267,7 @@ function exportReport({ plans, name, classId, subject }: FollowProps) {
 export function FollowUp(props: FollowProps) {
   const { plans } = props;
   const [filter, setFilter] = useState('All');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(props.initialSearch ?? '');
   const visible = plans
     .filter((p) => {
       const { stage, date } = nextStep(p.document);

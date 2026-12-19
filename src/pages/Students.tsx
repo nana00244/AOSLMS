@@ -14,6 +14,7 @@ import {
   School,
   Trash2,
   KeyRound,
+  BookUser,
 } from 'lucide-react';
 import { today, uid, type Student } from '../data';
 import { useStore, csv } from '../store';
@@ -367,6 +368,16 @@ export function Students() {
                   </td>
                   <td>
                     <div className="row-actions">
+                      {isAdmin && (
+                        <Link
+                          className="icon-btn"
+                          to={'/learner-profile?student=' + encodeURIComponent(s.id)}
+                          aria-label={'Learning profile for ' + s.name}
+                          title="Open learner profile"
+                        >
+                          <BookUser size={16} />
+                        </Link>
+                      )}
                       {isAdmin && (
                         <Link
                           className="icon-btn"
