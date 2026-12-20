@@ -15,6 +15,7 @@ export default defineConfig({
         '**/teacherPlanner.spec.ts',
         '**/educationReporting.spec.ts',
         '**/schoolNetwork.spec.ts',
+        '**/proprietor.spec.ts',
         '**/learnerProfile.spec.ts',
         '**/interventionDashboard.spec.ts',
         '**/bece.spec.ts',

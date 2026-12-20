@@ -1,0 +1,170 @@
+import { beforeAll, afterAll, it, expect, vi } from 'vitest';
+import config from '../school-site.json';
+import { setup, records, verifyRecords, summary, type Workspace } from './model';
+import { digest } from '../../supabase/functions/school-exchange/reports';
+const campus = crypto.randomUUID();
+const settings = setup.parse({
+  name: 'Tema Basic',
+  year: '2025/2026',
+  region: 'Greater Accra',
+  district: 'Tema',
+  address: 'Community One',
+  classes: ['JHS 1'],
+  contact: 'Test Admin',
+  email: 'test@example.com',
+  phone: '0240000000',
+  term: 1,
+});
+const pupils = Array.from({ length: 10 }, (_, i) => ({
+  id: crypto.randomUUID(),
+  name: 'Test ' + i,
+  admission: String(i),
+  room: 'JHS 1',
+}));
+const register = Object.fromEntries(
+  pupils.map(({ id }, i) => [id + '|1|2025-09-01', i === 0 ? 'Absent' : 'Late']),
+);
+const marks = Object.fromEntries(pupils.map(({ id }, i) => [id + '|1|Science', i === 0 ? 0 : 100]));
+const w: Workspace = {
+  id: campus,
+  project: 'a'.repeat(20),
+  name: settings.name,
+  setup: settings,
+  records: records.parse({ pupils, register, marks }),
+  kind: 'hosted',
+  learners: 10,
+  revision: 2,
+  active: true,
+  changed_at: '',
+};
+const period = { year: settings.year, term: 1, from: '2025-09-01', asOf: '2025-09-05' };
+it('validates Ghana school setup and preserves prior enrolment and term records', () => {
+  expect(setup.safeParse({ ...settings, year: '2025/2027' }).success).toBe(false);
+  expect(setup.safeParse({ ...settings, classes: ['JHS 1', 'jhs 1'] }).success).toBe(false);
+  expect(setup.safeParse({ ...settings, phone: '+233240000000' }).success).toBe(true);
+  verifyRecords(w.records, settings);
+  expect(() =>
+    verifyRecords({ ...w.records, pupils: pupils.slice(1) }, settings, w.records),
+  ).toThrow(/removed/);
+  expect(() =>
+    verifyRecords(
+      { ...w.records, register: { [pupils[0].id + '|1|2025-09-06']: 'Present' } },
+      settings,
+    ),
+  ).toThrow(/attendance/);
+  expect(() =>
+    verifyRecords({ ...w.records, marks: {} }, { ...settings, term: 2 }, w.records),
+  ).toThrow(/current term/);
+  expect(() =>
+    verifyRecords({ ...w.records, marks: { ['unknown|1|Science']: 92 } }, settings),
+  ).toThrow(/marks/);
+});
+it('counts late attendance, preserves zero scores, hides small cohorts and keeps identifiers out', () => {
+  const r = summary(w, period);
+  expect(r.attendance).toEqual({ attended: 9, recorded: 10 });
+  expect(r.performance).toEqual({ points: 900, results: 10 });
+  expect(JSON.stringify(r)).not.toContain(pupils[0].id);
+  const limited = summary(
+    { ...w, records: { ...w.records, marks: Object.fromEntries(Object.entries(marks).slice(1)) } },
+    period,
+  );
+  expect(limited.performance).toBe(null);
+  expect(summary(w, { ...period, term: 2 }).attendance).toBeNull();
+});
+const mocks = vi.hoisted(() => ({ serviceClient: vi.fn() }));
+let handler: (request: Request) => Promise<Response>;
+vi.mock('../../supabase/functions/_shared/http.ts', async () => ({
+  ...(await import('../../supabase/functions/_shared/security')),
+  ...mocks,
+  serveApi: (fn: typeof handler) => {
+    handler = fn;
+  },
+}));
+beforeAll(async () => {
+  vi.stubGlobal('Deno', { env: { get: () => 'https://' + config.project + '.supabase.co' } });
+  const endpoint = '../../supabase/functions/proprietor/index.ts';
+  await import(/* @vite-ignore */ endpoint);
+});
+afterAll(() => vi.unstubAllGlobals());
+const send = (body: unknown, auth = true) =>
+  handler(
+    new Request('https://example.test/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(auth ? { Authorization: 'Bearer session' } : {}),
+      },
+      body: JSON.stringify(body),
+    }),
+  );
+function client() {
+  const user = {
+    id: crypto.randomUUID(),
+    app_metadata: { aos_portal: 'groups-v1' },
+    factors: [{ status: 'verified' }],
+  };
+  const rpc = vi.fn().mockResolvedValue({ data: {} });
+  const auth = {
+    getUser: vi.fn().mockResolvedValue({ data: { user } }),
+    getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: user.id, aal: 'aal2' } } }),
+    admin: { createUser: vi.fn().mockResolvedValue({ data: { user } }), deleteUser: vi.fn() },
+  };
+  const lookup = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    is: vi.fn().mockReturnThis(),
+    gt: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: null }),
+  };
+  mocks.serviceClient.mockReturnValue({ auth, rpc, from: () => lookup });
+  return { rpc, user, auth, lookup };
+}
+it('requires an MFA session, prevents client claims, rejects ordinary staff and anonymous access', async () => {
+  const { auth, rpc, user, lookup } = client();
+  expect((await send({ action: 'home' }, false)).status).toBe(401);
+  auth.getClaims.mockResolvedValueOnce({ data: { claims: { sub: user.id, aal: 'aal1' } } });
+  expect((await (await send({ action: 'home' })).json()).code).toBe('MFA_REQUIRED');
+  expect((await send({ action: 'claim', hash: 'bad' })).status).toBe(400);
+  user.app_metadata.aos_portal = '';
+  lookup.maybeSingle.mockResolvedValue({ data: { role: 'Teacher', active: true } });
+  expect((await send({ action: 'home' })).status).toBe(403);
+  expect(rpc).not.toHaveBeenCalled();
+});
+it('only stores invitation digests and checks the grant before creating an isolated Auth user', async () => {
+  const { rpc, user, lookup, auth } = client();
+  const { code } = await (await send({ action: 'invite', label: 'Manager' })).json();
+  expect(code).toMatch(/^grp_[0-9a-f]{64}$/);
+  expect(JSON.stringify(rpc.mock.calls)).not.toContain(code);
+  const input = {
+    action: 'activate',
+    code,
+    username: 'Proprietor.1',
+    password: 'temporary-test-password',
+  };
+  expect((await send(input, false)).status).toBe(400);
+  expect(auth.admin.createUser).not.toHaveBeenCalled();
+  lookup.maybeSingle.mockResolvedValue({ data: { id: 'invite' } });
+  expect((await send(input, false)).status).toBe(200);
+  expect(auth.admin.createUser).toHaveBeenCalledWith(
+    expect.objectContaining({
+      email: 'proprietor.1@groups.aoslms.invalid',
+      app_metadata: { aos_portal: 'groups-v1' },
+    }),
+  );
+  expect(rpc).toHaveBeenLastCalledWith('manage_aos_group', {
+    actor: user.id,
+    cmd: { action: 'claim', hash: await digest(code) },
+  });
+});
+it('requires a fresh reviewed report derived from the saved workspace', async () => {
+  const { rpc } = client();
+  rpc.mockResolvedValue({ data: w });
+  const body = { action: 'publish', period, campus, revision: 2 };
+  expect((await send({ ...body, revision: 1 })).status).toBe(409);
+  expect((await send({ ...body, entry: {} })).status).toBe(400);
+  const preview = await (await send(body)).json();
+  expect(preview.report).toEqual(summary(w, period));
+  expect((await send({ ...body, approval: '0'.repeat(64) })).status).toBe(409);
+  expect((await send({ ...body, approval: preview.approval })).status).toBe(200);
+  expect(rpc.mock.calls.at(-1)?.[1].cmd.entry.report).toEqual(preview.report);
+});

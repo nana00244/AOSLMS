@@ -631,6 +631,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(offlineAccessDisabledKey);
       }
       if (session) {
+        if (session.user.app_metadata?.aos_portal === 'groups-v1') {
+          clearWorkspace();
+          window.location.hash = '/proprietor';
+          return;
+        }
         const changedUser = owner.current !== session.user.id;
         if (changedUser) {
           mfaLocked.current = false;

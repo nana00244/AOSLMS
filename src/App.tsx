@@ -75,6 +75,7 @@ const LearningHub = lazy(() =>
 const TeacherPlanner = lazy(() => import('./pages/TeacherPlanner'));
 const EducationReporting = lazy(() => import('./pages/EducationReporting'));
 const SchoolNetwork = lazy(() => import('./pages/SchoolNetwork'));
+const Proprietor = lazy(() => import('./pages/Proprietor'));
 const LearnerProfile = lazy(() => import('./pages/LearnerProfile'));
 const InterventionDashboard = lazy(() => import('./pages/InterventionDashboard'));
 const LearningRecovery = lazy(() =>
@@ -386,6 +387,9 @@ function Login() {
               </Button>
             </form>
           )}
+          <Link className="login-public-link" to="/proprietor">
+            Group proprietor sign-in <ArrowRight size={15} />
+          </Link>
           <div className="login-help">
             {schoolSite.brand} Schools <span>·</span> Official School Information System & LMS
           </div>
@@ -962,10 +966,22 @@ function Shell() {
 }
 export default function App() {
   return (
+    <HashRouter>
+      <AppRoot />
+    </HashRouter>
+  );
+}
+function AppRoot() {
+  const location = useLocation();
+  if (location.pathname === '/proprietor')
+    return (
+      <Suspense fallback={<p role="status">Opening school group…</p>}>
+        <Proprietor />
+      </Suspense>
+    );
+  return (
     <StoreProvider>
-      <HashRouter>
-        <AppRoutes />
-      </HashRouter>
+      <AppRoutes />
     </StoreProvider>
   );
 }

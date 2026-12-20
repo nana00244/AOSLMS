@@ -315,16 +315,21 @@ function Workspace({
         title="Schools & integrations"
         description="Connect independent schools, compare the same reporting period and control who receives each report."
         actions={
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => {
-              clear();
-              void run(reload);
-            }}
-          >
-            <RefreshCw size={16} /> Refresh
-          </Button>
+          <>
+            <Link to="/proprietor" className="btn btn-primary">
+              Register or manage schools
+            </Link>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                clear();
+                void run(reload);
+              }}
+            >
+              <RefreshCw size={16} /> Refresh
+            </Button>
+          </>
         }
       />
       {error && (

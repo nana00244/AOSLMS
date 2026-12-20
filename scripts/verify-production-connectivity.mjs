@@ -7,6 +7,7 @@ const origin = JSON.parse(readFileSync(new URL('../src/school-site.json', import
 const endpoints = [
   'workspace',
   'school-exchange',
+  'proprietor',
   'ghana-reporting',
   'admin-create-user',
   'generate-report-remark',
