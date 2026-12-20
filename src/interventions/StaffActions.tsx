@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useStore } from '../store';
 import type { User } from '../data';
 import { profileAccess } from '../learnerProfile/permissions';
-import { learningTransaction as store } from '../learningHub/offlineHub';
+import { useReviewSync } from './useReviewSync';
 import { dashboard } from './model';
 import { useDashboard } from './useDashboard';
 import { reminders, type Reminder } from './reminders';
@@ -21,6 +21,7 @@ export type StaffFeed = Scope &
     result?: ReturnType<typeof dashboard>;
     daily: Reminder[];
     alerts: Reminder[];
+    reviewStatus: string;
     toggle: (item: Reminder) => void;
   };
 export function StaffActions({ overview, children }: Props) {
@@ -40,9 +41,8 @@ export function StaffActions({ overview, children }: Props) {
   ]);
   return <Feed key={cacheKey} {...{ overview, user, rooms, cacheKey, children }} />;
 }
-type Reviewed = { day: string; tokens: string[] };
 function Feed({ overview, user, rooms, cacheKey, children }: Props & Scope) {
-  const { data, notify } = useStore();
+  const { data } = useStore();
   const feed = useDashboard(user.id, cacheKey, overview);
   const { day, snapshot, pending } = feed;
   const year = data.settings.year;
@@ -50,34 +50,27 @@ function Feed({ overview, user, rooms, cacheKey, children }: Props & Scope) {
     () => snapshot && dashboard(user, data.students, snapshot, pending, day, year),
     [user, data.students, snapshot, pending, day, year],
   );
-  // Private to this account, permission scope and device. Cleared with the learner
-  // cache on sign out. Never write to the school record for an acknowledgement.
-  const key = cacheKey + ':reviewed';
-  const [saved, setSaved] = useState<Reviewed>();
-  useEffect(() => {
-    let active = true;
-    void store<Reviewed | undefined>('readonly', (s) => s.get(key))
-      .then((value) => {
-        if (active && value?.day === day) setSaved((old) => (old?.day === day ? old : value));
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [day, key]);
-  const seen = new Set(saved?.day === day ? saved.tokens : []);
-  function toggle(reminder: Reminder) {
-    if (reminder.reviewed) seen.delete(reminder.token);
-    else seen.add(reminder.token);
-    const next = { day, tokens: [...seen] };
-    setSaved(next);
-    void store('readwrite', (s) => s.put(next, key)).catch(() =>
-      notify('Review status is only available until you leave this page.'),
-    );
-  }
+  const tokens = useMemo(() => {
+    const actions = result?.actions ?? [];
+    return [
+      ...reminders(actions, user.role, 'today', day),
+      ...reminders(actions, user.role, 'alerts', day),
+    ].map((r) => r.token);
+  }, [result, user.role, day]);
+  const {
+    seen,
+    toggle,
+    status: reviewStatus,
+    refreshReviews,
+  } = useReviewSync({ owner: user.id, role: user.role, year, day, cacheKey, tokens });
   const actions = result?.actions ?? [];
   return children({
     ...feed,
+    refresh: () => {
+      feed.refresh();
+      refreshReviews();
+    },
+    reviewStatus,
     user,
     rooms,
     cacheKey,

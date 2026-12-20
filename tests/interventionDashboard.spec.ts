@@ -2,7 +2,15 @@ import { test, expect, type Page } from '@playwright/test';
 import { seed } from '../src/data';
 import { mockWorkspace } from './helpers/workspace';
 
-async function load(page: Page, role: 'Administrator' | 'Teacher' = 'Teacher') {
+import type { ReviewState } from '../src/interventions/reviewSync';
+function reviewCloud() {
+  return { records: new Map<string, ReviewState[]>(), fail: false };
+}
+async function load(
+  page: Page,
+  role: 'Administrator' | 'Teacher' = 'Teacher',
+  cloud = reviewCloud(),
+) {
   const state = seed();
   const teacher = state.users.find((u) => u.role === 'Teacher')!;
   const classId = teacher.classes[0];
@@ -64,6 +72,20 @@ async function load(page: Page, role: 'Administrator' | 'Teacher' = 'Teacher') {
     const body = route.request().postDataJSON();
     const ok = (json: unknown) => route.fulfill({ json });
     switch (body.action) {
+      case 'intervention-reviews': {
+        if (cloud.fail) return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+        expect(body.role).toBe(role);
+        const key = role + body.day;
+        const current = new Map((cloud.records.get(key) ?? []).map((row) => [row.key, row]));
+        for (const change of body.changes) {
+          const old = current.get(change.key);
+          if (!old || change.at > old.at || (change.at === old.at && !change.reviewed))
+            current.set(change.key, change);
+        }
+        const states = Array.from(current.values());
+        cloud.records.set(key, states);
+        return ok({ day: body.day, states });
+      }
       case 'intervention-dashboard':
         return denied
           ? route.fulfill({ status: 403, json: { error: 'Denied' } })
@@ -212,4 +234,114 @@ test('Intervention dashboard alerts headteachers, identifies the assigned teache
   await expect(board.getByText(/No persistent gaps/)).toBeVisible();
   await board.getByRole('button', { name: /Daily action list/ }).click();
   await expect(board.locator('article')).toHaveCount(2);
+});
+test('Intervention dashboard syncs marks and undo across two independent devices and retains offline changes after a failed save', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const second = await browser.newContext({ baseURL, serviceWorkers: 'block' });
+  try {
+    const phone = await second.newPage();
+    const cloud = reviewCloud();
+    const { board, pupil } = await load(page, 'Teacher', cloud);
+    const laptop = board;
+    await laptop.getByRole('button', { name: /Daily action list/ }).click();
+    await laptop.getByRole('button', { name: 'Mark reviewed' }).first().click();
+    const stored = () => Array.from(cloud.records.values()).flat();
+    await expect.poll(() => stored().length).toBe(1);
+    expect(JSON.stringify(stored())).not.toContain(pupil.id);
+    expect(stored()[0].key).toMatch(/^[a-f0-9]{64}$/);
+    const { board: mobile } = await load(phone, 'Teacher', cloud);
+    await mobile.getByRole('button', { name: /Daily action list/ }).click();
+    await expect(mobile.getByRole('button', { name: 'Undo review' })).toHaveCount(1);
+    await mobile.getByRole('button', { name: 'Undo review' }).click();
+    await expect.poll(() => stored()[0].reviewed).toBe(false);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(laptop.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(2);
+    await second.setOffline(true);
+    await mobile.getByRole('button', { name: 'Mark reviewed' }).first().click();
+    await expect(mobile.getByText(/review change saved on this device/)).toBeVisible();
+    await laptop.getByRole('button', { name: 'Mark reviewed' }).last().click();
+    await expect.poll(() => stored().length).toBe(2);
+    cloud.fail = true;
+    await second.setOffline(false);
+    await expect(mobile.getByText(/review change saved on this device/)).toBeVisible();
+    await phone.goto('/#/');
+    await expect(phone.locator('.ir-panel').getByText(/waiting to sync/)).toBeVisible();
+    cloud.fail = false;
+    await phone.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => stored().filter((c) => c.reviewed).length, { timeout: 12000 }).toBe(2);
+    await expect(
+      phone.locator('.ir-panel').getByText(/All current reminders reviewed/),
+    ).toBeVisible();
+    await laptop.getByRole('button', { name: 'Refresh' }).click();
+    await expect(laptop.getByRole('button', { name: 'Undo review' })).toHaveCount(2);
+  } finally {
+    await second.close();
+  }
+});
+test('Intervention dashboard migrates a same-day device review without overriding a newer cloud undo', async ({
+  page,
+}) => {
+  const cloud = reviewCloud();
+  const { board, pupil } = await load(page, 'Teacher', cloud);
+  const seedLegacy = async () =>
+    page.evaluate(
+      async (student) => {
+        const token = JSON.stringify([
+          'today',
+          student.classId,
+          JSON.stringify([
+            student.id,
+            'b7-math-add-fractions',
+            'd6363ef1-abb7-4eaa-951a-a3989740b422',
+          ]),
+          'Reassessment',
+          '2026-10-10',
+          '2026-10-01T10:00:00Z',
+          '2026-10-01',
+          ['all', 'gap', 'immediate', 'overdue'],
+        ]);
+        return new Promise<boolean>((resolve, reject) => {
+          const open = indexedDB.open('aos-offline-learning', 1);
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('entries', 'readwrite');
+            const entries = tx.objectStore('entries');
+            const read = entries.getAllKeys();
+            let found = false;
+            read.onsuccess = () => {
+              const key = read.result.find(
+                (k) => String(k).includes('interventions-v1') && !String(k).endsWith(':reviewed'),
+              );
+              if (!key) return;
+              found = true;
+              entries.put(
+                { day: new Date().toISOString().slice(0, 10), tokens: [token] },
+                key + ':reviewed',
+              );
+            };
+            tx.oncomplete = () => {
+              db.close();
+              resolve(found);
+            };
+            tx.onabort = () => reject(tx.error);
+          };
+        });
+      },
+      { id: pupil.id, classId: pupil.classId },
+    );
+  await expect.poll(seedLegacy).toBe(true);
+  await page.reload();
+  await board.getByRole('button', { name: /Daily action list/ }).click();
+  await expect(board.getByRole('button', { name: 'Undo review' })).toHaveCount(1);
+  await expect.poll(() => [...cloud.records.values()].flat().length).toBe(1);
+  await board.getByRole('button', { name: 'Undo review' }).click();
+  await expect.poll(() => [...cloud.records.values()].flat()[0].reviewed).toBe(false);
+  await seedLegacy();
+  await page.reload();
+  await expect(board.getByText(/2 actions · 2 to review/)).toBeVisible();
+  await expect(board.getByText(/waiting to sync/)).toHaveCount(0);
+  await expect(board.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(2);
 });

@@ -7,7 +7,17 @@ export default function ReminderPanel() {
   return <StaffActions overview>{(feed) => <Preview {...feed} />}</StaffActions>;
 }
 
-function Preview({ user, day, alerts, daily, snapshot, busy, warning, result }: StaffFeed) {
+function Preview({
+  user,
+  day,
+  alerts,
+  daily,
+  reviewStatus,
+  snapshot,
+  busy,
+  warning,
+  result,
+}: StaffFeed) {
   const head = user.role === 'Administrator';
   const rows = head ? alerts : daily;
   const waiting = rows.filter((r) => !r.reviewed);
@@ -36,6 +46,7 @@ function Preview({ user, day, alerts, daily, snapshot, busy, warning, result }: 
         </Link>
       </header>
       <div role="status">
+        {reviewStatus && <p>{reviewStatus}</p>}
         {warning && (
           <p>
             {warning}{' '}
@@ -72,7 +83,7 @@ function Preview({ user, day, alerts, daily, snapshot, busy, warning, result }: 
         ) : (
           <p>
             {rows.length
-              ? 'All current reminders reviewed for today on this device.'
+              ? 'All current reminders reviewed for today.'
               : !result?.checked
                 ? 'No skill evidence available yet.'
                 : head

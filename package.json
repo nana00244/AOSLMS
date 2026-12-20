@@ -13,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 3000",
     "test": "vitest run",
     "test:database": "node scripts/test-incremental-storage.mjs",
+    "test:reviews": "node scripts/test-intervention-reviews.mjs",
     "test:hub-database": "node scripts/test-hub-summary.mjs",
     "school:backup": "node scripts/school-backup.mjs",
     "test:backup": "node --test scripts/school-backup.test.mjs",

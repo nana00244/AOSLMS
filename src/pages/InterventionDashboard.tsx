@@ -49,6 +49,7 @@ function Board({
   day,
   daily,
   alerts,
+  reviewStatus,
   toggle,
 }: StaffFeed) {
   const { data } = useStore();
@@ -138,6 +139,7 @@ function Board({
         }
       />
       <div className="iv-status" role="status">
+        {reviewStatus && <strong>{reviewStatus}</strong>}
         {busy && <span>Checking records…</span>}
         {warning && <strong>{warning}</strong>}
         {result && (
@@ -187,8 +189,8 @@ function Board({
                     ' days for immediate support or a change of approach. The first low result after the last score of 80% or higher starts the clock.'}
               </p>
               <p>
-                Reviewed reminders move to the end on this device. Unresolved work returns tomorrow.
-                Reviewing does not change school records.
+                Reviews sync across devices signed in to your account. Unresolved work returns
+                tomorrow. Reviewing does not change school records.
               </p>
             </div>
           )}

@@ -6,6 +6,7 @@ import { gradePractice, learnerLesson, manages, profileUser, requestSchema } fro
 import { studyRequest, studyActions } from './study.ts';
 import { profileRequest } from './profile.ts';
 import { dashboardRequest } from './dashboard.ts';
+import { reviewRequest } from './reviews.ts';
 import { plannerRequest } from './planner.ts';
 import bank from './adaptive.ts';
 import type { NaccaQuestion } from '../../../src/nacca/types.ts';
@@ -60,6 +61,7 @@ serveApi(async (request) => {
     if (!['Administrator', 'Teacher', 'Student'].includes(user.role))
       return json({ error: 'Learning Hub access is unavailable for this role' }, 403);
     const raw = await readJson(request, 1024 * 1024);
+    if (raw?.action === 'intervention-reviews') return await reviewRequest(client, user, raw);
     if (raw?.action === 'learner-profile' || raw?.action === 'family-entry')
       return await profileRequest(client, user, raw, indicators);
     if (

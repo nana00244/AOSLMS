@@ -120,6 +120,14 @@ interface Store {
   toggleTheme: () => void;
 }
 const Context = createContext<Store>(null!);
+function syncStaffChanges(profile: { id: string; role: string }) {
+  void import('./learnerProfile/api')
+    .then(({ syncFamily }) => syncFamily(profile.id))
+    .catch(() => {});
+  void import('./interventions/reviewSync')
+    .then(({ syncReviews }) => syncReviews({ owner: profile.id, role: profile.role }))
+    .catch(() => {});
+}
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<State>(emptyState);
   const dataRef = useRef(data);
@@ -699,9 +707,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void retrySaves().catch(() => {});
         const profile = dataRef.current.users.find((u) => u.id === owner.current);
         if (profile?.active && (profile.role === 'Teacher' || profile.role === 'Administrator'))
-          void import('./learnerProfile/api')
-            .then(({ syncFamily }) => syncFamily(profile.id))
-            .catch(() => {});
+          syncStaffChanges(profile);
         if (profile?.studentId)
           void import('./learningHub/api')
             .then(({ syncHubOffline }) => syncHubOffline(profile.id, profile.studentId))
@@ -724,9 +730,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else if (navigator.onLine && document.visibilityState !== 'hidden') {
         const profile = dataRef.current.users.find((u) => u.id === owner.current);
         if (profile?.active && (profile.role === 'Teacher' || profile.role === 'Administrator'))
-          void import('./learnerProfile/api')
-            .then(({ syncFamily }) => syncFamily(profile.id))
-            .catch(() => {});
+          syncStaffChanges(profile);
         if (profile?.studentId)
           void import('./learningHub/api')
             .then(({ syncHubOffline }) => syncHubOffline(profile.id, profile.studentId))
