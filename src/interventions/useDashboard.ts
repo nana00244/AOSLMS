@@ -5,6 +5,7 @@ import { pendingFamily } from '../learnerProfile/api';
 import type { FamilyLink } from '../learnerProfile/familyModel';
 import type { Snapshot } from './model';
 import { useStore } from '../store';
+import { today } from '../data';
 
 function valid(data: Snapshot | undefined): data is Snapshot {
   return (
@@ -14,27 +15,41 @@ function valid(data: Snapshot | undefined): data is Snapshot {
   );
 }
 
-export function useDashboard(owner: string, key: string) {
+export function useDashboard(owner: string, key: string, overview = false) {
   const { connected, workspaceRevision } = useStore();
   const [version, setVersion] = useState(0);
   const [busy, loading] = useState(true);
   const [warning, warn] = useState('');
   const [snapshot, show] = useState<Snapshot>();
   const [pending, setPending] = useState<FamilyLink[]>([]);
+  const [day, setDay] = useState(today);
   const refresh = () => setVersion((n) => n + 1);
   useEffect(() => {
     const check = () => {
-      if (document.visibilityState === 'visible') refresh();
+      if (document.visibilityState === 'visible') {
+        setDay(today());
+        refresh();
+      }
     };
-    const timer = setInterval(check, 90000);
+    const timer = setInterval(check, overview ? 300000 : 90000);
+    const midnight = setTimeout(
+      () => {
+        setDay(today());
+        refresh();
+      },
+      Date.parse(day + 'T00:00:00Z') + 86400000 - Date.now() + 100,
+    );
+    document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);
     window.addEventListener('aos-family-synced', refresh);
     return () => {
       clearInterval(timer);
+      clearTimeout(midnight);
+      document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
       window.removeEventListener('aos-family-synced', refresh);
     };
-  }, []);
+  }, [day, overview]);
   useEffect(() => {
     let active = true;
     async function load() {
@@ -87,5 +102,5 @@ export function useDashboard(owner: string, key: string) {
       active = false;
     };
   }, [owner, key, connected, workspaceRevision, version]);
-  return { busy, warning, snapshot, pending, refresh, connected };
+  return { busy, warning, snapshot, pending, refresh, connected, day };
 }

@@ -4,6 +4,7 @@ import { hubLessons } from '../src/learningHub/catalog.ts';
 import { naccaQuestions, naccaIndicators } from '../src/learningHub/naccaBank.ts';
 import { indicatorLessonId } from '../src/learningHub/indicatorLessonId.ts';
 import { answerFromFormula } from './check-answer-formula.mjs';
+import { skills } from '../src/recovery/content.ts';
 
 const checkOnly = process.argv.includes('--check');
 const ids = new Set();
@@ -93,6 +94,15 @@ function publish(name, data) {
 }
 publish('adaptive-bank', { indicators, questions });
 publish('lesson-catalog', hubLessons);
+// The staff overview and reminder service only need the labels of assessable skills.
+const indexPath = 'src/recovery/skillIndex.json';
+const index = JSON.stringify(
+  skills.map(({ id, subject, code, sub_strand }) => [id, subject, code, sub_strand]),
+);
+if (checkOnly) {
+  if (readFileSync(indexPath, 'utf8').trim() !== index)
+    throw Error(indexPath + ' is out of date. Run npm run grading:generate.');
+} else writeFileSync(indexPath, index + '\n');
 console.log(
   'Verified',
   questions.length,

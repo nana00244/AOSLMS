@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { today, type Student } from '../data';
 import type { PlanRecord } from '../studyApi';
 import type { HubAttempt } from '../learningHub/types';
-import { prerequisite, title, lessonDraft, type Skill } from '../recovery/content';
+import { skillById, prerequisite, title, lessonDraft, type Skill } from '../recovery/content';
 import { band, nextStep, percentage, type Result, type Support } from '../recovery/model';
 import { learnerSkills } from './skillsModel';
 import './skills.css';
@@ -136,7 +136,8 @@ export function Skills({ student, plans, attempts, focus, onFocus }: Props) {
         </Link>
       </section>
     );
-  const { skill, latest, support, timeline } = selected;
+  const { latest, support, timeline } = selected;
+  const skill = skillById.get(selected.skill.id)!;
   const hasGap = band(latest) !== 'On track';
   const open = support.some((p) => !p.document.retention);
   const prior = hasGap ? prerequisite(skill) : undefined;

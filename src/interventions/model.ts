@@ -3,12 +3,19 @@ import type { EvidenceSet } from '../learnerProfile/api';
 import { validReply, type FamilyLink } from '../learnerProfile/familyModel';
 import { profileAccess } from '../learnerProfile/permissions';
 import { learnerSkills, type SkillRecord } from '../learnerProfile/skillsModel';
-import { skillById, title } from '../recovery/content';
-import { band, nextStep, percentage, type Intervention } from '../recovery/model';
+import {
+  skillLabels as skillById,
+  band,
+  nextStep,
+  percentage,
+  type Intervention,
+} from '../recovery/outcomes';
+const title = (skill: SkillRecord['skill']) => skill.code + ' · ' + skill.sub_strand;
 
 export type Snapshot = Pick<EvidenceSet, 'plans' | 'attempts' | 'asOf'> & {
   pupils: Pick<Student, 'id' | 'classId'>[];
   family: FamilyLink[];
+  gapStarts?: { studentId: string; skillId: string; since: string }[];
 };
 export const labels = {
   all: 'All actions',
@@ -32,6 +39,8 @@ export type Action = {
   action: string;
   href: string;
   profile: string;
+  gapSince?: string;
+  event?: string;
 };
 function byStudent<T extends { studentId: string }>(rows: T[]) {
   const result = new Map<string, T[]>();
@@ -42,7 +51,7 @@ function byStudent<T extends { studentId: string }>(rows: T[]) {
   }
   return result;
 }
-function skillActions(student: Student, row: SkillRecord, day: string): Action[] {
+function skillActions(student: Student, row: SkillRecord, day: string, since?: string): Action[] {
   const { skill, latest, support } = row;
   const gap = band(latest) !== 'On track';
   const current = [...support].sort(
@@ -88,6 +97,8 @@ function skillActions(student: Student, row: SkillRecord, day: string): Action[]
     if (plan) params.set('plan', plan.id);
     return {
       key: JSON.stringify([student.id, skill.id, plan?.id]),
+      gapSince: categories.includes('gap') && since && since <= latest.date ? since : undefined,
+      event: latest.recordedAt,
       student,
       subject: skill.subject,
       topic: title(skill),
@@ -132,6 +143,7 @@ export function dashboard(
   const visible = roster.filter((s) => rooms.get(s.id) === s.classId);
   const plans = byStudent(snapshot.plans);
   const attempts = byStudent(snapshot.attempts);
+  const starts = byStudent(snapshot.gapStarts ?? []);
   const links = new Map(snapshot.family.map((e) => [e.id, e]));
   for (const e of local)
     if (!links.has(e.id) && e.year === year) links.set(e.id, { ...e, pending: true });
@@ -153,7 +165,9 @@ export function dashboard(
       day,
     );
     if (records.length) checked++;
-    for (const row of records) actions.push(...skillActions(student, row, day));
+    const ages = new Map(starts.get(id)?.map((e) => [e.skillId, e.since]));
+    for (const row of records)
+      actions.push(...skillActions(student, row, day, ages.get(row.skill.id)));
     const entries = (family.get(id) ?? []).filter(allowed);
     const answered = new Set<string>();
     for (const e of entries) {

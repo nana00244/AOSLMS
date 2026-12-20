@@ -3,6 +3,8 @@ import type { User } from '../../../src/data.ts';
 import { profileAccess } from '../../../src/learnerProfile/permissions.ts';
 import { json } from '../_shared/http.ts';
 import { planView } from './study.ts';
+import { learnerSkills, openSince } from '../../../src/learnerProfile/skillsModel.ts';
+import type { HubAttempt } from '../../../src/learningHub/types.ts';
 
 type Pupil = { id: string; classId: string; status: string };
 
@@ -27,7 +29,8 @@ export async function dashboardRequest(
     profileAccess(user, r.class_id, r.subject);
   const plans = [],
     family = [],
-    attempts = [];
+    attempts = [],
+    gapStarts = [];
   const asOf = new Date().toISOString();
   async function collect(batch: string[]) {
     const read = (table: string, columns: string) =>
@@ -95,8 +98,9 @@ export async function dashboardRequest(
         d;
       return [{ id, studentId, classId, year, subject, skillId, planId, kind, date, due, replyTo }];
     });
-    // One most recent Hub result per learner and indicator is enough for triage.
-    const latest = new Map<string, (typeof practice)[number]>();
+    // Calculate the age before reducing the history to a single result for the client.
+    const latest = new Map<string, HubAttempt>();
+    const history = new Map<string, HubAttempt[]>();
     for (const r of practice) {
       const room = rooms.get(r.student_id),
         skill = skills.get(r.lesson_id);
@@ -113,13 +117,7 @@ export async function dashboardRequest(
       )
         continue;
       const key = JSON.stringify([r.student_id, r.lesson_id]);
-      if (!latest.has(key) || Date.parse(latest.get(key).created_at) < Date.parse(r.created_at))
-        latest.set(key, r);
-    }
-    return {
-      plans: visiblePlans,
-      family: visibleEntries,
-      attempts: Array.from(latest.values(), (r) => ({
+      const attempt: HubAttempt = {
         id: r.id,
         studentId: r.student_id,
         lessonId: r.lesson_id,
@@ -128,7 +126,31 @@ export async function dashboardRequest(
         correct: r.correct,
         total: r.total,
         score: r.score,
-      })),
+      };
+      const previous = latest.get(key);
+      if (!previous || Date.parse(previous.createdAt) < Date.parse(attempt.createdAt))
+        latest.set(key, attempt);
+      const list = history.get(r.student_id) ?? [];
+      list.push(attempt);
+      history.set(r.student_id, list);
+    }
+    const starts = batch.flatMap((id) => {
+      const records = learnerSkills(
+        { id },
+        visiblePlans.filter((p) => p.studentId === id),
+        history.get(id) ?? [],
+        asOf.slice(0, 10),
+      );
+      return records.flatMap((row) => {
+        const since = openSince(row);
+        return since ? [{ studentId: id, skillId: row.skill.id, since }] : [];
+      });
+    });
+    return {
+      plans: visiblePlans,
+      family: visibleEntries,
+      attempts: Array.from(latest.values()),
+      gapStarts: starts,
     };
   }
   for (let i = 0; i < pupils.length; i += 96) {
@@ -139,7 +161,8 @@ export async function dashboardRequest(
       plans.push(...batch.plans);
       family.push(...batch.family);
       attempts.push(...batch.attempts);
+      gapStarts.push(...batch.gapStarts);
     }
   }
-  return json({ asOf, pupils, plans, family, attempts });
+  return json({ asOf, pupils, plans, family, attempts, gapStarts });
 }

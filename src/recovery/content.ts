@@ -1,7 +1,7 @@
-import { indicatorLessonId } from '../learningHub/indicatorLessonId';
-import { naccaIndicators, naccaQuestions } from '../learningHub/naccaBank';
-import type { NaccaQuestion, NaccaIndicator } from '../nacca/types';
-import { supplementalChecks } from './supplement';
+import { indicatorLessonId } from '../learningHub/indicatorLessonId.ts';
+import { naccaIndicators, naccaQuestions } from '../learningHub/naccaBank.ts';
+import type { NaccaQuestion, NaccaIndicator } from '../nacca/types.ts';
+import { supplementalChecks } from './supplement.ts';
 
 export type Skill = NaccaIndicator & { id: string; items: NaccaQuestion[] };
 export type Stage = 'Diagnostic' | 'Reassessment' | 'Retention';

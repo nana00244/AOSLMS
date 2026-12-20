@@ -117,3 +117,36 @@ it('blocks learners, finance and inactive staff before reading their data', asyn
     expect(response.status).toBe(403);
   }
 });
+it('derives gap starts before compacting practice and drops earlier, unrelated and resolved gaps', async () => {
+  const id = 'b7-math-add-fractions';
+  const science = 'b7-science-elements';
+  const bank = new Map([
+    [id, { subject: 'Mathematics' }],
+    [science, { subject: 'Science' }],
+  ]);
+  const attempt = (date, correct, lesson_id = id) => ({
+    ...hub,
+    id: date,
+    lesson_id,
+    correct,
+    created_at: date + 'T08:00:00Z',
+  });
+  const history = [
+    attempt('2026-10-09', 2),
+    attempt('2026-10-01', 1),
+    attempt('2026-10-05', 4),
+    attempt('2026-10-07', 3),
+    attempt('2026-10-08', 1, science),
+  ];
+  const readRows = async (query) => {
+    const rows = query();
+    return rows[0]?.lesson_id ? history : rows;
+  };
+  const response = await dashboardRequest(client, teacher, roster, bank, readRows);
+  const data = await response.json();
+  expect(data.attempts.map((a) => a.id)).toEqual(['2026-10-09']);
+  expect(data.gapStarts).toEqual([{ studentId: 'one', skillId: id, since: '2026-10-07' }]);
+  history.push(attempt('2026-10-10', 4));
+  const cleared = await dashboardRequest(client, teacher, roster, bank, readRows);
+  expect((await cleared.json()).gapStarts).toEqual([]);
+});

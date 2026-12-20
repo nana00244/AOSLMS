@@ -1,7 +1,7 @@
-import { today, type Student } from '../data';
-import type { PlanRecord } from '../studyApi';
-import type { HubAttempt } from '../learningHub/types';
-import { skillById, type Skill } from '../recovery/content';
+import { today, type Student } from '../data.ts';
+import type { PlanRecord } from '../studyApi.ts';
+import type { HubAttempt } from '../learningHub/types.ts';
+import { skillLabels as skillById } from '../recovery/outcomes.ts';
 import {
   band,
   isIntervention,
@@ -10,10 +10,10 @@ import {
   validResult,
   type Evidence,
   type Intervention,
-} from '../recovery/model';
+} from '../recovery/outcomes.ts';
 
 export type SkillRecord = {
-  skill: Skill;
+  skill: NonNullable<ReturnType<typeof skillById.get>>;
   latest: Evidence;
   timeline: Evidence[];
   support: Intervention[];
@@ -24,7 +24,7 @@ const byEventDate = (a: Evidence, b: Evidence) =>
   b.date.localeCompare(a.date) || Date.parse(b.recordedAt) - Date.parse(a.recordedAt);
 
 export function learnerSkills(
-  student: Student,
+  student: Pick<Student, 'id'>,
   plans: PlanRecord[],
   attempts: HubAttempt[],
   asOf = today(),
@@ -125,6 +125,17 @@ export function learnerSkills(
       byEventDate(a.latest, b.latest) ||
       a.skill.id.localeCompare(b.skill.id),
   );
+}
+
+// The current gap begins after the most recent on-track result. A later low
+// score adds evidence, but does not restart the clock.
+export function openSince(row: SkillRecord) {
+  let first: string | undefined;
+  for (const result of row.timeline) {
+    if (band(result) === 'On track') break;
+    first = result.date;
+  }
+  return first;
 }
 
 export function skillSummary(

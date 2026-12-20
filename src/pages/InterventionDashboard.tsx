@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -14,16 +14,12 @@ import {
 } from 'lucide-react';
 import { Button, Field, PageHeader } from '../components/ui';
 import { useStore } from '../store';
-import { today, type User } from '../data';
+import type { User } from '../data';
 import { profileAccess } from '../learnerProfile/permissions';
-import {
-  dashboard,
-  labels,
-  learnerCount,
-  type Action,
-  type Category,
-} from '../interventions/model';
-import { useDashboard } from '../interventions/useDashboard';
+import { labels, learnerCount, type Action, type Category } from '../interventions/model';
+import { StaffActions, type StaffFeed } from '../interventions/StaffActions';
+import { standardDays, urgentDays, type Reminder } from '../interventions/reminders';
+import '../interventions/reminders.css';
 import '../interventions/dashboard.css';
 
 const icons = {
@@ -37,36 +33,47 @@ const icons = {
 const categories = Object.keys(labels) as Category[];
 
 export default function InterventionDashboard() {
-  const { user, data, allowedClasses } = useStore();
-  if (!user?.active || !['Administrator', 'Teacher'].includes(user.role))
-    return <p>Teaching staff access required.</p>;
-  const rooms = allowedClasses.filter((room) => profileAccess(user, room));
-  if (!rooms.length) return <p>No teaching classes assigned.</p>;
-  const cacheKey = JSON.stringify([
-    'learner',
-    user.id,
-    'interventions-v1',
-    user.role,
-    rooms,
-    user.classAllowedSubjects,
-    data.settings.year,
-  ]);
-  return <Board key={cacheKey} {...{ user, rooms, cacheKey }} />;
+  return <StaffActions>{(feed) => <Board {...feed} />}</StaffActions>;
 }
 
 const count = (n: number, label: string) => n + ' ' + label + (n === 1 ? '' : 's');
-function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKey: string }) {
+function Board({
+  user,
+  rooms,
+  snapshot,
+  busy,
+  refresh,
+  warning,
+  connected,
+  result,
+  day,
+  daily,
+  alerts,
+  toggle,
+}: StaffFeed) {
   const { data } = useStore();
-  const { snapshot, busy, refresh, warning, connected, pending } = useDashboard(user.id, cacheKey);
   const [params, setParams] = useSearchParams();
   const [printing, print] = useState(false);
   const [limit, show] = useState(30);
-  const day = today();
-  const year = data.settings.year;
-  const result = useMemo(
-    () => snapshot && dashboard(user, data.students, snapshot, pending, day, year),
-    [user, data.students, snapshot, pending, day, year],
-  );
+  const head = user.role === 'Administrator';
+  const list =
+    params.get('list') === 'today'
+      ? 'today'
+      : head && params.get('list') === 'alerts'
+        ? 'alerts'
+        : 'all';
+  const alertsReady = Array.isArray(snapshot?.gapStarts);
+  const reminders = list === 'today' ? daily : list === 'alerts' && alertsReady ? alerts : [];
+  const byKey = new Map(reminders.map((r) => [r.item.key, r]));
+  const pendingCount = (rows: Reminder[]) => rows.filter((r) => !r.reviewed).length;
+  function switchList(next: string) {
+    const updates = new URLSearchParams(params);
+    updates.delete('view');
+    if (next === 'all') updates.delete('list');
+    else updates.set('list', next);
+    setParams(updates, { replace: true });
+    show(30);
+  }
   const actions = result?.actions ?? [];
   const courses = [...new Set(actions.map((a) => a.subject))].sort();
   const category = categories.find((k) => params.get('view') === k) ?? 'all';
@@ -82,7 +89,18 @@ function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKe
         value.toLowerCase().includes(query),
       ),
   );
-  const rows = scoped.filter((a) => a.categories.includes(category));
+  const matches = new Set(scoped.map((a) => a.key));
+  const filtered = reminders.filter((r) => matches.has(r.item.key));
+  const rows =
+    list === 'all'
+      ? scoped.filter((a) => a.categories.includes(category))
+      : filtered.map((r) => r.item);
+  const heading =
+    list === 'today'
+      ? 'Daily action list'
+      : list === 'alerts'
+        ? 'Headteacher alerts'
+        : labels[category];
   function change(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -143,6 +161,37 @@ function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKe
       )}
       {snapshot && (
         <>
+          <div className="ir-views" role="group" aria-label="Intervention lists">
+            <button aria-pressed={list === 'all'} onClick={() => switchList('all')}>
+              Dashboard
+            </button>
+            <button aria-pressed={list === 'today'} onClick={() => switchList('today')}>
+              Daily action list <b>{pendingCount(daily)}</b>
+            </button>
+            {head && (
+              <button aria-pressed={list === 'alerts'} onClick={() => switchList('alerts')}>
+                Headteacher alerts <b>{alertsReady ? pendingCount(alerts) : '—'}</b>
+              </button>
+            )}
+          </div>
+          {list !== 'all' && (
+            <div className="ir-guide">
+              <strong>{day} · Ghana time</strong>
+              <p>
+                {list === 'today'
+                  ? 'Due and missed checks, lessons ready to teach, unplanned support, changes of approach and family replies due by today.'
+                  : 'A gap triggers an alert after ' +
+                    standardDays +
+                    ' calendar days, or ' +
+                    urgentDays +
+                    ' days for immediate support or a change of approach. The first low result after the last score of 80% or higher starts the clock.'}
+              </p>
+              <p>
+                Reviewed reminders move to the end on this device. Unresolved work returns tomorrow.
+                Reviewing does not change school records.
+              </p>
+            </div>
+          )}
           <div className="iv-filters">
             <Field label="Class">
               <select value={room} onChange={(e) => change('class', e.target.value)}>
@@ -170,38 +219,40 @@ function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKe
             </Field>
             <Button
               variant="secondary"
-              disabled={!params.size}
+              disabled={!room && !subject && !search && category === 'all'}
               onClick={() => {
-                setParams({}, { replace: true });
+                setParams(list === 'all' ? {} : { list }, { replace: true });
                 show(30);
               }}
             >
               Clear filters
             </Button>
           </div>
-          <div className="iv-tiles" role="group" aria-label="Filter actions by priority">
-            {categories.map((k) => {
-              const Icon = icons[k];
-              const total = learnerCount(scoped, k);
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  data-category={k}
-                  aria-pressed={category === k}
-                  onClick={() => change('view', k === 'all' ? '' : k)}
-                >
-                  <span>
-                    <b>
-                      {total} <small>{total === 1 ? 'learner' : 'learners'}</small>
-                    </b>
-                    <Icon size={19} />
-                  </span>
-                  {labels[k]}
-                </button>
-              );
-            })}
-          </div>
+          {list === 'all' && (
+            <div className="iv-tiles" role="group" aria-label="Filter actions by priority">
+              {categories.map((k) => {
+                const Icon = icons[k];
+                const total = learnerCount(scoped, k);
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    data-category={k}
+                    aria-pressed={category === k}
+                    onClick={() => change('view', k === 'all' ? '' : k)}
+                  >
+                    <span>
+                      <b>
+                        {total} <small>{total === 1 ? 'learner' : 'learners'}</small>
+                      </b>
+                      <Icon size={19} />
+                    </span>
+                    {labels[k]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <details>
             <summary>How priorities work and how learners are counted</summary>
             <p>
@@ -222,23 +273,37 @@ function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKe
           </details>
           <section className="iv-queue" aria-labelledby="iv-title">
             <header>
-              <h2 id="iv-title">{labels[category]}</h2>
+              <h2 id="iv-title">{heading}</h2>
               <span aria-live="polite">
                 {count(learnerCount(rows), 'learner')} · {count(rows.length, 'action')}
+                {list !== 'all' && ' · ' + pendingCount(filtered) + ' to review'}
               </span>
             </header>
             {!rows.length && (
               <p>
-                {params.size
-                  ? 'No actions match these filters.'
-                  : !result?.checked
-                    ? 'No skill checks or open activities found.'
-                    : 'No open actions in the available records.'}{' '}
+                {list === 'alerts' && !alertsReady
+                  ? 'Reconnect to refresh gap history.'
+                  : room || subject || search || category !== 'all'
+                    ? 'No actions match these filters.'
+                    : list === 'today'
+                      ? 'No actions due today in the available records.'
+                      : list === 'alerts'
+                        ? 'No persistent gaps in the available records.'
+                        : !result?.checked
+                          ? 'No skill checks or open activities found.'
+                          : 'No open actions in the available records.'}{' '}
                 <Link to="/learning-recovery">Open learning recovery</Link>
               </p>
             )}
             {rows.slice(0, limit).map((a) => (
-              <Task key={a.key} action={a} day={day} />
+              <Task
+                key={a.key}
+                action={a}
+                day={day}
+                reminder={byKey.get(a.key)}
+                toggle={toggle}
+                staff={list === 'alerts' ? data.users : undefined}
+              />
             ))}
             {limit < rows.length && (
               <Button variant="secondary" onClick={() => show(limit + 30)}>
@@ -251,15 +316,17 @@ function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKe
               <article className="iv-print">
                 <h1>{data.settings.name} · Intervention checklist</h1>
                 <p>
-                  Staff only · {labels[category]} · {room || 'All classes'} ·{' '}
+                  Staff only · {heading} · {day} · {room || 'All classes'} ·{' '}
                   {subject || 'All subjects'} · {count(rows.length, 'action')} · Records as of{' '}
                   {asOf}
                 </p>
                 {rows.map((a) => (
                   <div key={a.key}>
-                    □ <b>{a.student.name}</b> · {a.student.classId} · {a.subject} · {a.topic} ·{' '}
+                    {byKey.get(a.key)?.reviewed ? 'Reviewed · ' : '□ '}
+                    <b>{a.student.name}</b> · {a.student.classId} · {a.subject} · {a.topic} ·{' '}
                     {a.stage} {a.due && (a.stage === 'Teach' ? 'approved ' : 'due ') + a.due}{' '}
                     {a.detail && ' · Review approach'}
+                    {list === 'alerts' && ' · Open since ' + a.gapSince}
                   </div>
                 ))}
               </article>,
@@ -271,7 +338,22 @@ function Board({ user, rooms, cacheKey }: { user: User; rooms: string[]; cacheKe
   );
 }
 
-function Task({ action: a, day }: { action: Action; day: string }) {
+function Task({
+  action: a,
+  day,
+  reminder,
+  toggle,
+  staff,
+}: {
+  action: Action;
+  day: string;
+  reminder?: Reminder;
+  toggle: StaffFeed['toggle'];
+  staff?: User[];
+}) {
+  const teachers = staff
+    ?.filter((t) => t.role === 'Teacher' && profileAccess(t, a.student.classId, a.subject))
+    .map((t) => t.name);
   const late = a.due && a.due < day && a.stage !== 'Teach';
   return (
     <article>
@@ -287,8 +369,26 @@ function Task({ action: a, day }: { action: Action; day: string }) {
         <strong>{a.subject}</strong>
         <span>{a.topic}</span>
         <small>{a.evidence}</small>
+        {teachers && (
+          <small>
+            {teachers.length
+              ? 'Follow up with ' + teachers.join(', ')
+              : 'No assigned teacher found'}
+          </small>
+        )}
       </div>
       <div>
+        {reminder && (
+          <strong className="ir-label">
+            {reminder.label}
+            {reminder.reviewed ? ' · Reviewed today' : ''}
+          </strong>
+        )}
+        {reminder?.threshold && (
+          <small className="iv-urgent">
+            {reminder.days} days open · Since {a.gapSince} · {reminder.threshold}-day alert
+          </small>
+        )}
         <strong className={late ? 'iv-urgent' : ''}>
           {a.stage} {late ? '· Overdue' : a.due === day ? '· Today' : ''}
         </strong>
@@ -306,11 +406,20 @@ function Task({ action: a, day }: { action: Action; day: string }) {
         {a.detail && <small className="iv-urgent">Review approach · {a.detail}</small>}
       </div>
       <div className="iv-links">
-        <Link className="btn btn-secondary" to={a.href}>
-          {a.action}
+        <Link className="btn btn-secondary" to={reminder?.href ?? a.href}>
+          {reminder?.action ?? a.action}
           <ArrowRight size={15} />
         </Link>
-        <Link to={a.profile}>View profile</Link>
+        {reminder?.href === a.profile ? (
+          <Link to={a.href}>{a.action}</Link>
+        ) : (
+          <Link to={a.profile}>View profile</Link>
+        )}
+        {reminder && (
+          <button className="ir-review" onClick={() => toggle(reminder)}>
+            {reminder.reviewed ? 'Undo review' : 'Mark reviewed'}
+          </button>
+        )}
       </div>
     </article>
   );

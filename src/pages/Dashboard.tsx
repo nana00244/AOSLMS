@@ -1,4 +1,5 @@
 import { isSchoolAttendanceKey } from '../schoolDays';
+import { lazy, Suspense } from 'react';
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
 import { Link } from 'react-router-dom';
 import {
@@ -22,6 +23,7 @@ import {
 import { useStore, backup } from '../store';
 import { average, billed, money, paid, classes } from '../data';
 import { PageHeader, Button, Card, CardTitle, Stat, Badge, Empty } from '../components/ui';
+const ReminderPanel = lazy(() => import('../interventions/ReminderPanel'));
 export function Dashboard() {
   const { data, role, me, ownId, allowedClasses, notify } = useStore();
   const student = data.students.find((s) => s.id === ownId);
@@ -90,6 +92,11 @@ export function Dashboard() {
           {data.settings.year} academic year
         </div>
       </div>
+      {(teacher || role === 'Administrator') && (
+        <Suspense fallback={null}>
+          <ReminderPanel />
+        </Suspense>
+      )}
       <div className="stats-grid">
         {learner && student ? (
           <>

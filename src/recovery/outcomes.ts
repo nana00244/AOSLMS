@@ -1,0 +1,127 @@
+import type { PlanRecord } from '../studyApi.ts';
+import index from './skillIndex.json' with { type: 'json' };
+// Share the validated evidence rules with the edge function and the staff home screen
+// without loading the question packs or teacher marking guides.
+export const skillLabels = new Map(
+  index.map(([id, subject, code, sub_strand]) => [id, { id, subject, code, sub_strand }]),
+);
+export type Result = {
+  date: string;
+  correct: number;
+  total: number;
+  recordedAt: string;
+  missedIds?: string[];
+};
+export type Evidence = Result & {
+  studentId: string;
+  skillId: string;
+  source: 'Learning Hub' | 'Diagnostic' | 'Reassessment' | 'Retention';
+};
+export type Support = {
+  kind: 'support';
+  skillId: string;
+  baseline: Evidence;
+  reviewedOn: string;
+  reviewedBy: string;
+  lesson: string;
+  reassessOn: string;
+  retainOn: string;
+  deliveredOn?: string;
+  reassessment?: Result;
+  retention?: Result;
+};
+export type Intervention = PlanRecord & { document: Support };
+
+export function addDays(date: string, days: number) {
+  const day = new Date(date + 'T00:00:00Z');
+  day.setUTCDate(day.getUTCDate() + days);
+  return day.toISOString().slice(0, 10);
+}
+function validDay(day: unknown): day is string {
+  return (
+    typeof day === 'string' &&
+    /^\d{4}-\d\d-\d\d$/.test(day) &&
+    Number.isFinite(Date.parse(day)) &&
+    addDays(day, 0) === day
+  );
+}
+export function validResult(value: unknown): value is Result {
+  const r = value as Result;
+  return (
+    !!r &&
+    validDay(r.date) &&
+    typeof r.recordedAt === 'string' &&
+    Number.isFinite(Date.parse(r.recordedAt)) &&
+    Number.isInteger(r.correct) &&
+    Number.isInteger(r.total) &&
+    r.correct >= 0 &&
+    r.total > 0 &&
+    r.correct <= r.total &&
+    (r.missedIds === undefined ||
+      (Array.isArray(r.missedIds) &&
+        r.missedIds.length === r.total - r.correct &&
+        r.missedIds.every((id) => typeof id === 'string') &&
+        new Set(r.missedIds).size === r.missedIds.length))
+  );
+}
+export function isIntervention(plan: PlanRecord): plan is Intervention {
+  const d = plan.document;
+  return (
+    d.kind === 'support' &&
+    typeof d.skillId === 'string' &&
+    skillLabels.get(d.skillId)?.subject === plan.subject &&
+    typeof d.lesson === 'string' &&
+    typeof d.reviewedBy === 'string' &&
+    validResult(d.baseline) &&
+    validDay(d.reviewedOn) &&
+    validDay(d.reassessOn) &&
+    validDay(d.retainOn) &&
+    (!d.deliveredOn || validDay(d.deliveredOn)) &&
+    (!d.reassessment || validResult(d.reassessment)) &&
+    (!d.retention || validResult(d.retention))
+  );
+}
+
+export const percentage = (r: Result) => Math.round((r.correct * 100) / r.total);
+export function band(r?: Result) {
+  if (!r) return 'Unchecked';
+  if (percentage(r) < 50) return 'Reteach';
+  if (percentage(r) < 80) return 'Guided practice';
+  return 'On track';
+}
+
+export function nextStep(d: Support) {
+  if (!d.deliveredOn) return { stage: 'Teach', date: d.reviewedOn } as const;
+  if (!d.reassessment) return { stage: 'Reassessment', date: d.reassessOn } as const;
+  if (!d.retention) return { stage: 'Retention', date: d.retainOn } as const;
+  return { stage: 'Complete', date: d.retention.date } as const;
+}
+
+export function recordDelivery(d: Support, date: string, today: string) {
+  if (d.deliveredOn || !validDay(date) || date < d.reviewedOn || date > today)
+    throw new Error('Enter the date the lesson was taught, from review to today.');
+  const reassessOn = date >= d.reassessOn ? addDays(date, 7) : d.reassessOn;
+  const earliest = addDays(reassessOn, 14);
+  return {
+    ...d,
+    deliveredOn: date,
+    reassessOn,
+    retainOn: d.retainOn < earliest ? earliest : d.retainOn,
+  };
+}
+
+export function recordFollowUp(d: Support, result: Result, today: string): Support {
+  const { stage, date } = nextStep(d);
+  if (
+    (stage !== 'Reassessment' && stage !== 'Retention') ||
+    !validResult(result) ||
+    result.date < date ||
+    result.date > today
+  )
+    throw new Error('Check the score and date. Record the result on or after its due date.');
+  if (stage === 'Reassessment') {
+    const earliest = addDays(result.date, 14);
+    return { ...d, reassessment: result, retainOn: d.retainOn < earliest ? earliest : d.retainOn };
+  }
+  return { ...d, retention: result };
+}
