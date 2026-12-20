@@ -64,6 +64,7 @@ export const records = z.strictObject({
 });
 export type Records = z.infer<typeof records>;
 export type Campus = {
+  adminReady?: boolean;
   id: string;
   project: string;
   name: string;

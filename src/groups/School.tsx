@@ -13,6 +13,7 @@ import {
   type Setup,
 } from './model';
 import { Review } from './Management';
+import { SchoolYears } from './Campus';
 export type Actions = {
   call: (body: unknown) => Promise<any>;
   run: (fn: () => Promise<void>) => Promise<void>;
@@ -130,8 +131,9 @@ export function Wizard({
       {step === 0 && (
         <>
           <p>
-            Start with a learner register, attendance and term scores. This creates a school inside
-            this group. Existing full AOS sites can share reports through Connect report.
+            Registration creates a private AOS LMS and a public school website. The website shows
+            the school name, district, region and address. Activate the first administrator after
+            registration.
           </p>
           {field('name', 'School name', 'e.g. Adom Basic School')}
           <Field label="Region">
@@ -160,7 +162,10 @@ export function Wizard({
           >
             <textarea rows={4} required value={rooms} onChange={(e) => setRooms(e.target.value)} />
           </Field>
-          <p>The academic year locks after enrolment. You can change terms in Edit setup.</p>
+          <p>
+            Change terms here. Close the year in the school LMS under Settings to preserve previous
+            reports.
+          </p>
         </>
       )}
       {step === 2 && (
@@ -237,7 +242,7 @@ export function Classroom(props: Actions & { school: Workspace }) {
       if (!parsed.success)
         throw Error('Check learner names, admission numbers and scores (0 to 100).');
       verifyRecords(parsed.data, school.setup, saved.records);
-      const { revision } = await call({
+      const { revision, queued } = await call({
         action: 'save',
         campus: saved.id,
         revision: saved.revision,
@@ -247,7 +252,7 @@ export function Classroom(props: Actions & { school: Workspace }) {
       props.savedSchool(saved.id, revision, parsed.data.pupils.length);
       setDraft(parsed.data);
       dirty.current = false;
-      setNotice('School records saved.');
+      setNotice(queued ? 'Saved on this device. Sync pending.' : 'School records saved.');
     });
   }
   return (
@@ -257,7 +262,7 @@ export function Classroom(props: Actions & { school: Workspace }) {
       </small>
       <h2>{school.name}</h2>
       <div className="gp-row">
-        {['Learners', 'Attendance', 'Scores', 'Report'].map((k) => (
+        {['Learners', 'Attendance', 'Scores', 'Report', 'School years'].map((k) => (
           <Button
             key={k}
             variant={tab === k ? 'primary' : 'secondary'}
@@ -277,7 +282,13 @@ export function Classroom(props: Actions & { school: Workspace }) {
           <Button onClick={() => save(draft)}>Save records</Button>
         </div>
       )}
-      {tab === 'Report' ? (
+      {tab === 'School years' ? (
+        changed ? (
+          <p>Save changes first.</p>
+        ) : (
+          <SchoolYears id={saved.id} call={call} run={run} />
+        )
+      ) : tab === 'Report' ? (
         changed ? (
           <p>Save your changes before reviewing a report.</p>
         ) : (
@@ -351,7 +362,10 @@ export function Classroom(props: Actions & { school: Workspace }) {
             </form>
           )}
           {tab === 'Scores' && (
-            <p>One percentage per subject per term. Leave unassessed scores blank.</p>
+            <p>
+              Quick scores are separate from formal LMS grades. Enter one percentage per subject per
+              term. Leave unassessed scores blank.
+            </p>
           )}
           {!pupils.length ? (
             <p>No learners in this class. Use Learners to add the first pupil.</p>

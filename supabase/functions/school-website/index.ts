@@ -2,10 +2,22 @@ import { json, serveApi, readJson, serviceClient } from '../_shared/http.ts';
 
 serveApi(async (request) => {
   const input = await readJson(request, 1024);
-  if (input.action !== 'public-content' || Object.keys(input).length !== 1)
+  if (
+    input.action !== 'public-content' ||
+    Object.keys(input).some((k) => k !== 'action' && k !== 'school')
+  )
     return json({ error: 'Unknown action' }, 400);
   try {
     const client = serviceClient();
+    if (input.school !== undefined) {
+      if (typeof input.school !== 'string' || !/^[0-9a-f-]{36}$/.test(input.school))
+        return json({ error: 'Invalid school' }, 400);
+      const result = await client.rpc('campus_site', { school_id: input.school });
+      if (result.error) throw result.error;
+      return result.data
+        ? json({ site: result.data })
+        : json({ error: 'Website unavailable' }, 404);
+    }
     const { data, error } = await client
       .from('workspace_entries')
       .select('value')

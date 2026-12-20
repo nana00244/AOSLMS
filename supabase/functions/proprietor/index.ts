@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { campusEmail } from '../../../src/accountRules.ts';
 import { serviceClient, serveApi, json, readJson, errorResponse } from '../_shared/http.ts';
 import { HttpError } from '../_shared/security.ts';
 import { requireMfa } from '../_shared/mfa.ts';
@@ -31,6 +32,14 @@ const campus = z.uuid(),
     .optional();
 const input = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('home') }),
+  z.strictObject({
+    action: z.literal('school-admin'),
+    campus,
+    username,
+    name,
+    password: z.string().min(12).max(128),
+  }),
+  z.strictObject({ action: z.literal('years'), campus }),
   z.strictObject({ action: z.literal('create'), name }),
   z.strictObject({ action: z.literal('register'), setup, campus }),
   z.strictObject({ action: z.literal('edit'), setup, campus, revision }),
@@ -118,6 +127,80 @@ serveApi(async (request) => {
       if (result.error) throw result.error;
       return result.data;
     };
+    if (cmd.action === 'home') {
+      const home = await run(cmd);
+      if (!home.setup) {
+        const ids = home.campuses.filter((c: any) => c.kind === 'hosted').map((c: any) => c.id);
+        if (ids.length) {
+          const list = await client
+            .from('aos_school_accounts')
+            .select('school')
+            .eq('founder', true)
+            .in('school', ids);
+          if (list.error) throw list.error;
+          const ready = new Set(list.data.map((row) => row.school));
+          for (const c of home.campuses) if (c.kind === 'hosted') c.adminReady = ready.has(c.id);
+        }
+      }
+      return json(home);
+    }
+    if (cmd.action === 'years') {
+      await run({ action: 'open', campus: cmd.campus });
+      const history = await client
+        .from('aos_school_years')
+        .select('year,archived_at,records')
+        .eq('school', cmd.campus)
+        .order('archived_at', { ascending: false });
+      if (history.error) throw history.error;
+      return json(history.data);
+    }
+    if (cmd.action === 'school-admin') {
+      const home = await run({ action: 'home' });
+      if (
+        !['Owner', 'Proprietor'].includes(home.role) ||
+        !home.campuses.some(
+          (c: any) => c.id === cmd.campus && c.active && c.kind === 'hosted' && !c.adminReady,
+        )
+      )
+        throw denied();
+      const existing = await client
+        .from('aos_school_accounts')
+        .select('school')
+        .eq('school', cmd.campus)
+        .eq('founder', true)
+        .maybeSingle();
+      if (existing.error) throw existing.error;
+      if (existing.data) throw new HttpError(409, 'School administrator already activated.');
+      const email = campusEmail(cmd.campus, cmd.username);
+      const created = await client.auth.admin.createUser({
+        email,
+        password: cmd.password,
+        email_confirm: true,
+        app_metadata: { aos_portal: 'school-v1', aos_school: cmd.campus },
+      });
+      if (created.error || !created.data.user)
+        throw new HttpError(400, 'Check your username and password and try again.');
+      const uid = created.data.user.id;
+      const bound = await client.rpc('campus_account', {
+        actor,
+        uid,
+        school_id: cmd.campus,
+        details: {
+          full_name: cmd.name,
+          email,
+          username: cmd.username,
+          role: 'Administrator',
+          active: true,
+        },
+        first_admin: true,
+      });
+      if (bound.error) {
+        if (['23505', '42501', '23514', 'P0002'].includes(bound.error.code))
+          await client.auth.admin.deleteUser(uid);
+        throw bound.error;
+      }
+      return json({ success: true });
+    }
     if (cmd.action === 'invite') {
       const code = 'grp_' + newKey(config.project).slice(-64);
       return json({ ...(await run({ ...cmd, hash: await digest(code) })), code });
@@ -134,10 +217,16 @@ serveApi(async (request) => {
       if (!['Owner', 'Proprietor'].includes(home.role)) throw denied();
       let entry;
       if (cmd.key.match(tokenPattern)?.[1] === config.project) {
-        const result = await client.rpc('read_school_exchange', {
+        let result = await client.rpc('read_school_exchange', {
           digest_key: await digest(cmd.key),
           requested_scope: 'network',
         });
+        if (result.error) throw result.error;
+        if (!result.data)
+          result = await client.rpc('read_campus_exchange', {
+            digest_key: await digest(cmd.key),
+            requested_scope: 'network',
+          });
         if (result.error) throw result.error;
         if (!result.data) throw new HttpError(400, 'Check the school network key and expiry.');
         entry = envelope.parse(result.data);

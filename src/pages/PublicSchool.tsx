@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { invokeBackend } from '../backend';
+import { campusId } from '../supabase';
 import { useStore } from '../store';
 import { normalizeSchoolSite, schoolPagePath } from '../schoolWebsiteModel';
 import { SchoolSiteCanvas } from './SchoolSiteCanvas';
@@ -21,7 +22,10 @@ export function PublicSchool() {
   useEffect(() => {
     if (admin) return;
     let active = true;
-    void invokeBackend('school-website', { action: 'public-content' })
+    void invokeBackend('school-website', {
+      action: 'public-content',
+      ...(campusId ? { school: campusId } : {}),
+    })
       .then((result) => {
         if (active) setPublished(normalizeSchoolSite(result.site));
       })
@@ -56,6 +60,14 @@ export function PublicSchool() {
       />
     );
   }
+  if (campusId && !published)
+    return (
+      <main className="school-admin-gate">
+        <p role="status">
+          {loadFailed ? 'This school website is unavailable.' : 'Loading school website…'}
+        </p>
+      </main>
+    );
   const site = published || starter;
   const path = pathname.replace(/\/+$/, '');
   const pageKey = Object.keys(site.pages).find(

@@ -1,3 +1,19 @@
+.gp-links {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 12px 0;
+}
+.gp-links summary {
+  cursor: pointer;
+  color: #12615e;
+  font-weight: 600;
+}
+.gp-links code {
+  background: #edf5f8;
+  padding: 10px;
+  border-radius: 6px;
+}
 .gp {
   background: #f3f7fb;
   color: #183650;

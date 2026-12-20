@@ -14,6 +14,10 @@ export function normalizeUsername(value: string): string {
 export function usernameAuthEmail(username: string): string {
   return `${normalizeUsername(username)}@users.aoslms.invalid`;
 }
+export function campusEmail(id: string, username: string) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Invalid school address.');
+  return normalizeUsername(username) + '@' + id + '.schools.aoslms.invalid';
+}
 export function loginIdentifier(value: string): string {
   const identifier = value.trim().toLowerCase();
   return identifier.includes('@') ? identifier : usernameAuthEmail(identifier);

@@ -60,12 +60,11 @@ serveApi(async (request) => {
       const read = z
         .strictObject({ action: z.literal('read'), scope })
         .parse(await readJson(request, 1024));
-      const result = unwrap(
-        await serviceClient().rpc('read_school_exchange', {
-          digest_key: await digest(token),
-          requested_scope: read.scope,
-        }),
-      );
+      const args = { digest_key: await digest(token), requested_scope: read.scope };
+      const server = serviceClient();
+      const result =
+        unwrap(await server.rpc('read_school_exchange', args)) ??
+        unwrap(await server.rpc('read_campus_exchange', args));
       return result ? json(result) : forbidden();
     }
     const { client, profile } = await authenticate(request, 'workspace');
@@ -212,6 +211,12 @@ serveApi(async (request) => {
         .select('id')
         .single(),
     );
+    if (client.campusId)
+      unwrap(
+        await client
+          .baseClient!.from('aos_school_grants')
+          .insert({ school: client.campusId, digest_key: await digest(key) }),
+      );
     return json({ id: saved?.id, key, expires });
   } catch (error) {
     return errorResponse(error, 'School exchange temporarily unavailable.');

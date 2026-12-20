@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:database": "node scripts/test-incremental-storage.mjs",
     "test:proprietor": "node scripts/test-proprietor.mjs",
+    "test:campus": "node --experimental-strip-types scripts/test-campus.mjs",
     "test:reviews": "node scripts/test-intervention-reviews.mjs",
     "test:recovery": "node scripts/test-recovery-evidence.mjs",
     "test:exchange": "node scripts/test-school-exchange.mjs",

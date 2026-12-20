@@ -32,12 +32,14 @@ export async function signStudentPhotos(client: any, profile: any, refs: unknown
   }
   const allowed = [...new Set(refs)].filter((r) => visible.has(r));
   if (!allowed.length) return { urls: {} };
-  const signed = await client.storage
-    .from(photoBucket)
-    .createSignedUrls(allowed.map(photoPath), 900);
+  const signed = await client.storage.from(photoBucket).createSignedUrls(
+    allowed.map((ref) => (client.campusId ? client.campusId + '/' : '') + photoPath(ref)),
+    900,
+  );
   if (signed.error) throw signed.error;
   const urls: Record<string, string> = {};
   for (const item of signed.data || [])
-    if (!item.error && item.signedUrl && item.path) urls[`photo:${item.path}`] = item.signedUrl;
+    if (!item.error && item.signedUrl && item.path)
+      urls[`photo:${item.path.split('/').at(-1)}`] = item.signedUrl;
   return { urls };
 }

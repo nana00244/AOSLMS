@@ -1,3 +1,5 @@
+import { campusId } from './supabase';
+import { invokeBackend as campusRequest } from './backend';
 import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
 import { HashRouter, Routes, Route, Navigate, NavLink, useLocation, Link } from 'react-router-dom';
 import {
@@ -248,6 +250,17 @@ const studentNav = [
   { label: 'My Schedule', path: '/student/schedule', icon: CalendarDays, roles: ['Student'] },
 ];
 function Login() {
+  const [identity, setIdentity] = useState<{ brandName: string; logo: string }>();
+  useEffect(() => {
+    if (campusId)
+      void campusRequest('school-website', { action: 'public-content', school: campusId })
+        .then((r) => {
+          setIdentity(r.site);
+          document.title = r.site.brandName + ' · AOS';
+        })
+        .catch(() => {});
+  }, []);
+  const brand = campusId ? identity?.brandName || 'AOS' : schoolSite.brand;
   const { signIn, authLoading, storageError, theme, toggleTheme, data, refresh } = useStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -286,7 +299,7 @@ function Login() {
             )}
           </span>
           <div>
-            {schoolSite.brand}
+            {brand}
             <small>Schools</small>
           </div>
           <button
@@ -319,7 +332,7 @@ function Login() {
           </dl>
         </div>
         <div className="login-footer">
-          {data.settings.motto} <span>{schoolSite.brand} Schools</span>
+          {data.settings.motto} <span>{brand}</span>
         </div>
       </section>
       <section className="login-panel">
@@ -327,11 +340,13 @@ function Login() {
           <Link className="login-public-link" to="/school">
             <GraduationCap size={16} /> School website <ArrowRight size={15} />
           </Link>
-          <img
-            className="login-school-logo"
-            src={data.settings.crest || './crest.svg'}
-            alt="School logo"
-          />
+          {(!campusId || identity?.logo) && (
+            <img
+              className="login-school-logo"
+              src={identity?.logo || data.settings.crest || './crest.svg'}
+              alt="School logo"
+            />
+          )}
           <h2>Good to have you here.</h2>
           <p>
             Sign in with the credentials provided by your school administrator to access your
@@ -387,11 +402,13 @@ function Login() {
               </Button>
             </form>
           )}
-          <Link className="login-public-link" to="/proprietor">
-            Group proprietor sign-in <ArrowRight size={15} />
-          </Link>
+          {!campusId && (
+            <Link className="login-public-link" to="/proprietor">
+              Group proprietor sign-in <ArrowRight size={15} />
+            </Link>
+          )}
           <div className="login-help">
-            {schoolSite.brand} Schools <span>·</span> Official School Information System & LMS
+            {brand} <span>·</span> Official School Information System & LMS
           </div>
         </div>
       </section>
@@ -555,7 +572,7 @@ function Shell() {
             )}
           </span>
           <div>
-            {schoolSite.brand}
+            {campusId ? data.settings.name : schoolSite.brand}
             <small>School workspace</small>
           </div>
         </Link>
@@ -973,7 +990,7 @@ export default function App() {
 }
 function AppRoot() {
   const location = useLocation();
-  if (location.pathname === '/proprietor')
+  if (location.pathname === '/proprietor' && !campusId)
     return (
       <Suspense fallback={<p role="status">Opening school group…</p>}>
         <Proprietor />

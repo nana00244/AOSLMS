@@ -7,7 +7,21 @@ Open **Schools & integrations → Register or manage schools** as an active AOS 
 * **Register school** starts a hosted school in the group. Enter the name, Ghana region, district and location. Confirm the academic year, term and classes. Add the contact, check the preview, confirm authority and choose **Create school**. The contact field does not create a login.
 * **Connect report** brings in a reviewed snapshot from an existing AOS installation. Ask its administrator to issue a **School network** key using **Share a report**. Paste the key, check the school, site, period and figures, then approve. Repeat for each new snapshot. Revoking the key stops future reads. Previously approved copies remain. The source school keeps its own accounts and individual records.
 
-A hosted school provides a register, daily attendance, term scores and reviewed summaries. It does not provision a separate website, Supabase project or full LMS. The group portal requires a connection. It does not queue offline changes.
+## Open the new LMS and website
+
+Registration provisions a separate LMS database schema and a public school website in one transaction. A failed installation leaves no half-created school. All hosted schools use the same Vercel domain and Supabase project. Each address contains a school identifier. Use **Share school addresses** on the school card to copy the full links, including the part before the # sign.
+
+1. Choose **Activate first administrator**. Have the trusted administrator enter their own name, username and password on a private device. This is a one-time action for the group owner or proprietor. The school's contact email is not used to sign in.
+2. Choose **Open LMS**, enter that username and password, then enrol an authenticator. In the school's user management screen, add teachers, learners, accountants and additional administrators. Identical usernames at two schools belong to separate accounts. A group login never grants a school role.
+3. Check classes, enrolment, subjects, settings and opening balances. The LMS includes attendance, coursework, grades, reports, fees, learning recovery, BECE, lesson planning, Ghana reporting and the other standard AOS modules. It starts without demo learners, grades or financial records.
+4. Open **School website** to check the public name, district, region and address. The school administrator can use the website editor to publish pages and images. Keep personal contact details and student information off public pages. Private LMS data and accounts are separate from published content.
+5. **Open school** on the proprietor card opens the quick register. Names, classes and attendance sync with the LMS. Admission numbers and quick percentages are held separately. Quick scores never replace formal assessment results. Use the school LMS for class transfers with history, detailed student edits and formal grades.
+
+## Work through a connection interruption
+
+On a trusted private device, verify your authenticator online and choose **Enable offline access**. The portal downloads the group directory, active hosted registers and approved reports. The local copy contains sensitive pupil information in browser storage. Do not enable this on a public computer. Offline access requires the retained verified account and a refresh at least every seven days. New revocations take effect on the next server check.
+
+When the network drops, open a downloaded school, enter enrolment, attendance or quick scores, and choose **Save records**. Check the pending register count. The portal attempts to sync on reconnect. You can also select **Sync now**. A changed revision or year leaves the local draft pending. Download it for review before discarding it and manually applying any still-valid changes. Do not clear browser data with pending work. **Remove offline copy** is available after sync. Registering new schools, activating accounts, changing access, publishing reports and closing a year require a connection.
 
 ## Give the right person access
 
@@ -26,10 +40,14 @@ Under **Access**, choose a role, enter the recipient or new group name and selec
 
 Adom Group registers Tema Basic and Koforidua Basic. The owner invites one proprietor for both schools and a campus lead for Tema Basic. From **Schools → Tema Basic → Open school**, the lead selects JHS 1, adds learners with unique admission numbers and selects **Save records**. The lead can switch between Learners, Attendance and Scores before saving. Choose a weekday and mark the register. Enter each subject percentage once per term. A blank is unassessed and zero is a recorded score.
 
-Use **Edit setup** to switch terms. The year locks after enrolment. There is no year rollover in this initial workspace. If another person has saved a newer version, retain your intended edits, reopen the school and reapply them. Saved learners cannot be deleted from this screen.
+Use **Edit setup** to switch terms. For rollover, sync all devices and open **School years → Open school settings**. An authenticated school administrator chooses **Review year-end archive**, enters the next academic year and dates, and confirms the current year. AOS preserves the archived academic reports and the proprietor register, retains the roll and opens Term 1 with fresh assessments and attendance. Review class placements manually. Use **School years → View closed years** to download a prior register. If another person has saved a newer version, retain your intended edits, reopen the school and reapply them. Saved learners cannot be deleted from this screen.
 
 Under **Report**, choose attendance dates. Preview the current roll, attendance for the selected dates and scores for the whole term. Verify before approval. Each published measure needs ten distinct learners. Present and Late count as attended. The group **Reports** view takes the newest snapshot for each active school with the same year, term and dates. With only two schools, combined attendance and mean score stay blank. Once three schools contribute a measure, its combined rate uses underlying attendance entries or score counts. Use **Download CSV** to review the comparison.
 
 ## Release checks
 
-Run `npm run test:proprietor` for a disposable PostgreSQL role and isolation test, `npm test` for unit tests, and `npm run test:e2e -- --grep Proprietor` for browser workflows with synthetic data. The portal uses the `proprietor` Edge Function. Apply the proprietor workspaces migration before deploying the function. The shared school exchange reader validates independent network snapshots. Hosted records use a revisioned save for a whole school, with a 6 MB request limit. Check capacity before large deployments.
+Run `npm run test:campus` for a full migration, tenant isolation, website, LMS and rollover test. Run `npm run test:proprietor` for a disposable PostgreSQL role and isolation test, `npm test` for unit tests, and `npm run test:e2e -- --grep Proprietor` for browser workflows with synthetic data. The portal uses the `proprietor` Edge Function. Apply the proprietor workspaces migration before deploying the function. The shared school exchange reader validates independent network snapshots. Hosted records use a revisioned save for a whole school, with a 6 MB request limit. Check capacity before large deployments.
+
+## Maintenance
+
+Each hosted schema is created from the allowlisted LMS database definitions present at registration. When changing LMS tables, views or database functions, migrate existing hosted schemas in the same release and test both existing and newly provisioned schools. Keep these schemas private. Backup and restore plans must include the school schemas, account mappings, group tables and Storage objects. The single-school export covers only the selected workspace.

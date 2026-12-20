@@ -7,7 +7,9 @@ import { type State, type Role, type User } from './data';
 import { assignedClassIdsForTeacher } from './services/teacherService';
 import { authStorageKey, supabase, retainedAccountId, offlineAccessDisabledKey } from './supabase';
 import { forgetCachedHub } from './learningHub/offlineHub';
-import { loginIdentifier } from './accountRules';
+import { loginIdentifier, campusEmail } from './accountRules';
+import { campusId } from './supabase';
+import { lockOffline } from './groups/offline';
 import { emptyState } from './emptyState';
 import { MfaSecurity } from './components/MfaSecurity';
 import { retainedAssuranceLevel } from './supabase';
@@ -795,7 +797,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         },
       )
       .subscribe((status) => {
-        connected = status === 'SUBSCRIBED';
+        connected = !campusId && status === 'SUBSCRIBED';
         if (status === 'SUBSCRIBED') reload();
       });
     const resume = () => {
@@ -838,7 +840,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     signingIn.current = true;
     try {
       const result = await supabase.auth.signInWithPassword({
-        email: loginIdentifier(identifier),
+        email: campusId ? campusEmail(campusId, identifier) : loginIdentifier(identifier),
         password,
       });
       if (result.error) throw result.error;
@@ -867,7 +869,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // long enough to revoke the online session through its normal sign-out path.
     localStorage.setItem(offlineAccessDisabledKey, 'true');
     if (userId)
-      await Promise.all([forgetWorkspaceSnapshot(userId), forgetCachedHub(userId)]).catch(() => {});
+      await Promise.all([
+        forgetWorkspaceSnapshot(userId),
+        forgetCachedHub(userId),
+        lockOffline(userId),
+      ]).catch(() => {});
     const result = await supabase.auth.signOut({ scope: 'local' });
     if (result.error) notify(result.error.message);
   }

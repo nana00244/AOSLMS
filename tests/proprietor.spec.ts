@@ -32,6 +32,7 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
       school = {
         id: b.campus,
         name: b.setup.name,
+        adminReady: false,
         setup: b.setup,
         project: 'a'.repeat(20),
         revision: 1,
@@ -41,6 +42,12 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
         learners: 0,
         records: { pupils: [], marks: {}, register: {} },
       };
+    if (b.action === 'school-admin' && school) {
+      expect(b.campus).toBe(school.id);
+      expect(b.username).toBe('head.teacher');
+      school.adminReady = true;
+      return route.fulfill({ json: { success: true } });
+    }
     if (b.action === 'open') return route.fulfill({ json: school });
     if (b.action === 'save' && school) {
       school.records = b.records;
@@ -77,6 +84,17 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
   await click('Continue');
   await page.getByRole('checkbox').check({ timeout: 5000 });
   await click('Create school');
+  await expect(page.getByRole('link', { name: /Open LMS/ })).toHaveAttribute(
+    'href',
+    new RegExp(school!.id + '#/$'),
+  );
+  await click('Activate first administrator');
+  await fill('Administrator name', 'Demo Head');
+  await fill('School username', 'head.teacher');
+  await fill('New password', 'synthetic-test-pass');
+  await fill('Repeat password', 'synthetic-test-pass');
+  await click('Create school administrator');
+  await expect(page.getByText(/Administrator activated/)).toBeVisible();
   await click('Open school');
   await fill('Learner name', 'Test Learner');
   await fill('Admission number', 'A001');
@@ -203,4 +221,162 @@ test('Proprietor activates by invitation and passes MFA before any school is sho
   await expect(page.getByRole('button', { name: 'Access', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByText('I have an invitation')).toBeVisible();
+});
+
+test('Proprietor offline copy survives reload, syncs once and refuses stale year data', async ({
+  page,
+}) => {
+  const id = crypto.randomUUID();
+  const account = crypto.randomUUID();
+  const school: Workspace = {
+    id,
+    kind: 'hosted',
+    name: 'Demo school',
+    active: true,
+    adminReady: true,
+    project: 'a'.repeat(20),
+    revision: 2,
+    learners: 0,
+    changed_at: '',
+    setup: {
+      name: 'Demo school',
+      year: '2025/2026',
+      classes: ['JHS 1'],
+      district: 'Tema',
+      region: 'Greater Accra',
+      term: 1,
+      contact: 'Demo',
+      address: 'Tema',
+      phone: '0240000000',
+      email: 'demo@example.org',
+    },
+    records: { pupils: [], register: {}, marks: {} },
+  };
+  let saves = 0;
+  await page.addInitScript((owner) => {
+    Object.defineProperty(navigator, 'onLine', {
+      get: () => !localStorage.getItem('simulate-offline'),
+    });
+    localStorage.setItem(
+      'sb-itqfnzqksuacbeemrqok-auth-token',
+      JSON.stringify({
+        access_token: 'header.' + btoa(JSON.stringify({ aal: 'aal2' })) + '.test',
+        refresh_token: 'refresh',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        token_type: 'bearer',
+        user: { id: owner, app_metadata: { aos_portal: 'groups-v1' }, role: 'authenticated' },
+      }),
+    );
+  }, account);
+  await page.route('https://*.supabase.co/**', async (route) => {
+    if (!route.request().url().includes('/proprietor')) return route.fulfill({ json: {} });
+    const b = route.request().postDataJSON();
+    if (b.action === 'home')
+      return route.fulfill({
+        json: {
+          id: 'g',
+          role: 'Owner',
+          name: 'Demo Group',
+          campuses: [school],
+          reports: [],
+          events: [],
+          access: [],
+        },
+      });
+    if (b.action === 'open') return route.fulfill({ json: school });
+    if (b.action === 'save') {
+      expect(b.revision).toBe(school.revision);
+      saves++;
+      school.records = b.records;
+      school.learners = b.records.pupils.length;
+      return route.fulfill({ json: { revision: ++school.revision } });
+    }
+    throw Error('Unexpected operation');
+  });
+  const offline = async (value: boolean) =>
+    page.evaluate((flag) => {
+      if (flag) localStorage.setItem('simulate-offline', 'yes');
+      else localStorage.removeItem('simulate-offline');
+      window.dispatchEvent(new Event(flag ? 'offline' : 'online'));
+    }, value);
+  const click = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click({ timeout: 8000 });
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.goto('/#/proprietor');
+  await click('Enable offline access');
+  await expect(page.getByText(/Offline access ready/)).toBeVisible();
+  await offline(true);
+  await page.reload();
+  await click('Open school');
+  await page.getByLabel('Learner name').fill('Test Offline');
+  await page.getByLabel('Admission number').fill('ABC');
+  await click('Add learner');
+  await click('Save records');
+  await expect(page.getByText(/Sync pending/)).toBeVisible();
+  await page.reload();
+  await click('Open school');
+  await expect(page.getByLabel('Name for ABC')).toHaveValue('Test Offline');
+  expect(saves).toBe(0);
+  await offline(false);
+  await expect(page.getByText(/All pending school records synced/)).toBeVisible();
+  expect(saves).toBe(1);
+  await offline(true);
+  await click('Open school');
+  await click('Scores');
+  await page.getByLabel('Score for Test Offline').fill('55');
+  await click('Save records');
+  await expect(page.getByText(/Sync pending/)).toBeVisible();
+  school.setup.year = '2026/2027';
+  school.revision++;
+  await offline(false);
+  await expect(page.getByText(/changed on another device/)).toBeVisible();
+  expect(saves).toBe(1);
+  await click('Discard local changes');
+  await expect(page.getByText(/Server register restored/)).toBeVisible();
+  expect(school.records.marks).toEqual({});
+});
+test('Proprietor public campus address keeps the website and authentication school scoped', async ({
+  page,
+}) => {
+  const id = crypto.randomUUID();
+  let submitted = false;
+  await page.route('https://*.supabase.co/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/school-website')) {
+      expect(route.request().postDataJSON().school).toBe(id);
+      expect(url.searchParams.get('school')).toBe(id);
+      return route.fulfill({
+        json: {
+          site: {
+            brandName: 'Adom Demo',
+            brandSubtitle: 'School',
+            navigation: [{ label: 'Home', path: '/school' }],
+            pages: {
+              home: {
+                eyebrow: 'New school',
+                title: 'Hello from Adom',
+                intro: 'Tema',
+                image: '',
+                blocks: [],
+              },
+            },
+          },
+        },
+      });
+    }
+    if (url.pathname.endsWith('/token')) {
+      expect(route.request().postDataJSON().email).toBe('head@' + id + '.schools.aoslms.invalid');
+      submitted = true;
+      return route.fulfill({ status: 400, json: { message: 'Synthetic invalid login' } });
+    }
+    return route.fulfill({ json: {} });
+  });
+  await page.goto('/?school=' + id + '#/school');
+  await expect(page.getByText('Hello from Adom').first()).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Ayisatu Owen');
+  await page.goto('/?school=' + id + '#/');
+  await page.getByLabel('Username or email').fill('head');
+  await page.getByLabel('Password', { exact: true }).fill('test-password');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect.poll(() => submitted).toBe(true);
 });

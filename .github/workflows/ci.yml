@@ -18,6 +18,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run test:database
+      - run: npm run test:campus
       - run: npm run test:hub-database
       - run: npm run test:backup
       - run: node scripts/test-report-attendance.mjs

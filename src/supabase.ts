@@ -4,7 +4,10 @@ import project from './supabase-project.json';
 const url = import.meta.env.VITE_SUPABASE_URL || project.url;
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY || project.publishableKey;
 
-export const authStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+export const campusId =
+  typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('school');
+export const authStorageKey =
+  `sb-${new URL(url).hostname.split('.')[0]}-auth-token` + (campusId ? '-school-' + campusId : '');
 export const offlineAccessDisabledKey = `${authStorageKey}-offline-disabled`;
 /** UI-only offline guard; API authorization always verifies the signed token on the server. */
 export function retainedAssuranceLevel(): string | undefined {
@@ -39,6 +42,11 @@ export const supabase = isSupabaseConfigured
             return Promise.reject(new TypeError('Network is offline'));
           const target =
             typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+          if (campusId && new URL(target).pathname.startsWith('/functions/v1/')) {
+            const scoped = new URL(target);
+            scoped.searchParams.set('school', campusId);
+            return fetch(input instanceof Request ? new Request(scoped, input) : scoped, init);
+          }
           // Bound auth requests so token refresh cannot indefinitely block opening
           // the retained workspace when Wi-Fi has no working internet connection.
           if (new URL(target).pathname.startsWith('/auth/v1/')) {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import {
   normalizeUsername,
+  campusEmail,
   usernameAuthEmail,
   normalizeTeachingAccess,
 } from '../../../src/accountRules.ts';
@@ -35,6 +36,9 @@ serveApi(async (request) => {
       return json({ error: 'You cannot deactivate or demote your own administrator account' }, 400);
     if (input.action === 'deactivate') {
       if (!input.id) return json({ error: 'Choose an account' }, 400);
+      const target = await client.from('profiles').select('id').eq('id', input.id).maybeSingle();
+      if (!target.data || target.error)
+        return json({ error: 'Choose an account in this school.' }, 403);
       const { error } = await client.from('profiles').update({ active: false }).eq('id', input.id);
       if (error) throw error;
       const { error: banError } = await client.auth.admin.updateUserById(input.id, {
@@ -57,7 +61,12 @@ serveApi(async (request) => {
       original = result.data;
     }
     const username = input.username ?? original?.username ?? null;
-    const email = username ? usernameAuthEmail(username) : input.email?.trim().toLowerCase();
+    if (client.campusId && !username) return json({ error: 'Provide a school username.' }, 400);
+    const email = username
+      ? client.campusId
+        ? campusEmail(client.campusId, username)
+        : usernameAuthEmail(username)
+      : input.email?.trim().toLowerCase();
     if (!email || !input.fullName || !input.role)
       return json(
         {
@@ -115,11 +124,22 @@ serveApi(async (request) => {
         email: values.email,
         password: input.password,
         email_confirm: true,
+        ...(client.campusId
+          ? { app_metadata: { aos_school: client.campusId, aos_portal: 'school-v1' } }
+          : {}),
         user_metadata: { full_name: input.fullName },
       });
       if (error || !data.user) throw error || new Error('Could not create account');
       id = data.user.id;
-      const { error: profileError } = await client.from('profiles').update(values).eq('id', id);
+      const { error: profileError } = client.campusId
+        ? await client.baseClient!.rpc('campus_account', {
+            school_id: client.campusId,
+            actor: profile.id,
+            uid: id,
+            details: values,
+            first_admin: false,
+          })
+        : await client.from('profiles').update(values).eq('id', id);
       if (profileError) {
         await client.auth.admin.deleteUser(id);
         throw profileError;

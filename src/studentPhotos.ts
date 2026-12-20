@@ -58,11 +58,15 @@ export async function storeStudentPhotos(client: any, students: any[], previous:
     if (!uploaded.has(photo.ref)) {
       const { error } = await client.storage
         .from(photoBucket)
-        .upload(photoPath(photo.ref), photo.bytes, {
-          contentType: photo.contentType,
-          upsert: true,
-          cacheControl: '3600',
-        });
+        .upload(
+          (client.campusId ? client.campusId + '/' : '') + photoPath(photo.ref),
+          photo.bytes,
+          {
+            contentType: photo.contentType,
+            upsert: true,
+            cacheControl: '3600',
+          },
+        );
       if (error) throw error;
       uploaded.add(photo.ref);
     }

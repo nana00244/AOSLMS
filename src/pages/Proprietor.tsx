@@ -17,6 +17,10 @@ import { address, username, type Home, type Workspace, type Campus } from '../gr
 import { Wizard, Classroom } from '../groups/School';
 import { Reports, Review, People } from '../groups/Management';
 import '../groups/groups.css';
+import { CampusLinks } from '../groups/Campus';
+import { GroupDevice, lockOffline, authorised } from '../groups/offline';
+import { retainedAccountId } from '../supabase';
+import { download } from '../store';
 
 type Account = { id: string; dedicated: boolean };
 type Panel =
@@ -127,7 +131,18 @@ export default function Proprietor() {
       setAccount(null);
       return;
     }
+    const fallback = retainedAccountId();
+    if (!navigator.onLine && fallback && authorised(fallback))
+      setAccount({ id: fallback, dedicated: true });
     const listener = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        !session &&
+        !navigator.onLine &&
+        event === 'INITIAL_SESSION' &&
+        fallback &&
+        authorised(fallback)
+      )
+        return;
       setAccount(
         session && (!localStorage.getItem(offlineAccessDisabledKey) || event === 'SIGNED_IN')
           ? {
@@ -166,7 +181,17 @@ function Portal({ account }: { account: Account }) {
     [mfa, setMfa] = useState(false);
   const dirty = useRef(false),
     locked = useRef(false);
-  const call = (body: unknown) => invokeBackend('proprietor', body, account.id);
+  const [, render] = useState(0);
+  const [online, setOnline] = useState(navigator.onLine);
+  const [device] = useState(
+    () =>
+      new GroupDevice(
+        account.id,
+        (body) => invokeBackend('proprietor', body, account.id),
+        () => render((i) => i + 1),
+      ),
+  );
+  const call = (body: unknown) => device.request(body);
   function change(next: Panel, force = false) {
     if (!force && dirty.current && !confirm('Discard unsaved changes?')) return;
     dirty.current = false;
@@ -177,6 +202,7 @@ function Portal({ account }: { account: Account }) {
   }
   function handle(e: unknown) {
     if (isAccessDenied(e) || isMfaRequired(e)) {
+      if (isAccessDenied(e)) void lockOffline(account.id).catch(() => {});
       setHome(undefined);
       setCreate(false);
       change({ view: 'Schools' }, true);
@@ -218,6 +244,23 @@ function Portal({ account }: { account: Account }) {
     void run(async () => {
       await refresh();
     });
+    const down = () => setOnline(false);
+    const up = () => {
+      setOnline(true);
+      if (!dirty.current && !locked.current)
+        void run(async () => {
+          const had = device.count;
+          await refresh();
+          if (had) {
+            change({ view: 'Schools' }, true);
+            setNotice(
+              device.count ? 'Review local changes below.' : 'All pending school records synced.',
+            );
+          }
+        });
+    };
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
     const guard = (e: BeforeUnloadEvent) => {
       if (dirty.current) {
         e.preventDefault();
@@ -225,7 +268,11 @@ function Portal({ account }: { account: Account }) {
       }
     };
     window.addEventListener('beforeunload', guard);
-    return () => window.removeEventListener('beforeunload', guard);
+    return () => {
+      window.removeEventListener('beforeunload', guard);
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
   }, []);
   useEffect(() => {
     if (!home) return;
@@ -233,7 +280,8 @@ function Portal({ account }: { account: Account }) {
     const check = async () => {
       if (document.hidden || locked.current) return;
       try {
-        const latest: Home = await call({ action: 'home' });
+        if (!navigator.onLine) return;
+        const latest: Home = await device.send({ action: 'home' });
         if (!active || locked.current) return;
         if (
           latest.id !== home.id ||
@@ -260,6 +308,7 @@ function Portal({ account }: { account: Account }) {
   const signOut = async () => {
     if (dirty.current && !confirm('Discard unsaved changes and sign out?')) return;
     localStorage.setItem(offlineAccessDisabledKey, 'true');
+    await lockOffline(account.id).catch(() => {});
     dirty.current = false;
     setHome(undefined);
     change({ view: 'Schools' }, true);
@@ -327,6 +376,112 @@ function Portal({ account }: { account: Account }) {
       )}
       {busy && <p role="status">Working…</p>}
       <fieldset disabled={busy}>
+        {home && (
+          <section className="gp-box">
+            <div className="gp-row gp-between">
+              <strong>
+                {online ? 'Connected' : 'Offline'} · {device.count} pending{' '}
+                {device.count === 1 ? 'register' : 'registers'}
+              </strong>
+              {online && (
+                <div className="gp-row">
+                  {device.current ? (
+                    <>
+                      <Button
+                        disabled={dirty.current}
+                        onClick={() =>
+                          run(async () => {
+                            await refresh();
+                            change({ view: 'Schools' }, true);
+                            setNotice(
+                              device.count
+                                ? 'Review the changes below.'
+                                : 'School copies refreshed.',
+                            );
+                          })
+                        }
+                      >
+                        Sync now
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        disabled={device.count > 0}
+                        onClick={() => run(() => device.clear())}
+                      >
+                        Remove offline copy
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            'Save school registers and approved reports on this private device for offline use for seven days? Only enable this on a device you control.',
+                          )
+                        )
+                          void run(async () => {
+                            setHome(await device.sync(true));
+                            setNotice(
+                              'Offline access ready. Reconnect at least once every seven days.',
+                            );
+                          });
+                      }}
+                    >
+                      Enable offline access
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+            {!online && (
+              <p>
+                Use downloaded registers for enrolment, attendance and quick scores. Reconnect for
+                provisioning, access changes, publishing and rollover.
+              </p>
+            )}
+            {online &&
+              device.conflicts.map((id) => {
+                const local = device.current?.schools[id];
+                return (
+                  local && (
+                    <div className="gp-item" key={id}>
+                      <p>
+                        {local.name} changed on another device. Your local copy has not overwritten
+                        it. Download it before discarding and reapply the changes manually.
+                      </p>
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          download(
+                            'pending-register.json',
+                            JSON.stringify(local, null, 2),
+                            'application/json',
+                          )
+                        }
+                      >
+                        Download local copy
+                      </Button>
+                      <Button
+                        variant="danger"
+                        onClick={() => {
+                          if (
+                            confirm('Discard your pending local copy and load the server version?')
+                          )
+                            void run(async () => {
+                              await device.discard(id);
+                              await done('Server register restored.');
+                            });
+                        }}
+                      >
+                        Discard local changes
+                      </Button>
+                    </div>
+                  )
+                );
+              })}
+          </section>
+        )}
         {create ? (
           <form
             className="gp-box gp-narrow"
@@ -362,8 +517,8 @@ function Portal({ account }: { account: Account }) {
             <div className="gp-row gp-between">
               <nav className="gp-row">
                 {(['Schools', 'Reports', 'Access', 'Activity'] as const).map((tab) =>
-                  (tab === 'Access' && home.role !== 'Owner') ||
-                  (tab === 'Activity' && lead) ? null : (
+                  (tab === 'Access' && (home.role !== 'Owner' || !online)) ||
+                  (tab === 'Activity' && (lead || !online)) ? null : (
                     <Button
                       key={tab}
                       variant={panel.view === tab ? 'primary' : 'secondary'}
@@ -395,7 +550,7 @@ function Portal({ account }: { account: Account }) {
               <>
                 <div className="gp-row gp-between">
                   <h2>Schools ({home.campuses.length})</h2>
-                  {!lead && (
+                  {!lead && online && (
                     <div className="gp-row">
                       <Button variant="secondary" onClick={() => change({ view: 'Link' })}>
                         Connect report
@@ -413,7 +568,7 @@ function Portal({ account }: { account: Account }) {
                     <p>
                       {lead
                         ? 'Contact your group owner.'
-                        : 'Register a hosted school for enrolment, attendance and term scores. For an existing full AOS installation, connect an approved report instead.'}
+                        : 'Register a school to provision its full LMS and website. For an existing independent installation, connect an approved report.'}
                     </p>
                   </section>
                 )}
@@ -431,6 +586,9 @@ function Portal({ account }: { account: Account }) {
                         </small>
                       </div>
                       <h2>{c.name}</h2>
+                      {c.kind === 'hosted' && c.active && online && (
+                        <CampusLinks {...actions} school={c} lead={lead} />
+                      )}
                       {c.kind === 'hosted' ? (
                         <>
                           <p>
@@ -463,7 +621,7 @@ function Portal({ account }: { account: Account }) {
                             >
                               Open school
                             </Button>
-                            {!lead && (
+                            {!lead && online && (
                               <Button
                                 variant="secondary"
                                 onClick={() => change({ view: 'Setup', school: c })}
@@ -476,7 +634,7 @@ function Portal({ account }: { account: Account }) {
                         {c.active && c.kind === 'linked' && (
                           <Button onClick={() => change({ view: 'Reports' })}>View reports</Button>
                         )}
-                        {!lead && (
+                        {!lead && online && (
                           <Button
                             variant="ghost"
                             onClick={() => {
@@ -545,7 +703,7 @@ function Portal({ account }: { account: Account }) {
         )}
       </fieldset>
       <p className="gp-row">
-        <ShieldCheck size={16} /> Online only · Changes are checked against your current access.
+        <ShieldCheck size={16} /> School access is checked again on sync.
       </p>
     </>
   );

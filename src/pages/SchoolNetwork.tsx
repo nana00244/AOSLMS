@@ -1,3 +1,4 @@
+import { campusId } from '../supabase';
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -316,9 +317,11 @@ function Workspace({
         description="Connect independent schools, compare the same reporting period and control who receives each report."
         actions={
           <>
-            <Link to="/proprietor" className="btn btn-primary">
-              Register or manage schools
-            </Link>
+            {!campusId && (
+              <Link to="/proprietor" className="btn btn-primary">
+                Register or manage schools
+              </Link>
+            )}
             <Button
               variant="secondary"
               disabled={busy}

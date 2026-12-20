@@ -29,13 +29,14 @@ export const toUser = (p: any) => ({
   ...(p.student_id ? { studentId: p.student_id } : {}),
 });
 
-const snapshotCache = createSnapshotCache();
+const primaryCache = createSnapshotCache();
 
 serveApi(async (request) => {
   if (request.method === 'OPTIONS') return json({});
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
     const { client, profile } = await authenticate(request, 'workspace');
+    const snapshotCache = client.campusId ? createSnapshotCache() : primaryCache;
     const input = await readJson(request, 20 * 1024 * 1024);
     if (['archive-years', 'archive-read', 'close-year'].includes(input.action)) {
       if (!profile.active || profile.role !== 'Administrator')
@@ -277,6 +278,10 @@ serveApi(async (request) => {
         (r) => r.storagePath === input.path,
       );
       if (!record) return json({ error: 'File is not available to your account' }, 403);
+      const uploader = String(input.path).split('/')[0];
+      if (!/^[a-f0-9-]{36}$/i.test(uploader)) return json({ error: 'Invalid file path' }, 400);
+      const owner = await client.from('profiles').select('id').eq('id', uploader).maybeSingle();
+      if (!owner.data || owner.error) return json({ error: 'School file unavailable' }, 403);
       const { data: signed, error: signedError } = await client.storage
         .from('learning-files')
         .createSignedUrl(input.path, 60, { download: record.filename || true });

@@ -1,16 +1,13 @@
 import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supabase-js';
 import { HttpError } from './security.ts';
 import { requireMfa } from './mfa.ts';
+import { campusClient, type BoundClient } from './campus.ts';
 
 const unavailable = () =>
   new HttpError(503, 'Access verification is temporarily unavailable. Please try again.');
 
 /** A failed dependency must never masquerade as a revoked account. */
-export async function authenticateClient(
-  client: SupabaseClient,
-  request: Request,
-  endpoint: string,
-) {
+export async function authenticateClient(client: BoundClient, request: Request, endpoint: string) {
   const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
   if (!token || token.length > 8192) throw new HttpError(401, 'Unauthorized');
   const { data, error } = await client.auth.getUser(token).catch(() => {
@@ -27,9 +24,19 @@ export async function authenticateClient(
     throw unavailable();
   }
   if (!data.user) throw new HttpError(401, 'Unauthorized');
+  const school = data.user.app_metadata?.aos_school;
+  const requested = new URL(request.url).searchParams.get('school');
+  if (requested !== (school ?? null))
+    throw new HttpError(403, 'Use your own school sign-in address.');
+  if (school) {
+    if (data.user.app_metadata?.aos_portal !== 'school-v1')
+      throw new HttpError(403, 'School account unavailable.');
+    client = campusClient(client, school, data.user.id);
+  }
   const { data: profile, error: profileError } = await Promise.resolve(
     client.from('profiles').select('*').eq('id', data.user.id).maybeSingle(),
-  ).catch(() => {
+  ).catch((e) => {
+    if (e instanceof HttpError) throw e;
     throw unavailable();
   });
   if (profileError) throw unavailable();
