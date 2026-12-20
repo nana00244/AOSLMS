@@ -165,6 +165,8 @@ export function ScoreForm({
           total,
           date,
           recordedAt: new Date().toISOString(),
+          itemIds: questions.map((q) => q.id),
+          formVersion: 1,
           ...(missed.length ? { missedIds: missed } : {}),
         });
       }}
@@ -211,6 +213,9 @@ export function ScoreForm({
           ))}
         </div>
       </details>
+      <small>
+        By saving, you confirm this worksheet matches {skill.code} · {skill.subject}.
+      </small>
       <Button type="submit">Save {stage.toLowerCase()}</Button>
     </form>
   );

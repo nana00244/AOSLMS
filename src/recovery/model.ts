@@ -5,6 +5,7 @@ import { skillById, type Skill } from './content';
 
 import {
   band,
+  effectivePlans,
   percentage,
   isIntervention,
   validResult,
@@ -51,7 +52,7 @@ export function latestEvidence(
       source: 'Learning Hub',
     });
   }
-  for (const plan of plans) {
+  for (const plan of effectivePlans(plans)) {
     const d = plan.document;
     if (plan.subject !== subject || typeof d.skillId !== 'string') continue;
     const key = { studentId: plan.studentId, skillId: d.skillId };

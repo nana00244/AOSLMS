@@ -1,6 +1,6 @@
 // Additional short, teacher-marked checks. Kept separate from auto-marked Hub
 // questions because equivalent wording, notation or reasoning may be valid.
-import type { NaccaIndicator, NaccaQuestion } from '../nacca/types';
+import type { NaccaIndicator, NaccaQuestion } from '../nacca/types.ts';
 
 type Prompt = [question: string, markingGuide: string];
 const maths: Record<string, Prompt[]> = {
@@ -322,7 +322,9 @@ const handwriting: Prompt[] = [
   ],
 ];
 
-export function supplementalChecks(indicator: NaccaIndicator): NaccaQuestion[] {
+export function supplementalChecks(
+  indicator: Pick<NaccaIndicator, 'level' | 'code' | 'subject'>,
+): NaccaQuestion[] {
   const { code, subject, level } = indicator;
   const prompts =
     subject === 'Science'

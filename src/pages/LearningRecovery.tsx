@@ -1,16 +1,20 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Users, UserRound, CalendarCheck, RefreshCw, Send } from 'lucide-react';
 import { Button, Field, PageHeader } from '../components/ui';
 import { canTeach } from '../backendAccess';
 import { today, type User, type Student } from '../data';
 import { useStore } from '../store';
-import { listPlans, savePlan, type PlanRecord } from '../studyApi';
-import { loadHub, assignHubLesson, type OfflineHubSnapshot } from '../learningHub/api';
+import type { PlanRecord } from '../studyApi';
+import type { HubSnapshot } from '../learningHub/types';
+import { EvidenceHistory, SyncPanel } from '../recovery/Evidence';
+import { useRecovery } from '../recovery/useRecovery';
 import { displayHubLevel, compareHubLevels } from '../learningHub/displayOrder';
 import { skills, skillById, title, prerequisite, type Skill } from '../recovery/content';
 import {
   evidenceKey,
+  validResult,
+  effectivePlans,
   isIntervention,
   latestEvidence,
   suggestGroups,
@@ -55,10 +59,8 @@ function Centre({ user }: { user: User }) {
   );
   const [room, setRoom] = useState(target?.classId ?? '');
   const [course, setCourse] = useState(params.get('subject') ?? '');
-  const [plans, setPlans] = useState<PlanRecord[]>([]);
-  const [hub, setHub] = useState<OfflineHubSnapshot>();
-  const [version, setVersion] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const recovery = useRecovery(user, data.students, data.settings.year);
+  const { loading, plans, persist, hub } = recovery;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const classId = allowedClasses.includes(room) ? room : allowedClasses[0];
@@ -73,32 +75,6 @@ function Centre({ user }: { user: User }) {
         .sort((a, b) => a.name.localeCompare(b.name)),
     [classId, data.students],
   );
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    Promise.all([listPlans(user.id), loadHub(undefined, false, user.id)])
-      .then(([records, snapshot]) => {
-        if (cancelled) return;
-        if (snapshot.offline)
-          throw new Error('Reconnect and refresh to check the latest Learning Hub results.');
-        setPlans(records);
-        setHub(snapshot);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setHub(undefined);
-          setError(errorMessage(err));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user.id, version]);
-
   async function run(task: () => Promise<string>) {
     if (busy) return;
     setBusy(true);
@@ -111,25 +87,6 @@ function Centre({ user }: { user: User }) {
       setBusy(false);
     }
   }
-  async function persist(records: PlanRecord[]) {
-    let saved = 0;
-    for (const record of records) {
-      try {
-        const next = await savePlan(record, user.id);
-        setPlans((prev) => [next, ...prev.filter((p) => p.id !== next.id)]);
-        saved++;
-      } catch (err) {
-        if (!saved) throw err;
-        throw new Error(
-          saved +
-            ' of ' +
-            records.length +
-            ' plans saved. Review the remaining group. ' +
-            errorMessage(err),
-        );
-      }
-    }
-  }
   return (
     <div className="lr">
       <PageHeader
@@ -137,15 +94,13 @@ function Centre({ user }: { user: User }) {
         title="Learning recovery"
         description="Find a skill to revisit, plan small-group teaching and check what learners remember."
         actions={
-          <Button
-            variant="secondary"
-            disabled={busy || loading}
-            onClick={() => setVersion((v) => v + 1)}
-          >
+          <Button variant="secondary" disabled={busy || loading} onClick={recovery.refresh}>
             <RefreshCw size={16} /> Refresh
           </Button>
         }
       />
+      <SyncPanel {...{ user, recovery, run }} students={data.students} />
+      {recovery.message && <p role="alert">{recovery.message}</p>}
       {error && (
         <div className="lr-error" role="alert">
           {error}
@@ -153,6 +108,13 @@ function Centre({ user }: { user: User }) {
       )}
       {loading ? (
         <p role="status">Checking plans and Learning Hub results…</p>
+      ) : !hub ? (
+        !recovery.message && (
+          <p role="alert">
+            Connect and refresh Learning recovery once to download your assigned classes and
+            evidence on this device. Unsent work is retained.
+          </p>
+        )
       ) : params.has('student') && !target ? (
         <p role="alert">
           This learner is no longer active in an assigned class.{' '}
@@ -207,15 +169,10 @@ function Centre({ user }: { user: User }) {
                     r.subject === subject &&
                     students.some((s) => s.id === r.studentId),
                 )}
-                onAssign={async (studentIds, skill, dueDate) => {
-                  const assignment = await assignHubLesson({
-                    lessonId: skill.id,
-                    classId,
-                    studentIds,
-                    dueDate,
-                  });
-                  setHub({ ...hub, assignments: [assignment, ...hub.assignments] });
-                }}
+                queuedPractice={recovery.queue.flatMap((c) => (c.practice ? [c.practice.id] : []))}
+                onAssign={(studentIds, skill, dueDate) =>
+                  recovery.assign(classId, studentIds, skill.id, dueDate)
+                }
               />
             )
           )}
@@ -234,11 +191,12 @@ type WorkspaceProps = {
   classId: string;
   subject: string;
   students: Student[];
-  hub: OfflineHubSnapshot;
+  hub: Pick<HubSnapshot, 'attempts' | 'assignments'>;
+  queuedPractice: string[];
   reviewer: string;
   records: PlanRecord[];
   run: (task: () => Promise<string>) => Promise<void>;
-  persist: (records: PlanRecord[]) => Promise<void>;
+  persist: (records: PlanRecord[], reason?: string) => Promise<void>;
   onAssign: (ids: string[], skill: Skill, due: string) => Promise<void>;
 };
 function Workspace({
@@ -251,6 +209,7 @@ function Workspace({
   run,
   persist,
   onAssign,
+  queuedPractice,
 }: WorkspaceProps) {
   const available = useMemo(() => skills.filter((s) => s.subject === subject), [subject]);
   const [params] = useSearchParams();
@@ -281,7 +240,7 @@ function Workspace({
   );
   const [skillId, setSkillId] = useState(initial?.id ?? '');
   const skill = options.find((s) => s.id === skillId) ?? options[0];
-  const plans = records.filter(isIntervention);
+  const plans = effectivePlans(records).filter(isIntervention);
   const latest = latestEvidence(students, subject, hub.attempts, records);
   const groups = suggestGroups(latest, plans);
   const focusGroup =
@@ -329,6 +288,9 @@ function Workspace({
       key={s.id + id}
       {...{ run, subject, dueDate }}
       name={name(id)}
+      queued={classAssignments.some(
+        (a) => queuedPractice.includes(a.id) && a.lessonId === s.id && a.studentIds.includes(id),
+      )}
       pending={pendingPractice(classAssignments, hub.attempts, id, s.id, today())?.dueDate}
       onAssign={(date) => onAssign([id], s, date)}
     />
@@ -437,6 +399,23 @@ function Workspace({
                   stage="Diagnostic"
                   onSave={(result) =>
                     run(async () => {
+                      if (
+                        records.some((p) => {
+                          const r = p.document.result;
+                          return (
+                            p.studentId === student.id &&
+                            p.document.skillId === skill.id &&
+                            validResult(r) &&
+                            r.date === result.date &&
+                            r.correct === result.correct &&
+                            r.total === result.total
+                          );
+                        }) &&
+                        !window.confirm(
+                          'A matching score is already recorded for this learner, indicator and date. Save a separate worksheet attempt?',
+                        )
+                      )
+                        return 'Existing assessment kept.';
                       await persist([
                         {
                           id: crypto.randomUUID(),
@@ -469,6 +448,7 @@ function Workspace({
             </header>
             {studentSelector}
           </div>
+          <EvidenceHistory key={student.id} {...{ records, student, run, persist }} />
           {!profile.length && (
             <p>
               No results for {student.name} in {subject} yet.
@@ -554,6 +534,7 @@ function Practice({
   run,
   name,
   pending,
+  queued,
   onAssign,
   dueDate,
 }: {
@@ -561,13 +542,15 @@ function Practice({
   name: string;
   subject: string;
   pending?: string;
+  queued: boolean;
   dueDate: string;
   onAssign: (date: string) => Promise<void>;
 }) {
   if (pending)
     return (
       <p>
-        Practice already assigned to {name} · due {pending}
+        {queued ? 'Practice waiting to sync for' : 'Practice already assigned to'} {name} · due{' '}
+        {pending}
       </p>
     );
   return (
@@ -578,7 +561,7 @@ function Practice({
         const date = String(new FormData(e.currentTarget).get('due'));
         run(async () => {
           await onAssign(date);
-          return 'Practice assigned to ' + name;
+          return 'Practice saved for ' + name;
         });
       }}
     >

@@ -1,6 +1,7 @@
 import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { emptyState } from '../src/emptyState';
 import { overlayChanges } from '../src/saveRecovery';
+import type { PlanRecord } from '../src/studyApi';
 
 const owner = '00000000-0000-4000-8000-000000000001';
 const authKey = 'sb-itqfnzqksuacbeemrqok-auth-token';
@@ -126,6 +127,109 @@ async function prepare(page: Page, context: BrowserContext) {
   });
   return control;
 }
+
+test('Offline recovery survives a reload, retries a lost acknowledgement and reviews competing corrections', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(110000);
+  await prepare(page, context);
+  const records = new Map<string, PlanRecord>();
+  const receipts = new Map<string, PlanRecord>();
+  let lose = true;
+  await page.route('**/functions/v1/learning-hub', async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === 'plans') return route.fulfill({ json: [...records.values()] });
+    if (body.action !== 'save-plan')
+      return route.fulfill({ json: { lessons: [], attempts: [], assignments: [], readings: [] } });
+    const p: PlanRecord = body.plan;
+    const prior = records.get(p.id);
+    if (receipts.has(body.operationId))
+      return route.fulfill({ json: receipts.get(body.operationId) });
+    if (p.updatedAt !== prior?.updatedAt)
+      return route.fulfill({ status: 409, json: { error: 'School version changed' } });
+    const saved = {
+      ...p,
+      updatedAt: new Date().toISOString(),
+      corrections: prior?.corrections ?? [],
+    };
+    if (body.reason && prior)
+      saved.corrections = [
+        ...saved.corrections,
+        {
+          stage: 'result',
+          before: prior.document.result as any,
+          after: p.document.result as any,
+          at: saved.updatedAt,
+          by: 'Tutor',
+          actor: owner,
+          reason: body.reason,
+        },
+      ];
+    records.set(p.id, saved);
+    receipts.set(body.operationId, saved);
+    if (lose) {
+      lose = false;
+      return route.abort('failed');
+    }
+    return route.fulfill({ json: saved });
+  });
+  await page.goto('/#/learning-recovery');
+  const box = page.locator('.lr');
+  const btn = (name: RegExp) => box.getByRole('button', { name });
+  await expect(box.locator('.lr-sync')).toContainText('Ready for offline use', { timeout: 30000 });
+  await context.setOffline(true);
+  await box.getByLabel('Level', { exact: true }).selectOption('B7');
+  await box.getByLabel(/Indicator ·/).selectOption('b7-math-add-fractions');
+  await box.getByLabel(/Correct out of/).fill('1');
+  await btn(/^Save diagnostic/).click();
+  await expect(box.locator('.lr-sync')).toContainText('1 waiting to sync');
+  await page.reload();
+  await expect(box.locator('.lr-sync')).toContainText('Offline copy', { timeout: 25000 });
+  const correct = async (mark: string) => {
+    await btn(/Learner profiles/).click();
+    const summary = box.getByText(/Worksheet evidence & corrections/);
+    if (!(await box.getByText('Correct score', { exact: true }).isVisible())) await summary.click();
+    await box.getByText('Correct score', { exact: true }).click();
+    await box.getByLabel(/Revised score/).fill(mark);
+    await box.getByLabel(/Reason for correction/).fill('Verified against the paper');
+    await btn(/^Save correction/).click();
+  };
+  await correct('2');
+  await expect(box.locator('.lr-sync')).toContainText('2 waiting to sync');
+  expect(records.size).toBe(0);
+  await context.setOffline(false);
+  await expect.poll(() => records.size, { timeout: 15000 }).toBe(1);
+  await btn(/^Refresh/).click();
+  await expect(box.locator('.lr-sync')).toContainText('All local changes synced', {
+    timeout: 20000,
+  });
+  expect(receipts.size).toBe(2);
+  const original = [...records.values()][0];
+  expect(original.corrections?.[0].before.correct).toBe(1);
+  expect(original.corrections?.[0].after.correct).toBe(2);
+  await context.setOffline(true);
+  await correct('3');
+  await expect(box.locator('.lr-sync')).toContainText('1 waiting to sync');
+  records.set(original.id, {
+    ...original,
+    updatedAt: new Date(Date.now() + 1000).toISOString(),
+    document: {
+      ...original.document,
+      result: { ...(original.document.result as object), correct: 0 },
+    },
+  });
+  await context.setOffline(false);
+  await expect(box.locator('.lr-sync')).toContainText('School · Diagnostic 0/3', {
+    timeout: 20000,
+  });
+  await btn(/Apply my correction/).click();
+  await expect(box.locator('.lr-sync')).toContainText('All local changes synced');
+  const final = records.get(original.id)!;
+  expect(final.corrections?.at(-1)?.before.correct).toBe(0);
+  expect(final.corrections?.at(-1)?.after.correct).toBe(3);
+  expect(records.size).toBe(1);
+});
 
 async function retained(page: Page) {
   return page.evaluate(async () => {

@@ -98,7 +98,7 @@ function skillActions(student: Student, row: SkillRecord, day: string, since?: s
     return {
       key: JSON.stringify([student.id, skill.id, plan?.id]),
       gapSince: categories.includes('gap') && since && since <= latest.date ? since : undefined,
-      event: latest.recordedAt,
+      event: row.correctedAt ? latest.recordedAt + '|' + row.correctedAt : latest.recordedAt,
       student,
       subject: skill.subject,
       topic: title(skill),

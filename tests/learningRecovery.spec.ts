@@ -9,7 +9,7 @@ test('recovery links a paper result to individual teaching, practice and paired 
   test.setTimeout(90000);
   const day = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000);
   await page.clock.setFixedTime(day(35));
-  await mockWorkspace(page);
+  const workspace = await mockWorkspace(page);
   const records = new Map<string, PlanRecord>();
   const hub: HubSnapshot = { lessons: [], assignments: [], attempts: [], readings: [] };
   await page.route('**/functions/v1/learning-hub', async (route) => {
@@ -25,8 +25,8 @@ test('recovery links a paper result to individual teaching, practice and paired 
     if (body.action === 'assign') {
       const assignment = {
         ...body,
-        id: 'practice',
-        createdBy: 'staff',
+        id: body.operationId,
+        createdBy: workspace.state().users.find((u) => u.role === 'Administrator')!.id,
         createdAt: new Date().toISOString(),
       };
       hub.assignments.push(assignment);
@@ -56,6 +56,7 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await button(/Learner profiles/).click();
   await expect(recovery.getByText(/Suggested prerequisite/)).toBeVisible();
   await button(/^Groups/).click();
+  await page.context().setOffline(true);
   await recovery.locator('summary').filter({ hasText: 'Reteach' }).click();
   await recovery.getByLabel(/I have reviewed/).check();
   await button(/Approve and schedule/).click();
@@ -63,13 +64,18 @@ test('recovery links a paper result to individual teaching, practice and paired 
   const plan = recovery.locator('summary').filter({ hasText: 'B7.1.3.2' });
   await plan.click();
   await button(/Assign practice/).click();
+  await expect(recovery.getByText(/Practice waiting to sync for/)).toBeVisible();
+  expect(hub.assignments).toHaveLength(0);
+  await button(/Confirm lesson taught/).click();
+  await expect(recovery.getByText(/Record an independent check from/)).toBeVisible();
+  await expect(recovery.locator('.lr-sync')).toContainText('3 waiting to sync');
+  await page.context().setOffline(false);
+  await expect(recovery.locator('.lr-sync')).toContainText('All local changes synced');
   await expect(recovery.getByText(/Practice already assigned/)).toBeVisible();
   expect(hub.assignments[0]).toMatchObject({
     lessonId: 'b7-math-add-fractions',
     studentIds: [[...records.values()][0].studentId],
   });
-  await button(/Confirm lesson taught/).click();
-  await expect(recovery.getByText(/Record an independent check from/)).toBeVisible();
   await page.clock.setFixedTime(day(27));
   await page.reload();
   await button(/^Follow-up/).click({ timeout: 30000 });
@@ -77,6 +83,7 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await recovery.getByLabel(/Correct out of/).fill('3');
   await button(/Save reassessment/).click();
   await expect(plan).toContainText('Retention');
+  await expect(recovery.locator('.lr-sync')).toContainText('All local changes synced');
   await page.clock.setFixedTime(day(1));
   await page.reload();
   await button(/^Follow-up/).click({ timeout: 30000 });
@@ -84,6 +91,7 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await recovery.getByLabel(/Correct out of/).fill('2');
   await button(/Save retention/).click();
   await expect(plan).toContainText('Complete');
+  await expect(recovery.getByText(/All local changes synced/)).toBeVisible();
   await expect(recovery.locator('.lr-impact').first()).toContainText('+67 pp');
   expect(records.size).toBe(2);
   await page.setViewportSize({ width: 375, height: 800 });

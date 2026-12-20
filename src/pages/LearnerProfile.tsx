@@ -194,10 +194,12 @@ function Profile({ student, user }: { student: Student; user: User }) {
     const timer = setInterval(check, 90000);
     window.addEventListener('focus', check);
     window.addEventListener('aos-family-synced', renew);
+    window.addEventListener('aos-recovery-synced', renew);
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', check);
       window.removeEventListener('aos-family-synced', renew);
+      window.removeEventListener('aos-recovery-synced', renew);
     };
   }, []);
   const plans = useMemo(() => snapshot?.plans.filter(visible) ?? [], [snapshot, key]);

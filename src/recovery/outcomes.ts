@@ -11,6 +11,8 @@ export type Result = {
   total: number;
   recordedAt: string;
   missedIds?: string[];
+  itemIds?: string[];
+  formVersion?: number;
 };
 export type Evidence = Result & {
   studentId: string;
@@ -57,10 +59,18 @@ export function validResult(value: unknown): value is Result {
     r.correct >= 0 &&
     r.total > 0 &&
     r.correct <= r.total &&
+    ((r.itemIds === undefined && r.formVersion === undefined) ||
+      (r.formVersion === 1 &&
+        Array.isArray(r.itemIds) &&
+        r.itemIds.length === r.total &&
+        new Set(r.itemIds).size === r.total &&
+        r.itemIds.every((id) => typeof id === 'string' && id.length > 0))) &&
     (r.missedIds === undefined ||
       (Array.isArray(r.missedIds) &&
         r.missedIds.length === r.total - r.correct &&
-        r.missedIds.every((id) => typeof id === 'string') &&
+        r.missedIds.every(
+          (id) => typeof id === 'string' && (!r.itemIds || r.itemIds.includes(id)),
+        ) &&
         new Set(r.missedIds).size === r.missedIds.length))
   );
 }
@@ -83,6 +93,45 @@ export function isIntervention(plan: PlanRecord): plan is Intervention {
 }
 
 export const percentage = (r: Result) => Math.round((r.correct * 100) / r.total);
+// Resolve a frozen approval snapshot against its original assessment for display
+// and calculations only. The recorded approval itself is immutable.
+export function effectivePlans(plans: PlanRecord[]) {
+  const key = (p: PlanRecord, source: string, r: Result) =>
+    JSON.stringify([
+      p.classId,
+      p.studentId,
+      p.subject,
+      p.document.skillId,
+      source,
+      r.date,
+      r.recordedAt,
+    ]);
+  const results = new Map<string, Result>();
+  for (const p of plans) {
+    for (const [field, source] of [
+      ['result', 'Diagnostic'],
+      ['reassessment', 'Reassessment'],
+      ['retention', 'Retention'],
+    ]) {
+      const r = p.document[field];
+      if (validResult(r)) results.set(key(p, source, r), r);
+    }
+  }
+  return plans.map((p) => {
+    if (!isIntervention(p)) return p;
+    const b = p.document.baseline;
+    if (b.studentId !== p.studentId || b.skillId !== p.document.skillId) return p;
+    const current = results.get(key(p, b.source, b));
+    if (!current || current.correct === b.correct) return p;
+    return {
+      ...p,
+      document: {
+        ...p.document,
+        baseline: { ...current, studentId: p.studentId, skillId: b.skillId, source: b.source },
+      },
+    };
+  });
+}
 export function band(r?: Result) {
   if (!r) return 'Unchecked';
   if (percentage(r) < 50) return 'Reteach';

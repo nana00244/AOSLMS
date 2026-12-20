@@ -305,13 +305,16 @@ serveApi(async (request) => {
     if (input.action === 'assign') {
       if (!manages(user, input.classId, activitySubject))
         return json({ error: 'You cannot assign this subject to this class' }, 403);
-      const classStudents = roster.filter((s) => s.classId === input.classId);
+      const classStudents = roster.filter(
+        (s) => s.classId === input.classId && (!input.operationId || s.status === 'Active'),
+      );
       const studentIds = [...new Set(input.studentIds || classStudents.map((s) => s.id))];
       if (!studentIds.length || studentIds.some((id) => !classStudents.some((s) => s.id === id)))
         return json({ error: 'Choose students enrolled in the selected class' }, 400);
       const result = await client
         .from('learning_hub_assignments')
         .insert({
+          ...(input.operationId ? { id: input.operationId } : {}),
           lesson_id: input.lessonId,
           class_id: input.classId,
           student_ids: studentIds,
@@ -320,6 +323,24 @@ serveApi(async (request) => {
         })
         .select('*')
         .single();
+      if (result.error?.code === '23505' && input.operationId) {
+        const { data: prior, error } = await client
+          .from('learning_hub_assignments')
+          .select('*')
+          .eq('id', input.operationId)
+          .eq('created_by', user.id)
+          .maybeSingle();
+        if (error) throw error;
+        if (
+          !prior ||
+          prior.lesson_id !== input.lessonId ||
+          prior.class_id !== input.classId ||
+          prior.due_date !== input.dueDate ||
+          JSON.stringify(prior.student_ids) !== JSON.stringify(studentIds)
+        )
+          return json({ error: 'Assignment differs from the existing record.' }, 409);
+        return json(assignmentView(prior));
+      }
       if (result.error) throw result.error;
       return json(assignmentView(result.data), 201);
     }

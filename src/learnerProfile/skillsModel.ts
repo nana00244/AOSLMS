@@ -4,6 +4,7 @@ import type { HubAttempt } from '../learningHub/types.ts';
 import { skillLabels as skillById } from '../recovery/outcomes.ts';
 import {
   band,
+  effectivePlans,
   isIntervention,
   nextStep,
   percentage,
@@ -18,10 +19,16 @@ export type SkillRecord = {
   timeline: Evidence[];
   support: Intervention[];
   due: number;
+  correctedAt?: string;
 };
 
 const byEventDate = (a: Evidence, b: Evidence) =>
   b.date.localeCompare(a.date) || Date.parse(b.recordedAt) - Date.parse(a.recordedAt);
+
+function includeCorrection(row: SkillRecord, p: PlanRecord) {
+  const stamp = p.correctedAt ?? p.corrections?.at(-1)?.at;
+  if (stamp && (!row.correctedAt || stamp > row.correctedAt)) row.correctedAt = stamp;
+}
 
 export function learnerSkills(
   student: Pick<Student, 'id'>,
@@ -67,14 +74,15 @@ export function learnerSkills(
     });
   }
   const handled = new Set<string>();
-  for (const p of plans) {
+  for (const p of effectivePlans(plans)) {
     if (p.studentId !== student.id || handled.has(p.id)) continue;
     const doc = p.document;
     if (typeof doc?.skillId !== 'string' || skillById.get(doc.skillId)?.subject !== p.subject)
       continue;
     const identity = { studentId: p.studentId, skillId: doc.skillId };
     if (doc.kind === 'check' && validResult(doc.result)) {
-      enter({ ...doc.result, ...identity, source: 'Diagnostic' });
+      const checked = enter({ ...doc.result, ...identity, source: 'Diagnostic' });
+      if (checked) includeCorrection(checked, p);
       handled.add(p.id);
       continue;
     }
@@ -103,6 +111,7 @@ export function learnerSkills(
     if (!row) continue;
     handled.add(p.id);
     row.support.push(p);
+    includeCorrection(row, p);
     const step = nextStep(d);
     if (step.stage !== 'Complete' && step.date <= asOf) row.due++;
     if (reassessment) enter({ ...reassessment, ...identity, source: 'Reassessment' });

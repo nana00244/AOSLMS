@@ -37,7 +37,7 @@ export async function dashboardRequest(
       rows(() => client.from(table).select(columns).in('student_id', batch).order('id'));
     const base = 'id,student_id,class_id,subject,document';
     const [support, entries, practice] = await Promise.all([
-      read('learning_support_plans', base + ',updated_at'),
+      read('learning_support_plans', base + ',updated_at,corrections'),
       read('learner_family_entries', base),
       read(
         'learning_hub_attempts',
@@ -47,7 +47,8 @@ export async function dashboardRequest(
     const visiblePlans = support.filter(allowed).flatMap<ReturnType<typeof planView>>((r) => {
       const d = r.document;
       if (skills.get(d?.skillId)?.subject !== r.subject) return [];
-      const plan = planView(r);
+      // Refresh reminder identity after a correction, without downloading private reasons.
+      const plan = { ...planView(r), corrections: [], correctedAt: r.corrections?.at(-1)?.at };
       if (d.kind === 'check')
         return [{ ...plan, document: { kind: d.kind, skillId: d.skillId, result: d.result } }];
       if (d.kind !== 'support' || typeof d.lesson !== 'string' || typeof d.reviewedBy !== 'string')

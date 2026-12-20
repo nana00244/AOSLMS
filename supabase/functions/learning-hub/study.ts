@@ -1,3 +1,7 @@
+import { validResult } from '../../../src/recovery/outcomes.ts';
+import { supplementalChecks } from '../../../src/recovery/supplement.ts';
+import { indicatorLessonId } from '../../../src/learningHub/indicatorLessonId.ts';
+import bank from './adaptive.ts';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { json } from '../_shared/http.ts';
@@ -13,6 +17,13 @@ export const studyActions = new Set([
   'bece-submit',
 ]);
 const id = z.string().uuid();
+const worksheetSkills = new Map(
+  bank.questions.map((q) => [q.id, indicatorLessonId(q.subject, q.indicator_code)]),
+);
+for (const indicator of bank.indicators) {
+  for (const q of supplementalChecks({ ...indicator, level: '' }))
+    worksheetSkills.set(q.id, indicatorLessonId(indicator.subject, indicator.code));
+}
 const text = z.string().trim().min(1).max(200);
 const instant = z.string().datetime({ offset: true });
 const result = z
@@ -21,9 +32,12 @@ const result = z
     recordedAt: instant,
     correct: z.number().int().nonnegative(),
     total: z.number().int().positive().max(1000),
+    itemIds: z.array(text).min(1).max(5).optional(),
+    formVersion: z.literal(1).optional(),
+    missedIds: z.array(text).max(5).optional(),
   })
   .passthrough()
-  .refine((r) => r.correct <= r.total);
+  .refine(validResult);
 const document = z
   .discriminatedUnion('kind', [
     z.object({ kind: z.literal('check'), skillId: text, result }).strict(),
@@ -49,6 +63,8 @@ const schema = z.discriminatedUnion('action', [
   z
     .object({
       action: z.literal('save-plan'),
+      operationId: id.optional(),
+      reason: z.string().trim().min(3).max(500).optional(),
       plan: z
         .object({
           id,
@@ -104,6 +120,7 @@ export const planView = (row: any) => ({
   subject: row.subject,
   document: row.document,
   updatedAt: row.updated_at,
+  corrections: row.corrections ?? [],
 });
 export const attemptView = (row: any) => ({
   ...row.document,
@@ -121,7 +138,7 @@ const conflict = () => json({ error: 'This record has changed. Reload before try
 export async function studyRequest(
   client: SupabaseClient,
   user: User,
-  roster: Map<string, { classId: string }>,
+  roster: Map<string, { classId: string; status?: string }>,
   raw: unknown,
   skills: Map<string, { subject: string }>,
 ) {
@@ -187,13 +204,30 @@ export async function studyRequest(
     const p = input.plan;
     const d = p.document;
     const row = { id: p.id, class_id: p.classId, student_id: p.studentId, subject: p.subject };
-    if (!allowed(row) || skills.get(d.skillId)?.subject !== p.subject) return forbidden();
+    if (
+      roster.get(p.studentId)?.status !== 'Active' ||
+      !allowed(row) ||
+      skills.get(d.skillId)?.subject !== p.subject
+    )
+      return forbidden();
+    const checks = d.kind === 'check' ? [d.result] : [d.reassessment, d.retention];
+    if (checks.some((r) => r?.itemIds?.some((item) => worksheetSkills.get(item) !== d.skillId)))
+      return json(
+        { error: 'The worksheet items do not match the selected curriculum indicator.' },
+        400,
+      );
     const today = new Date().toISOString().slice(0, 10);
     if (d.kind === 'check' && d.result.date > today)
       return json({ error: 'Use a diagnostic date up to today.' }, 400);
     if (
       d.kind === 'support' &&
       (d.reviewedOn > today ||
+        d.baseline.date > d.reviewedOn ||
+        d.baseline.studentId !== p.studentId ||
+        d.baseline.skillId !== d.skillId ||
+        !['Diagnostic', 'Learning Hub', 'Retention', 'Reassessment'].includes(
+          String(d.baseline.source),
+        ) ||
         d.reassessOn <= d.reviewedOn ||
         (d.deliveredOn &&
           (d.deliveredOn < d.reviewedOn ||
@@ -206,20 +240,15 @@ export async function studyRequest(
           (!d.reassessment || d.retention.date < d.retainOn || d.retention.date > today)))
     )
       return json({ error: 'Check the intervention dates and sequence.' }, 400);
-    const changes = { document: d, updated_by: user.id, updated_at: new Date().toISOString() };
-    const table = client.from('learning_support_plans');
-    const query = p.updatedAt
-      ? table
-          .update(changes)
-          .match(row)
-          .eq('document->>skillId', d.skillId)
-          .eq('document->>kind', d.kind)
-          .eq('updated_at', p.updatedAt)
-      : table.insert({ ...row, ...changes });
-    const { data, error } = await query.select('*').maybeSingle();
-    if (error?.code === '23505') return conflict();
+    const { data, error } = await client.rpc('save_recovery_evidence', {
+      actor: user.id,
+      operation: input.operationId ?? crypto.randomUUID(),
+      entry: p,
+      reason: input.reason ?? null,
+    });
+    if (error?.code === '23505' || error?.code === 'PT409') return conflict();
     if (error) throw error;
-    return data ? json(planView(data)) : conflict();
+    return json(planView(data));
   }
   const record = await client.from('bece_attempts').select('*').eq('id', input.id).maybeSingle();
   if (record.error) throw record.error;

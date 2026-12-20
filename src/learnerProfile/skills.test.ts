@@ -57,6 +57,25 @@ const attempt: HubAttempt = {
   createdAt: '2026-09-04T12:00:00Z',
 };
 
+it('uses a correction once in a linked baseline without mutating the original approval or moving the assessment date', () => {
+  const corrected = {
+    ...check,
+    correctedAt: '2026-09-13T10:00:00Z',
+    document: { ...check.document, result: { ...base, correct: 4 } },
+  };
+  for (const records of [
+    [plan, corrected],
+    [corrected, plan],
+  ]) {
+    const [skill] = learnerSkills(student, records, [], asOf);
+    expect(skill.timeline).toHaveLength(1);
+    expect(skill.latest.correct).toBe(4);
+    expect(skill.latest.date).toBe(base.date);
+    expect(skill.correctedAt).toBe(corrected.correctedAt);
+    expect(skill.support[0].document.baseline.correct).toBe(4);
+    expect(plan.document.baseline.correct).toBe(2);
+  }
+});
 it('keeps unknown skills out of counts and isolates records by learner, skill and subject', () => {
   const forged = {
     ...plan,

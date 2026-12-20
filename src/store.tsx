@@ -121,6 +121,9 @@ interface Store {
 }
 const Context = createContext<Store>(null!);
 function syncStaffChanges(profile: { id: string; role: string }) {
+  void import('./recovery/offline')
+    .then(({ syncRecovery }) => syncRecovery(profile))
+    .catch(() => {});
   void import('./learnerProfile/api')
     .then(({ syncFamily }) => syncFamily(profile.id))
     .catch(() => {});

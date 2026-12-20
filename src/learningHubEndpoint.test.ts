@@ -25,7 +25,7 @@ const send = (body: unknown) =>
 const assignmentId = '00000000-0000-4000-8000-000000000001';
 function school(role: 'Student' | 'Teacher', lessonId: string) {
   const roster = [
-    { id: 'p1', classId: 'B4' },
+    { id: 'p1', classId: 'B4', status: 'Active' },
     { id: 'p2', classId: 'B5' },
   ];
   const saved = new Map<string, any>();
@@ -220,7 +220,7 @@ it('enforces teacher subjects, valid rubrics and conflicts on a second marker', 
   expect((await send(body)).status).toBe(409);
 });
 it('saves only recognised skills for a teacher’s actual class and rejects premature follow-up', async () => {
-  school('Teacher', 'b7-math-fractions');
+  const { rpc } = school('Teacher', 'b7-math-fractions');
   const result = { correct: 1, total: 3, date: '2025-01-01', recordedAt: '2025-01-01T00:00:00Z' };
   const plan = {
     id: crypto.randomUUID(),
@@ -235,11 +235,59 @@ it('saves only recognised skills for a teacher’s actual class and rejects prem
     (await send({ action, plan: { ...plan, document: { ...plan.document, skillId: 'invented' } } }))
       .status,
   ).toBe(403);
-  expect((await send({ action, plan })).status).toBe(200);
+  for (const bad of [
+    { missedIds: ['a', 'a'] },
+    { itemIds: ['a', 'b', 'c'], formVersion: 1 },
+    { correct: 4 },
+    { formVersion: 7 },
+  ]) {
+    expect(
+      (
+        await send({
+          action,
+          plan: { ...plan, document: { ...plan.document, result: { ...result, ...bad } } },
+        })
+      ).status,
+    ).toBe(400);
+  }
+  expect(rpc).not.toHaveBeenCalled();
+  const operationId = crypto.randomUUID();
+  expect((await send({ action, plan, operationId })).status).toBe(200);
+  expect(rpc).toHaveBeenCalledWith('save_recovery_evidence', {
+    actor: 'actor',
+    operation: operationId,
+    entry: plan,
+    reason: null,
+  });
+  const { worksheet, skillById } = await import('./recovery/content');
+  const skill = skillById.get('b7-math-add-fractions')!;
+  const itemIds = worksheet(skill, 'Diagnostic').map((q) => q.id);
+  const paper = {
+    ...plan,
+    document: {
+      ...plan.document,
+      skillId: skill.id,
+      result: { ...result, total: itemIds.length, itemIds, formVersion: 1 },
+    },
+  };
+  expect((await send({ action, plan: paper })).status).toBe(200);
+  expect(
+    (
+      await send({
+        action,
+        plan: { ...paper, document: { ...paper.document, skillId: plan.document.skillId } },
+      })
+    ).status,
+  ).toBe(400);
   const support = {
     kind: 'support',
     skillId: plan.document.skillId,
-    baseline: result,
+    baseline: {
+      ...result,
+      studentId: plan.studentId,
+      skillId: plan.document.skillId,
+      source: 'Diagnostic',
+    },
     lesson: 'Practice',
     reviewedBy: 'Teacher',
     reviewedOn: result.date,

@@ -67,6 +67,7 @@ export const requestSchema = z.discriminatedUnion('action', [
   z
     .object({
       action: z.literal('assign'),
+      operationId: z.string().uuid().optional(),
       lessonId: text(150),
       classId: text(150),
       studentIds: z.array(text(150)).min(1).max(2000).optional(),

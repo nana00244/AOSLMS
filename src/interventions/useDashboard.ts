@@ -42,12 +42,14 @@ export function useDashboard(owner: string, key: string, overview = false) {
     document.addEventListener('visibilitychange', check);
     window.addEventListener('focus', check);
     window.addEventListener('aos-family-synced', refresh);
+    window.addEventListener('aos-recovery-synced', refresh);
     return () => {
       clearInterval(timer);
       clearTimeout(midnight);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('focus', check);
       window.removeEventListener('aos-family-synced', refresh);
+      window.removeEventListener('aos-recovery-synced', refresh);
     };
   }, [day, overview]);
   useEffect(() => {
