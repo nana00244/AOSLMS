@@ -384,6 +384,7 @@ for (const size of [
       'coursework',
       'reports',
       'ghana-reporting',
+      'school-network',
       'learner-profile',
       'interventions',
       'timetable',

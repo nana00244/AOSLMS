@@ -1,11 +1,13 @@
 import project from '../src/supabase-project.json';
+import school from '../src/school-site.json';
 
 /** A copied checkout or a stale host setting must not switch schools. */
 export function validateSchoolDeployment(
   env: Record<string, unknown>,
   host: Record<string, string | undefined>,
 ) {
-  const expected = 'https://itqfnzqksuacbeemrqok.supabase.co';
+  const expected = 'https://' + school.project + '.supabase.co';
+  validatePublicEnvironment({ VITE_SUPABASE_ANON_KEY: project.publishableKey });
   if (
     project.url !== expected ||
     (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_URL !== expected) ||
@@ -13,8 +15,8 @@ export function validateSchoolDeployment(
   )
     throw new Error('Deployment does not match this school’s Supabase configuration.');
   if (
-    (host.VERCEL_PROJECT_ID && host.VERCEL_PROJECT_ID !== 'prj_N8yPv3EOxapksTgqAn6IYy52cKXa') ||
-    (host.VERCEL_GIT_REPO_SLUG && host.VERCEL_GIT_REPO_SLUG.toLowerCase() !== 'aoslms')
+    (host.VERCEL_PROJECT_ID && host.VERCEL_PROJECT_ID !== school.vercel) ||
+    (host.VERCEL_GIT_REPO_SLUG && host.VERCEL_GIT_REPO_SLUG.toLowerCase() !== school.repository)
   )
     throw new Error('Wrong Vercel project or Git repository for this school.');
 }

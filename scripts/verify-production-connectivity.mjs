@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const project = JSON.parse(readFileSync(new URL('../src/supabase-project.json', import.meta.url)));
-const origin = 'https://aoslms-liard.vercel.app';
+const origin = JSON.parse(readFileSync(new URL('../src/school-site.json', import.meta.url))).site;
 const endpoints = [
   'workspace',
+  'school-exchange',
   'ghana-reporting',
   'admin-create-user',
   'generate-report-remark',

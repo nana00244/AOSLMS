@@ -15,6 +15,8 @@
     "test:database": "node scripts/test-incremental-storage.mjs",
     "test:reviews": "node scripts/test-intervention-reviews.mjs",
     "test:recovery": "node scripts/test-recovery-evidence.mjs",
+    "test:exchange": "node scripts/test-school-exchange.mjs",
+    "school:prepare": "node scripts/prepare-school.mjs",
     "test:hub-database": "node scripts/test-hub-summary.mjs",
     "school:backup": "node scripts/school-backup.mjs",
     "test:backup": "node --test scripts/school-backup.test.mjs",

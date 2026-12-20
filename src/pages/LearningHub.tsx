@@ -1,4 +1,5 @@
 import { useAnswerSounds } from '../learningHub/useAnswerSounds';
+import site from '../school-site.json';
 import { currentPracticeCode } from '../learningHub/indicatorLessonId';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { shuffled, shuffledOptionIndices } from '../nacca/attemptOrder';
@@ -396,7 +397,7 @@ export function LearningHub() {
                 <>
                   <section className="lh-hero">
                     <div>
-                      <h2>Your Ayisatu Owen workbook</h2>
+                      <h2>Your {site.brand} workbook</h2>
                       <p>
                         Explore Ghana’s curriculum, understand new ideas, and build your
                         confidence—one skill at a time.
@@ -726,7 +727,7 @@ export function LearningHub() {
       )}
       <footer className="lh-footer">
         <span>
-          <GraduationCap size={17} /> Learning Hub · Ayisatu Owen Schools
+          <GraduationCap size={17} /> Learning Hub · {site.brand} Schools
         </span>
         <span>Every learner can grow.</span>
       </footer>

@@ -1,3 +1,4 @@
+import schoolSite from '../../../src/school-site.json' with { type: 'json' };
 export const securityHeaders = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -21,7 +22,7 @@ export const json = (body: unknown, status = 200) =>
 
 /** Origins are exact matches, never suffix matches or reflected wildcards. */
 export function allowedOrigins(configured = '', local = false) {
-  const origins = new Set(['https://aoslms-liard.vercel.app']);
+  const origins = new Set([schoolSite.site]);
   for (const value of configured
     .split(',')
     .map((value) => value.trim())

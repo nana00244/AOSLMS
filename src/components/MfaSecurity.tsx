@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
+import schoolSite from '../school-site.json';
 import { Button, Field } from './ui';
 
 type Device = { id: string; friendly_name?: string };
@@ -70,7 +71,7 @@ export function MfaSecurity({
     }
     const { data, error } = await supabase!.auth.mfa.enroll({
       factorType: 'totp',
-      issuer: 'Ayisatu Owen School',
+      issuer: schoolSite.brand + ' School',
       friendlyName: `Authenticator ${new Date().toISOString()}`,
     });
     if (error) throw error;

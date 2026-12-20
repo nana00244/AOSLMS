@@ -34,8 +34,10 @@ import {
   Receipt as ReceiptIcon,
   Printer as PrinterIcon,
   Globe,
+  Network,
 } from 'lucide-react';
 import { StoreProvider, useStore } from './store';
+import schoolSite from './school-site.json';
 import { type Role } from './data';
 import { Button, Toast, Avatar, Field } from './components/ui';
 import { Dashboard } from './pages/Dashboard';
@@ -72,6 +74,7 @@ const LearningHub = lazy(() =>
 );
 const TeacherPlanner = lazy(() => import('./pages/TeacherPlanner'));
 const EducationReporting = lazy(() => import('./pages/EducationReporting'));
+const SchoolNetwork = lazy(() => import('./pages/SchoolNetwork'));
 const LearnerProfile = lazy(() => import('./pages/LearnerProfile'));
 const InterventionDashboard = lazy(() => import('./pages/InterventionDashboard'));
 const LearningRecovery = lazy(() =>
@@ -120,6 +123,12 @@ const nav = [
     label: 'Ghana reporting',
     path: '/ghana-reporting',
     icon: FileChartColumn,
+    roles: ['Administrator'],
+  },
+  {
+    label: 'Schools & integrations',
+    path: '/school-network',
+    icon: Network,
     roles: ['Administrator'],
   },
   {
@@ -276,7 +285,8 @@ function Login() {
             )}
           </span>
           <div>
-            Ayisatu Owen<small>Schools</small>
+            {schoolSite.brand}
+            <small>Schools</small>
           </div>
           <button
             className="icon-btn theme-toggle login-theme-toggle"
@@ -308,7 +318,7 @@ function Login() {
           </dl>
         </div>
         <div className="login-footer">
-          {data.settings.motto} <span>Ayisatu Owen Schools</span>
+          {data.settings.motto} <span>{schoolSite.brand} Schools</span>
         </div>
       </section>
       <section className="login-panel">
@@ -377,7 +387,7 @@ function Login() {
             </form>
           )}
           <div className="login-help">
-            Ayisatu Owen Schools <span>·</span> Official School Information System & LMS
+            {schoolSite.brand} Schools <span>·</span> Official School Information System & LMS
           </div>
         </div>
       </section>
@@ -541,7 +551,8 @@ function Shell() {
             )}
           </span>
           <div>
-            Ayisatu Owen<small>School workspace</small>
+            {schoolSite.brand}
+            <small>School workspace</small>
           </div>
         </Link>
         <button
@@ -879,6 +890,12 @@ function Shell() {
               ],
               ['/timetable', <Timetable />],
               [
+                '/school-network',
+                <Suspense fallback={<p role="status">Opening school network…</p>}>
+                  <SchoolNetwork />
+                </Suspense>,
+              ],
+              [
                 '/interventions',
                 <Suspense fallback={<p role="status">Opening interventions…</p>}>
                   <InterventionDashboard />
@@ -933,7 +950,7 @@ function Shell() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <footer className="workspace-footer">
-            <span>Ayisatu Owen Schools</span>
+            <span>{data.settings.name || schoolSite.brand}</span>
             <span>Made for brighter school days.</span>
           </footer>
         </main>
@@ -955,6 +972,11 @@ export default function App() {
 
 function AppRoutes() {
   const location = useLocation();
-  if (location.pathname.startsWith('/school')) return <PublicSchool />;
+  if (
+    location.pathname === '/school' ||
+    location.pathname === '/school-admin' ||
+    location.pathname.startsWith('/school/')
+  )
+    return <PublicSchool />;
   return <Shell />;
 }

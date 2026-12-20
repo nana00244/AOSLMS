@@ -33,6 +33,14 @@ export interface Results {
   byClass: Record<string, number>;
   attendanceRate: number | null;
   academicMean: number | null;
+  coverage?: {
+    marked: number;
+    attended: number;
+    recorded: number;
+    assessed: number;
+    complete: number;
+    points: number;
+  };
 }
 export interface Context {
   attendanceFrom?: string;

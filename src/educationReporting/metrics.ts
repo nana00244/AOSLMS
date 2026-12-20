@@ -189,6 +189,7 @@ function enrolment(state: State, scope: Scope, issues: Issue[]) {
 
 // Count only actual register marks. Weekdays without any marks might be school closures.
 function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[]) {
+  const marked = new Set<string>();
   const days = new Map<string, Set<string>>();
   const marks = new Map<string, Record<string, number>>();
   const eligible = new Map<string, Student>();
@@ -229,6 +230,7 @@ function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[])
       continue;
     }
     row[status]++;
+    marked.add(id);
     days.get(room)!.add(day);
   }
   const note =
@@ -321,7 +323,13 @@ function attendance(state: State, scope: Scope, roster: Roster, issues: Issue[])
       all.emptyDays +
         ' class weekdays have no register. Check holidays, closures and missing registers.',
     );
-  return { sheets: [sheet, coverage], rate: percent(all.Present + all.Late, all.total) };
+  return {
+    sheets: [sheet, coverage],
+    rate: percent(all.Present + all.Late, all.total),
+    marked: marked.size,
+    attended: all.Present + all.Late,
+    recorded: all.total,
+  };
 }
 function weekdayCount(from: string, to: string) {
   if (!date(from) || !date(to) || from > to) return 0;
@@ -333,6 +341,7 @@ function weekdayCount(from: string, to: string) {
 }
 
 function academics(state: State, scope: Scope, roster: Roster, issues: Issue[]) {
+  const assessed = new Set<string>();
   const verified = new Set(state.verified);
   const classes: Sheet = {
     name: 'Academic performance',
@@ -392,6 +401,7 @@ function academics(state: State, scope: Scope, roster: Roster, issues: Issue[]) 
           continue;
         }
         if (!g.complete) continue;
+        assessed.add(s.id);
         const row = scores.get(g.subject)!;
         row.sba += g.sba;
         row.exam += g.exam;
@@ -441,7 +451,13 @@ function academics(state: State, scope: Scope, roster: Roster, issues: Issue[]) 
       severity: 'warning',
       message: `${count - certified} reports are unverified. Complete subject results still contribute to the mean.`,
     });
-  return { sheets: [classes, subjects], average: mean(total, complete) };
+  return {
+    sheets: [classes, subjects],
+    average: mean(total, complete),
+    assessed: assessed.size,
+    complete,
+    points: total,
+  };
 }
 
 export function metrics(state: State, scope: Scope): Results {
@@ -458,5 +474,13 @@ export function metrics(state: State, scope: Scope): Results {
     byClass: Object.fromEntries([...roster].map(([c, members]) => [c, members.length])),
     attendanceRate: register.rate,
     academicMean: grades.average,
+    coverage: {
+      marked: register.marked,
+      attended: register.attended,
+      recorded: register.recorded,
+      assessed: grades.assessed,
+      complete: grades.complete,
+      points: grades.points,
+    },
   };
 }

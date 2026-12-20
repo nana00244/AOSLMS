@@ -2,6 +2,8 @@
 
 School administration and learning management app with a deployed Supabase backend: authenticated administrator, teacher, student and accountant workspaces; cloud academic and finance records; and private learning files.
 
+Administrators can [connect independent schools, compare reviewed summaries and share scoped reports](docs/school-exchange.md) in **Schools & integrations**. Each school uses a separate deployment. Apply the school exchange migration and deploy `school-exchange` before publishing the client. See the guide for the version 1 API and new-school configuration.
+
 ## Product direction
 
 Use the [five commitments and release checks](docs/product-direction.md) when choosing work. Keep learner profiles current, give each learning gap a practical intervention and follow-up, include families without smartphones, and protect school operations during interruptions.

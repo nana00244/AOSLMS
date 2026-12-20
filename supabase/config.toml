@@ -48,3 +48,7 @@ import_map = "./functions/deno.json"
 [functions.learning-hub]
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.school-exchange]
+verify_jwt = false
+import_map = "./functions/deno.json"

@@ -3,7 +3,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
-const project = 'itqfnzqksuacbeemrqok';
+import site from '../src/school-site.json' with { type: 'json' };
+const project = site.project;
+if (!/^[a-z]{20}$/.test(project)) throw Error('Invalid school project reference');
 const email = process.argv[2];
 if (!email || !email.includes('@'))
   throw new Error('Usage: node scripts/bootstrap-admin.mjs ADMIN_EMAIL');
