@@ -93,7 +93,7 @@ export function useDashboard(owner: string, key: string, overview = false) {
         warn(
           storageIssue +
             (connected ? 'Unable to refresh. ' : 'Offline. ') +
-            'Only previously loaded records and local family changes can be shown.',
+            'Showing downloaded records and available device changes.',
         );
       } finally {
         if (active) loading(false);

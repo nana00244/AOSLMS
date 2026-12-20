@@ -1,9 +1,14 @@
 import { learningTransaction as transaction } from '../learningHub/offlineHub';
 import type { Home, Workspace, Records } from './model';
+import { BackendError } from '../backend';
 import { verifyRecords } from './model';
 import { retainedAccountId, retainedAssuranceLevel } from '../supabase';
 
+import { batches, upload, applyEdit, valueFor, tag, type Patch, type Collision } from './patch';
 type Device = {
+  queues?: Record<string, Patch[]>;
+  progress?: Record<string, Pick<Collision, 'edit' | 'room'>[]>;
+  held?: Record<string, Collision[]>;
   owner: string;
   checked: number;
   home: Home;
@@ -87,8 +92,32 @@ export class GroupDevice {
     const pending = { ...d.pending };
     delete pending[id];
     const schools = { ...d.schools };
+    const queues = { ...d.queues },
+      held = { ...d.held };
+    delete queues[id];
+    delete held[id];
     delete schools[id];
-    await this.persist({ ...d, pending, schools });
+    const progress = { ...d.progress };
+    delete progress[id];
+    await this.persist({ ...d, pending, schools, queues, held, progress });
+  }
+  async decide(id: string, entry: Collision, useLocal: boolean) {
+    const d = this.current!;
+    const w = d.schools[id];
+    const held = { ...d.held, [id]: d.held![id].filter((x) => x !== entry) },
+      pending = { ...d.pending },
+      queues = { ...d.queues };
+    if (!held[id].length && !queues[id]?.length) delete pending[id];
+    let next = w;
+    if (useLocal) {
+      const records = structuredClone(w.records);
+      applyEdit(records, entry.edit);
+      verifyRecords(records, w.setup, w.records);
+      queues[id] = [...(queues[id] ?? []), ...batches(w, records)];
+      pending[id] = crypto.randomUUID();
+      next = { ...w, records };
+    }
+    await this.persist({ ...d, held, pending, queues, schools: { ...d.schools, [id]: next } });
   }
   async sync(enable = false) {
     this.current = await read(this.owner);
@@ -104,36 +133,58 @@ export class GroupDevice {
     if (d && (home.id !== d.home.id || home.role !== d.home.role))
       throw Error('Group access changed. Reconnect with the original account.');
     const pending = { ...d?.pending },
+      queues = { ...d?.queues },
+      held = { ...d?.held },
       schools: Record<string, Workspace> = {};
     this.conflicts = [];
     const active = home.campuses.filter((c) => c.active && c.kind === 'hosted');
     for (const c of active) {
+      if (c.kind !== 'hosted') continue;
       const local = d?.schools[c.id];
-      const fresh: Workspace = await this.send({ action: 'open', campus: c.id });
-      if (pending[c.id] && local) {
-        if (local.setup.year === fresh.setup.year && sameRecords(local.records, fresh.records)) {
-          delete pending[c.id];
-        } else if (
-          local.revision === fresh.revision &&
-          local.setup.year === fresh.setup.year &&
-          local.setup.term === fresh.setup.term
-        ) {
-          const result = await this.send({
-            action: 'save',
-            campus: c.id,
-            revision: local.revision,
-            records: local.records,
-          });
-          fresh.revision = result.revision;
-          fresh.records = local.records;
-          delete pending[c.id];
-        } else {
+      if (local && pending[c.id]) {
+        if (local.setup.year !== c.setup.year || local.setup.term !== c.setup.term) {
           this.conflicts.push(c.id);
           schools[c.id] = local;
           continue;
         }
-      }
-      schools[c.id] = fresh;
+        if (!queues[c.id] && !held[c.id]) {
+          // A legacy full-register draft has no before images. Only upgrade at the original revision.
+          const fresh: Workspace = await this.send({ action: 'open', campus: c.id });
+          if (!sameRecords(local.records, fresh.records) && fresh.revision !== local.revision) {
+            this.conflicts.push(c.id);
+            schools[c.id] = local;
+            continue;
+          }
+          queues[c.id] = batches(fresh, local.records);
+        }
+        const { school, held: blocked } = await upload(
+          this.send,
+          local,
+          queues[c.id] ?? [],
+          c.revision,
+          async (remaining, collisions) => {
+            const current = this.current!;
+            await this.persist({
+              ...current,
+              queues: { ...current.queues, [c.id]: remaining },
+              progress: { ...current.progress, [c.id]: collisions },
+            });
+          },
+          d?.progress?.[c.id],
+        );
+        schools[c.id] = school;
+        held[c.id] = [
+          ...(held[c.id] ?? []).map((x) => ({ ...x, remote: valueFor(school.records, x.edit) })),
+          ...blocked,
+        ];
+        delete queues[c.id];
+        if (held[c.id].length) this.conflicts.push(c.id);
+        else delete pending[c.id];
+      } else
+        schools[c.id] =
+          local && local.revision === c.revision
+            ? local
+            : await this.send({ action: 'open', campus: c.id });
     }
     for (const id of Object.keys(pending)) {
       if (!schools[id]) {
@@ -151,6 +202,11 @@ export class GroupDevice {
       home: { ...home, events: [], access: [] },
       schools,
       pending,
+      queues,
+      held,
+      progress: Object.fromEntries(
+        Object.entries(d?.progress ?? {}).filter(([id]) => queues[id]?.length),
+      ),
     });
     return home;
   }
@@ -163,6 +219,12 @@ export class GroupDevice {
       if (navigator.onLine) await this.send({ action: 'open', campus: body.campus });
       return d.schools[body.campus];
     }
+    if (body.action === 'save' && !d) {
+      const before: Workspace = body.before;
+      const local = { ...before, records: body.records, learners: body.records.pupils.length };
+      const result = await upload(this.send, local, batches(before, body.records), before.revision);
+      return { ...result.school, collisions: result.held };
+    }
     if (body.action === 'save' && d) {
       const local = d.schools[body.campus];
       if (!local || body.revision !== local.revision)
@@ -170,6 +232,15 @@ export class GroupDevice {
       verifyRecords(body.records, local.setup, local.records);
       if (!navigator.onLine && !usable(d, this.owner))
         throw Error('Reconnect and verify your sign-in.');
+      if (d.pending[body.campus] && !d.queues?.[body.campus] && !d.held?.[body.campus]?.length)
+        throw Error('Sync or review the earlier register first.');
+      const changes = batches(local, body.records);
+      if (
+        changes.some((p) =>
+          p.edits.some((e) => d.held?.[body.campus]?.some((x) => tag(x.edit) === tag(e))),
+        )
+      )
+        throw Error('Resolve the conflicting entry before editing it again.');
       const updated = { ...local, records: body.records, learners: body.records.pupils.length };
       const home = {
         ...d.home,
@@ -179,14 +250,22 @@ export class GroupDevice {
       };
       await this.persist({
         ...d,
+        queues: { ...d.queues, [body.campus]: [...(d.queues?.[body.campus] ?? []), ...changes] },
         home,
         schools: { ...d.schools, [body.campus]: updated },
         pending: { ...d.pending, [body.campus]: crypto.randomUUID() },
       });
       if (!navigator.onLine) return { revision: local.revision, queued: true };
-      await this.sync();
+      try {
+        await this.sync();
+      } catch (error) {
+        // The device commit succeeded. Keep transient failures queued for the retry timer.
+        if (error instanceof BackendError && error.status < 500 && error.status !== 429)
+          throw error;
+        return { revision: local.revision, queued: true };
+      }
       return {
-        revision: this.current!.schools[body.campus].revision,
+        ...this.current!.schools[body.campus],
         queued: Boolean(this.current?.pending[body.campus]),
       };
     }

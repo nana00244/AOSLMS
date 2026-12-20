@@ -205,6 +205,7 @@ function Review({
 }
 
 type FollowProps = Shared & {
+  provisional: boolean;
   focusPlan?: string;
   initialSearch?: string;
   plans: Intervention[];
@@ -212,7 +213,7 @@ type FollowProps = Shared & {
   practice: (s: Skill, id: string, dueDate: string) => ReactNode;
 };
 const delta = (n: number | null) => (n === null ? '—' : (n > 0 ? '+' : '') + n + ' pp');
-function exportReport({ plans, name, classId, subject }: FollowProps) {
+function exportReport({ plans, name, classId, subject, provisional }: FollowProps) {
   csv('recovery-' + subject + '.csv', [
     [
       'Class',
@@ -235,6 +236,7 @@ function exportReport({ plans, name, classId, subject }: FollowProps) {
       'Retention %',
       'Change (pp)',
       'Next step',
+      'Evidence status',
     ],
     ...plans.map(({ document: d, studentId }) => {
       const skill = skillById.get(d.skillId)!;
@@ -262,6 +264,7 @@ function exportReport({ plans, name, classId, subject }: FollowProps) {
         r ?? '',
         r === undefined ? '' : r - b,
         nextStep(d).stage,
+        provisional ? 'Local draft — awaiting confirmation' : 'School copy',
       ];
     }),
   ]);
@@ -311,6 +314,12 @@ export function FollowUp(props: FollowProps) {
         <p>Approve a lesson in Groups to schedule checks and measure progress.</p>
       ) : (
         <>
+          {props.provisional && (
+            <p role="status">
+              Local draft · Results include unconfirmed changes. Follow-up actions stay open in the
+              school record until sync.
+            </p>
+          )}
           <div className="lr-impact">
             {(['reassessment', 'retention'] as const).map((stage) => {
               const result = impact(plans, stage);

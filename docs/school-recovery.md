@@ -1,5 +1,7 @@
 # Recovering AOS school data
 
+See [automatic backups and per-school recovery](automatic-recovery.md) for scheduled restore points, attachments and hosted school procedures.
+
 ## Choose the right copy
 
 | Copy                         | What it includes                                                                                                                                                                                         | How to use it                                                                                                              |

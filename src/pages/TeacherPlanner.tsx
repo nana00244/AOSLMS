@@ -1,3 +1,4 @@
+import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ClipboardCheck, Files, Users, RefreshCw, Plus } from 'lucide-react';
 import { Button, PageHeader } from '../components/ui';
@@ -274,6 +275,7 @@ function Planner({ user }: { user: User }) {
           )
         }
       />
+      <PendingEvidence room={classId} subject={subject} />
       {error && <div role="alert">{error}</div>}
       {busy && (
         <div className="tp-saving" role="status">

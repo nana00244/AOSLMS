@@ -1,3 +1,4 @@
+import { applyEdit, type Collision } from './patch';
 import { useState } from 'react';
 import { Button, Field } from '../components/ui';
 import { isWeekday, previousSchoolDay } from '../schoolDays';
@@ -221,6 +222,7 @@ export function Wizard({
 }
 export function Classroom(props: Actions & { school: Workspace }) {
   const { call, run, dirty, school } = props;
+  const [review, reviewEntries] = useState<Collision[]>([]);
   const [saved, setSaved] = useState(school),
     [draft, setDraft] = useState(school.records),
     [room, setRoom] = useState(school.setup.classes[0]);
@@ -242,16 +244,28 @@ export function Classroom(props: Actions & { school: Workspace }) {
       if (!parsed.success)
         throw Error('Check learner names, admission numbers and scores (0 to 100).');
       verifyRecords(parsed.data, school.setup, saved.records);
-      const { revision, queued } = await call({
+      const {
+        revision,
+        queued,
+        records: confirmed,
+        collisions = [],
+      } = await call({
         action: 'save',
+        before: saved,
         campus: saved.id,
         revision: saved.revision,
         records: parsed.data,
       });
-      setSaved({ ...saved, records: parsed.data, revision });
-      props.savedSchool(saved.id, revision, parsed.data.pupils.length);
-      setDraft(parsed.data);
-      dirty.current = false;
+      const updated = confirmed ?? parsed.data;
+      setSaved({ ...saved, records: updated, revision });
+      props.savedSchool(saved.id, revision, updated.pupils.length);
+      setDraft(updated);
+      reviewEntries(collisions);
+      dirty.current = collisions.length > 0;
+      if (collisions.length) {
+        setNotice('Other edits saved. Review the entries below.');
+        return;
+      }
       setNotice(queued ? 'Saved on this device. Sync pending.' : 'School records saved.');
     });
   }
@@ -276,13 +290,46 @@ export function Classroom(props: Actions & { school: Workspace }) {
         ))}
       </div>
       {notice && <p role="status">{notice}</p>}
-      {changed && (
+      {review.map((c, i) => {
+        const [id, , field] = c.edit.key.split('|');
+        const name = saved.records.pupils.find((p) => p.id === id)?.name ?? c.room;
+        const decide = (keep: boolean) => {
+          reviewEntries(review.filter((x) => x !== c));
+          if (keep) {
+            const next = structuredClone(draft);
+            applyEdit(next, c.edit);
+            change(next);
+          } else {
+            dirty.current = changed || review.length > 1;
+            if (review.length === 1) setNotice('Register reviewed.');
+          }
+        };
+        return (
+          <div key={i} className="gp-item">
+            <div>
+              <b>
+                {name} · {field ?? 'Learner details'}
+              </b>
+              <p>
+                Device · {JSON.stringify(c.edit.after)}
+                <br />
+                School · {JSON.stringify(c.remote)}
+              </p>
+            </div>
+            <Button variant="secondary" onClick={() => decide(false)}>
+              Keep school entry
+            </Button>
+            <Button onClick={() => decide(true)}>Use device entry</Button>
+          </div>
+        );
+      })}
+      {changed && !review.length && (
         <div className="gp-item">
           <strong>Unsaved changes</strong>
           <Button onClick={() => save(draft)}>Save records</Button>
         </div>
       )}
-      {tab === 'School years' ? (
+      {review.length ? null : tab === 'School years' ? (
         changed ? (
           <p>Save changes first.</p>
         ) : (

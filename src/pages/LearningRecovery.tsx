@@ -162,6 +162,9 @@ function Centre({ user }: { user: User }) {
               <Workspace
                 key={JSON.stringify([classId, subject])}
                 {...{ classId, subject, students, hub, run, persist }}
+                pendingEvidence={recovery.queue.some(
+                  (c) => c.plan?.classId === classId && c.plan.subject === subject,
+                )}
                 reviewer={user.name}
                 records={plans.filter(
                   (r) =>
@@ -188,6 +191,7 @@ function Centre({ user }: { user: User }) {
 }
 
 type WorkspaceProps = {
+  pendingEvidence: boolean;
   classId: string;
   subject: string;
   students: Student[];
@@ -200,6 +204,7 @@ type WorkspaceProps = {
   onAssign: (ids: string[], skill: Skill, due: string) => Promise<void>;
 };
 function Workspace({
+  pendingEvidence,
   classId,
   subject,
   students,
@@ -488,6 +493,7 @@ function Workspace({
       )}
       {tab === 'Follow-up' && (
         <FollowUp
+          provisional={pendingEvidence}
           focusPlan={focusPlan?.id}
           {...{ plans, name, run, persist, practice, classId, subject }}
           initialSearch={initial ? target?.name : undefined}

@@ -259,6 +259,28 @@ function Portal({ account }: { account: Account }) {
           }
         });
     };
+    let retry = 0;
+    const timer = setInterval(() => {
+      if (!device.count) {
+        retry = 0;
+        return;
+      }
+      if (
+        navigator.onLine &&
+        !document.hidden &&
+        !locked.current &&
+        !dirty.current &&
+        device.current &&
+        Object.keys(device.current.pending).some(
+          (id) => !device.conflicts.includes(id) || device.current?.queues?.[id]?.length,
+        )
+      ) {
+        if (retry <= 0) {
+          up();
+          retry = 3;
+        } else retry--;
+      }
+    }, 15000);
     window.addEventListener('online', up);
     window.addEventListener('offline', down);
     const guard = (e: BeforeUnloadEvent) => {
@@ -269,6 +291,7 @@ function Portal({ account }: { account: Account }) {
     };
     window.addEventListener('beforeunload', guard);
     return () => {
+      clearInterval(timer);
       window.removeEventListener('beforeunload', guard);
       window.removeEventListener('online', up);
       window.removeEventListener('offline', down);
@@ -307,6 +330,13 @@ function Portal({ account }: { account: Account }) {
   }, [home, panel]);
   const signOut = async () => {
     if (dirty.current && !confirm('Discard unsaved changes and sign out?')) return;
+    if (
+      device.count &&
+      !confirm(
+        'Pending registers will stay on this device for this account. Sign out and sync them later?',
+      )
+    )
+      return;
     localStorage.setItem(offlineAccessDisabledKey, 'true');
     await lockOffline(account.id).catch(() => {});
     dirty.current = false;
@@ -382,6 +412,9 @@ function Portal({ account }: { account: Account }) {
               <strong>
                 {online ? 'Connected' : 'Offline'} · {device.count} pending{' '}
                 {device.count === 1 ? 'register' : 'registers'}
+                {device.current?.checked ? (
+                  <small> · Last refresh {new Date(device.current.checked).toLocaleString()}</small>
+                ) : null}
               </strong>
               {online && (
                 <div className="gp-row">
@@ -434,6 +467,23 @@ function Portal({ account }: { account: Account }) {
                 </div>
               )}
             </div>
+            {device.current && device.count > 0 && (
+              <div aria-label="Register sync details">
+                {Object.entries(device.current.pending).map(([id]) => {
+                  const d = device.current!;
+                  const entries = d.queues?.[id] ?? [];
+                  const held = d.held?.[id] ?? [];
+                  return (
+                    <p key={id}>
+                      <b>{d.schools[id]?.name}</b> ·{' '}
+                      {entries.reduce((n, p) => n + p.edits.length, 0)} changes queued{' '}
+                      {held.length ? '· ' + held.length + ' to review' : ''} ·{' '}
+                      {Array.from(new Set(entries.map((p) => p.room))).join(', ')}
+                    </p>
+                  );
+                })}
+              </div>
+            )}
             {!online && (
               <p>
                 Use downloaded registers for enrolment, attendance and quick scores. Reconnect for
@@ -443,6 +493,56 @@ function Portal({ account }: { account: Account }) {
             {online &&
               device.conflicts.map((id) => {
                 const local = device.current?.schools[id];
+                const held = device.current?.held?.[id];
+                const campus = home?.campuses.find((c) => c.id === id);
+                if (
+                  local &&
+                  held?.length &&
+                  campus?.kind === 'hosted' &&
+                  campus.setup.year === local.setup.year &&
+                  campus.setup.term === local.setup.term
+                )
+                  return (
+                    <section key={id}>
+                      <h3>
+                        {local.name} · Review {held.length} conflicting entries
+                      </h3>
+                      {held.map((item, i) => {
+                        const [learner, , field] = item.edit.key.split('|');
+                        const name =
+                          local.records.pupils.find((p) => p.id === learner)?.name ?? learner;
+                        const decide = (use: boolean) =>
+                          run(async () => {
+                            await device.decide(id, item, use);
+                            await done('Register decision recorded.');
+                          });
+                        return (
+                          <div key={i} className="gp-item">
+                            <div>
+                              <strong>
+                                {name} · {field ?? 'Learner details'}
+                              </strong>
+                              <p>
+                                Device · {JSON.stringify(item.edit.after) ?? 'Blank'}
+                                <br />
+                                School · {JSON.stringify(item.remote) ?? 'Blank'}
+                              </p>
+                            </div>
+                            <Button
+                              variant="secondary"
+                              disabled={dirty.current}
+                              onClick={() => decide(false)}
+                            >
+                              Keep school entry
+                            </Button>
+                            <Button disabled={dirty.current} onClick={() => decide(true)}>
+                              Use device entry
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </section>
+                  );
                 return (
                   local && (
                     <div className="gp-item" key={id}>

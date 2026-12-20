@@ -56,6 +56,7 @@ export async function queueFamily(owner: string, item: FamilyEntry) {
   const entry = familySchema.parse(item);
   try {
     await store('readwrite', (s) => s.add(entry, queueKey(owner, entry.id)));
+    window.dispatchEvent(new Event('aos-family-changed'));
   } catch {
     if (!navigator.onLine)
       throw Error('Device storage unavailable. Keep this page open and retry when connected.');

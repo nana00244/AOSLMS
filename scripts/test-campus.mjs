@@ -132,6 +132,38 @@ try {
   await call('save', { campus, revision: quick.revision, records: rec });
   data = await snap();
   assert.equal(data.document.students[0].guardian, 'Test family');
+  step = 'patch and replay';
+  const patch = async (cmd) =>
+    (await sql('select public.patch_campus_register($1,$2) r', [owner, cmd])).r;
+  const day = pupil + '|1|2026-01-05';
+  const message = {
+    campus,
+    term: 1,
+    year: setup.year,
+    room: 'JHS 1',
+    operation: crypto.randomUUID(),
+    edits: [{ section: 'register', key: day, before: 'Present', after: 'Late' }],
+  };
+  const first = await patch(message);
+  assert.deepEqual(first.conflicts, []);
+  assert.deepEqual(await patch(message), first);
+  await assert.rejects(patch({ ...message, room: 'Other' }), { code: 'PT409' });
+  const collision = await patch({
+    ...message,
+    operation: crypto.randomUUID(),
+    edits: [
+      { ...message.edits[0], after: 'Absent' },
+      { section: 'marks', key: pupil + '|1|Science', before: 80, after: 0 },
+      { section: 'register', key: pupil + '|1|2026-01-06', before: null, after: 'Present' },
+    ],
+  });
+  assert.deepEqual(collision.conflicts, ['register:' + day]);
+  assert.equal((await open()).records.marks[pupil + '|1|Science'], 0);
+  data = await snap();
+  assert.equal(data.document.attendance['2026-01-05|1|' + pupil], 'Late');
+  assert.equal(data.document.attendance['2026-01-06|1|' + pupil], 'Present');
+  assert.equal(data.document.students[0].guardian, 'Test family');
+  console.log('Patch, conflict, replay and unrelated changes passed');
   step = 'LMS resources, academic history and filters';
   const insert = await query({
     table_name: 'learning_hub_lessons',
@@ -176,7 +208,78 @@ try {
   await assert.rejects(snap(), { code: '42501' });
   assert.equal((await sql('select public.campus_site($1) as site', [campus])).site, null);
   console.log('Scoped LMS edits, hub, site, archive, pause and isolation passed');
-  // campus test
+  step = 'Backup scheduler';
+  await db.exec('reset role; select private.backup_tick();');
+  assert.equal(
+    (
+      await sql(
+        "select count(*)::int n from private.recovery_points where verified is not null and reason='Daily'",
+      )
+    ).n,
+    1,
+  );
+  await db.exec('set role service_role');
+  assert.equal(
+    (await sql('select public.school_backup_health($1) as health', [campus])).health.version,
+    2,
+  );
+  await assert.rejects(sql("select private.take_school_backup($1,'operator')", [campus]), {
+    code: '42501',
+  });
+  step = 'Restore rehearsal';
+  await db.exec('reset role');
+  const point = (
+    await sql(
+      "select id from private.recovery_points where school=$1 and reason='Before rollover'",
+      [campus],
+    )
+  ).id;
+  const sibling = await sql('select revision,records from public.aos_campuses where id=$1', [
+    other,
+  ]);
+  await assert.rejects(sql('select private.stage_school_backup($1,$2)', [other, point]));
+  await sql('select private.stage_school_backup($1,$2)', [campus, point]);
+  const paused = (await sql('select revision from public.aos_campuses where id=$1', [campus]))
+    .revision;
+  await sql('select private.restore_school($1,$2,$3)', [campus, point, paused]);
+  assert.deepEqual(
+    await sql('select revision,records from public.aos_campuses where id=$1', [other]),
+    sibling,
+  );
+  const restored = await sql('select document from ' + ns + '.school_workspace');
+  assert.equal(restored.document.settings.year, setup.year);
+  assert.equal(restored.document.attendance['2026-01-05|1|' + pupil], 'Late');
+  assert.equal((await sql('select count(*)::int n from ' + ns + '.learning_hub_lessons')).n, 1);
+  console.log('Restored school, access checks and sibling isolation passed');
+  step = 'incremental enrolment';
+  await db.exec('set role service_role');
+  await call('toggle', { campus, active: true, revision: Number(paused) + 1 });
+  const entrant = {
+    id: crypto.randomUUID(),
+    room: 'JHS 1',
+    name: 'Another pupil',
+    admission: 'X002',
+  };
+  const add = { section: 'pupils', key: entrant.id, before: null, after: entrant };
+  const enrol = await patch({
+    ...message,
+    operation: crypto.randomUUID(),
+    edits: [
+      add,
+      { section: 'register', key: entrant.id + '|1|2026-01-05', before: null, after: 'Present' },
+    ],
+  });
+  assert.deepEqual(enrol.conflicts, []);
+  assert.equal((await snap()).document.students[1].id, entrant.id);
+  const collisionId = crypto.randomUUID();
+  const duplicate = await patch({
+    ...message,
+    operation: crypto.randomUUID(),
+    edits: [{ ...add, key: collisionId, after: { ...entrant, id: collisionId } }],
+  });
+  assert.deepEqual(duplicate.conflicts, ['pupils:' + collisionId]);
+  assert.equal((await snap()).document.students.length, 2);
+  console.log('Incremental enrolment and duplicate admission passed');
 } catch (e) {
   console.error(step, e.message, e.detail, e.where, e.hint, e.internalQuery);
   process.exitCode = 1;

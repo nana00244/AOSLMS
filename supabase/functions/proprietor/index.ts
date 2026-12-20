@@ -18,6 +18,7 @@ import {
   type Workspace,
 } from '../../../src/groups/model.ts';
 
+import { registerPatch } from '../../../src/groups/patch.ts';
 const activation = z.strictObject({
   action: z.literal('activate'),
   code: z.string().regex(/^grp_[0-9a-f]{64}$/),
@@ -31,6 +32,7 @@ const campus = z.uuid(),
     .regex(/^[a-f0-9]{64}$/)
     .optional();
 const input = z.discriminatedUnion('action', [
+  registerPatch,
   z.strictObject({ action: z.literal('home') }),
   z.strictObject({
     action: z.literal('school-admin'),
@@ -40,6 +42,8 @@ const input = z.discriminatedUnion('action', [
     password: z.string().min(12).max(128),
   }),
   z.strictObject({ action: z.literal('years'), campus }),
+  z.strictObject({ action: z.literal('backup-status'), campus }),
+  z.strictObject({ action: z.literal('primary-backup-status') }),
   z.strictObject({ action: z.literal('create'), name }),
   z.strictObject({ action: z.literal('register'), setup, campus }),
   z.strictObject({ action: z.literal('edit'), setup, campus, revision }),
@@ -122,6 +126,11 @@ serveApi(async (request) => {
     }
     await requireMfa(client, token, { id: actor, role: 'Administrator' }, data.user);
     const cmd = input.parse(raw);
+    if (cmd.action === 'patch') {
+      const result = await client.rpc('patch_campus_register', { actor, cmd });
+      if (result.error) throw result.error;
+      return json(result.data);
+    }
     const run = async (command: unknown) => {
       const result = await client.rpc('manage_aos_group', { actor, cmd: command });
       if (result.error) throw result.error;
@@ -143,6 +152,22 @@ serveApi(async (request) => {
         }
       }
       return json(home);
+    }
+    if (cmd.action === 'primary-backup-status') {
+      if (dedicated) throw denied();
+      const status = await client.rpc('school_backup_health', {
+        cid: '00000000-0000-0000-0000-000000000000',
+      });
+      if (status.error) throw status.error;
+      return json(status.data);
+    }
+    if (cmd.action === 'backup-status') {
+      const home = await run({ action: 'home' });
+      if (!home.campuses?.some((c: any) => c.id === cmd.campus && c.kind === 'hosted' && c.active))
+        throw denied();
+      const status = await client.rpc('school_backup_health', { cid: cmd.campus });
+      if (status.error) throw status.error;
+      return json(status.data);
     }
     if (cmd.action === 'years') {
       await run({ action: 'open', campus: cmd.campus });

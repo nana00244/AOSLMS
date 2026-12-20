@@ -207,6 +207,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
   async function remember(result: Snapshot, userId: string, ids: string[] = []) {
     await checkpointWorkspace({ ...result, owner: userId, savedAt: new Date().toISOString() }, ids);
+    if (ids.length) window.dispatchEvent(new Event('aos-workspace-synced'));
     if (owner.current === userId) {
       setWorkspaceCached(true);
       setCacheError('');
@@ -850,7 +851,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }
   async function signOut() {
-    if (pendingRef.current.length || writing.current) {
+    const unsent = user
+      ? await import('./syncInventory')
+          .then(async (m) => (await m.inventory(user)).total)
+          .catch(() => -1)
+      : 0;
+    if (pendingRef.current.length || writing.current || unsent !== 0) {
       if (
         !window.confirm(
           'Sign out? Unsynced entries will stay on this device for this account. Sign in again on this browser to review or sync them.',

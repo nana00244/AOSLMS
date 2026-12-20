@@ -1,3 +1,4 @@
+import { applyEdit, registerPatch } from '../src/groups/patch';
 import { test, expect } from '@playwright/test';
 import { mockWorkspace } from './helpers/workspace';
 import type { Workspace } from '../src/groups/model';
@@ -49,11 +50,19 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
       return route.fulfill({ json: { success: true } });
     }
     if (b.action === 'open') return route.fulfill({ json: school });
-    if (b.action === 'save' && school) {
-      school.records = b.records;
-      school.learners = b.records.pupils.length;
-      school.revision++;
-      return route.fulfill({ json: { revision: school.revision } });
+    if (b.action === 'patch' && school) {
+      const patch = registerPatch.parse(b);
+
+      for (const e of patch.edits) applyEdit(school.records, e);
+      school.learners = school.records.pupils.length;
+      return route.fulfill({
+        json: {
+          operation: b.operation,
+          base: school.revision,
+          revision: ++school.revision,
+          conflicts: [],
+        },
+      });
     }
     if (b.action === 'invite') {
       expect(b.campus).toBe(school?.id);
@@ -284,12 +293,19 @@ test('Proprietor offline copy survives reload, syncs once and refuses stale year
         },
       });
     if (b.action === 'open') return route.fulfill({ json: school });
-    if (b.action === 'save') {
-      expect(b.revision).toBe(school.revision);
+    if (b.action === 'patch' && school) {
+      const patch = registerPatch.parse(b);
       saves++;
-      school.records = b.records;
-      school.learners = b.records.pupils.length;
-      return route.fulfill({ json: { revision: ++school.revision } });
+      for (const e of patch.edits) applyEdit(school.records, e);
+      school.learners = school.records.pupils.length;
+      return route.fulfill({
+        json: {
+          operation: b.operation,
+          base: school.revision,
+          revision: ++school.revision,
+          conflicts: [],
+        },
+      });
     }
     throw Error('Unexpected operation');
   });

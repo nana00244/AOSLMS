@@ -1,3 +1,4 @@
+import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -138,6 +139,7 @@ function Board({
           </>
         }
       />
+      <PendingEvidence />
       <div className="iv-status" role="status">
         {reviewStatus && <strong>{reviewStatus}</strong>}
         {busy && <span>Checking records…</span>}

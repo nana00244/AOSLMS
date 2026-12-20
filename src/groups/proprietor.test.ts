@@ -125,6 +125,7 @@ it('requires an MFA session, prevents client claims, rejects ordinary staff and 
   auth.getClaims.mockResolvedValueOnce({ data: { claims: { sub: user.id, aal: 'aal1' } } });
   expect((await (await send({ action: 'home' })).json()).code).toBe('MFA_REQUIRED');
   expect((await send({ action: 'claim', hash: 'bad' })).status).toBe(400);
+  expect((await send({ action: 'primary-backup-status' })).status).toBe(403);
   user.app_metadata.aos_portal = '';
   lookup.maybeSingle.mockResolvedValue({ data: { role: 'Teacher', active: true } });
   expect((await send({ action: 'home' })).status).toBe(403);
@@ -167,4 +168,70 @@ it('requires a fresh reviewed report derived from the saved workspace', async ()
   expect((await send({ ...body, approval: '0'.repeat(64) })).status).toBe(409);
   expect((await send({ ...body, approval: preview.approval })).status).toBe(200);
   expect(rpc.mock.calls.at(-1)?.[1].cmd.entry.report).toEqual(preview.report);
+});
+
+import { batches, registerPatch, upload } from './patch';
+it('sends a single attendance correction from a thousand learners across 190 days', async () => {
+  const list = Array.from({ length: 1000 }, (_, i) => ({
+    ...pupils[0],
+    id: crypto.randomUUID(),
+    admission: String(i),
+  }));
+  const attendance: Workspace['records']['register'] = {};
+  let day = 0,
+    count = 0;
+  while (count < 190) {
+    const date = new Date(Date.UTC(2025, 0, 1 + day++));
+    if (date.getUTCDay() % 6 === 0) continue;
+    count++;
+    for (const p of list) attendance[p.id + '|1|' + date.toISOString().slice(0, 10)] = 'Present';
+  }
+  const base = { ...w, records: { pupils: list, register: attendance, marks: {} } };
+  const key = list[0].id + '|1|2025-01-01';
+  const next: Workspace['records'] = {
+    ...base.records,
+    register: { ...attendance, [key]: 'Late' },
+  };
+  const patches = batches(base, next);
+  expect(JSON.stringify(base.records).length).toBeGreaterThan(6000000);
+  expect(JSON.stringify(patches).length).toBeLessThan(500);
+  expect(registerPatch.parse(patches[0]).edits).toEqual([
+    { section: 'register', key, before: 'Present', after: 'Late' },
+  ]);
+  const { rpc } = client();
+  rpc.mockResolvedValue({
+    data: { operation: patches[0].operation, revision: 3, base: 2, conflicts: [] },
+  });
+  expect((await send(patches[0])).status).toBe(200);
+  expect((await send({ ...patches[0], term: 2 })).status).toBe(400);
+  expect(rpc).toHaveBeenCalledTimes(1);
+  const transfer = vi
+    .fn()
+    .mockResolvedValue({ operation: patches[0].operation, revision: 3, base: 2, conflicts: [] });
+  const out = await upload(transfer, { ...base, records: next }, patches, 2);
+  expect(transfer).toHaveBeenCalledTimes(1);
+  expect(out.school.revision).toBe(3);
+}, 20000);
+it('merges another device’s edit and keeps both versions of a contested score', async () => {
+  const key = pupils[0].id + '|1|Science',
+    remoteKey = pupils[1].id + '|1|Science';
+  const next = { ...w.records, marks: { ...marks, [key]: 70 } };
+  const remote = {
+    ...w,
+    revision: 3,
+    records: { ...w.records, marks: { ...marks, [key]: 75, [remoteKey]: 30 } },
+  };
+  const patches = batches(w, next);
+  const send = vi
+    .fn()
+    .mockResolvedValueOnce({
+      base: 3,
+      revision: 3,
+      operation: patches[0].operation,
+      conflicts: ['marks:' + key],
+    })
+    .mockResolvedValueOnce(remote);
+  const result = await upload(send, { ...w, records: next }, patches, 3);
+  expect(result.school.records.marks[remoteKey]).toBe(30);
+  expect(result.held[0]).toMatchObject({ remote: 75, edit: { after: 70 } });
 });

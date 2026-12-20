@@ -174,6 +174,7 @@ export async function syncHubOffline(owner: string, studentId?: string): Promise
       }
     }
     if (rejected) throw rejected;
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('aos-hub-synced'));
   })();
   synchronizing.set(owner, task);
   try {

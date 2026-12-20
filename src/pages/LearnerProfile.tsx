@@ -1,3 +1,4 @@
+import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, RefreshCw, BookOpen, ClipboardList, Users, GraduationCap } from 'lucide-react';
@@ -268,6 +269,7 @@ function Profile({ student, user }: { student: Student; user: User }) {
       </div>
       {!blocked && (
         <>
+          <PendingEvidence learner={id} />
           <nav className="lp-tabs" aria-label="Learner profile sections">
             {tabs.map(([label, Icon], i) => (
               <button

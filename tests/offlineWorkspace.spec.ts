@@ -186,6 +186,24 @@ test('Offline recovery survives a reload, retries a lost acknowledgement and rev
   await expect(box.locator('.lr-sync')).toContainText('1 waiting to sync');
   await page.reload();
   await expect(box.locator('.lr-sync')).toContainText('Offline copy', { timeout: 25000 });
+  await page.locator('.offline-status summary').click();
+  await expect(page.locator('.sync-grid')).toContainText('Diagnostics and interventions1 pending');
+  await page.evaluate(() => {
+    location.hash = '/interventions';
+  });
+  await expect(page.locator('.pending-evidence')).toContainText('Diagnostic 1/');
+  await page.evaluate(() => {
+    location.hash = '/learner-profile?student=S1';
+  });
+  await expect(page.locator('.lp-page .pending-evidence')).toContainText('Diagnostic 1/');
+  await page.evaluate(() => {
+    location.hash = '/teacher-planner';
+  });
+  await expect(page.locator('.tp .pending-evidence')).toContainText('Diagnostic 1/');
+  await page.evaluate(() => {
+    location.hash = '/learning-recovery';
+  });
+  await expect(box.locator('.lr-sync')).toContainText('Offline copy');
   const correct = async (mark: string) => {
     await btn(/Learner profiles/).click();
     const summary = box.getByText(/Worksheet evidence & corrections/);

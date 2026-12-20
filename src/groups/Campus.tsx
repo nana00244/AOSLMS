@@ -98,6 +98,14 @@ export function CampusLinks({
   );
 }
 export function SchoolYears({ id, call, run }: { id: string } & Pick<Actions, 'call' | 'run'>) {
+  const [health, showHealth] = useState<{
+    version: number;
+    failed: boolean;
+    waiting: number;
+    last: string;
+    checked: string;
+    reason: string;
+  }>();
   const [years, set] = useState<{ year: string; archived_at: string; records: Records }[]>();
   return (
     <section>
@@ -122,7 +130,36 @@ export function SchoolYears({ id, call, run }: { id: string } & Pick<Actions, 'c
         >
           View closed years
         </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            run(async () => showHealth(await call({ action: 'backup-status', campus: id })))
+          }
+        >
+          Check backup health
+        </Button>
       </div>
+      {health && (
+        <div role="status">
+          <strong>
+            {health.failed || !health.last || Date.now() - Date.parse(health.last) > 36 * 3600000
+              ? 'Backup needs attention'
+              : health.waiting || !health.checked
+                ? 'Verification pending'
+                : 'Backup verified'}
+          </strong>
+          <p>
+            Schema v{health.version} · {health.reason} ·{' '}
+            {health.last ? new Date(health.last).toLocaleString() : 'No recovery point yet'}
+          </p>
+          <p>
+            {health.waiting} files awaiting verification.{' '}
+            {health.checked
+              ? 'Database restore tested ' + new Date(health.checked).toLocaleString()
+              : 'Awaiting a database restore rehearsal.'}
+          </p>
+        </div>
+      )}
       {years && !years.length && <p>No closed years yet.</p>}
       {years?.map((y) => (
         <div key={y.year} className="gp-item">

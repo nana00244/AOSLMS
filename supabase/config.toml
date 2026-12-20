@@ -56,3 +56,6 @@ import_map = "./functions/deno.json"
 [functions.proprietor]
 verify_jwt = false
 import_map = "./functions/deno.json"
+[functions.backup-files]
+verify_jwt = false
+import_map = "./functions/deno.json"

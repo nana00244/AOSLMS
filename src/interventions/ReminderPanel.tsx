@@ -1,3 +1,4 @@
+import { PendingEvidence } from '../recovery/PendingEvidence';
 import { Link } from 'react-router-dom';
 import { BellRing, CalendarCheck, ChevronRight } from 'lucide-react';
 import { StaffActions, type StaffFeed } from './StaffActions';
@@ -45,6 +46,7 @@ function Preview({
           {head ? 'Review alerts' : 'Open daily list'} <ChevronRight size={15} />
         </Link>
       </header>
+      <PendingEvidence compact />
       <div role="status">
         {reviewStatus && <p>{reviewStatus}</p>}
         {warning && (

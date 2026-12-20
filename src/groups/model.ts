@@ -51,7 +51,7 @@ export const setup = z.strictObject({
 });
 export type Setup = z.infer<typeof setup>;
 const today = () => new Date().toISOString().slice(0, 10);
-const pupil = z.strictObject({
+export const pupil = z.strictObject({
   id: z.uuid(),
   name,
   room: z.string().min(1).max(60),
