@@ -302,3 +302,50 @@ it('saves only recognised skills for a teacher’s actual class and rejects prem
     (await send({ action, plan: { ...plan, id: crypto.randomUUID(), document: support } })).status,
   ).toBe(200);
 });
+
+it('only links verified answered mock questions to the matching curriculum subject', async () => {
+  const skillId = 'b7-math-add-fractions';
+  const { saved, rpc } = school('Teacher', skillId);
+  const attemptId = crypto.randomUUID();
+  const recordedAt = '2025-01-02T10:00:00Z';
+  saved.set(attemptId, {
+    id: attemptId,
+    student_id: 'p1',
+    class_id: 'B4',
+    subject: 'Mathematics',
+    submitted_at: recordedAt,
+    document: { mode: 'mock', version: '2026.1', questions: [2, 0, 1], answers: [1, 0, null] },
+  });
+  const link = (questions: number[], correct: number) =>
+    send({
+      action: 'save-plan',
+      plan: {
+        id: crypto.randomUUID(),
+        studentId: 'p1',
+        classId: 'B4',
+        subject: 'Mathematics',
+        document: {
+          kind: 'check',
+          skillId,
+          result: {
+            date: '2025-01-02',
+            recordedAt,
+            correct,
+            total: questions.length,
+            mapping: {
+              activity: 'BECE mock',
+              attemptId,
+              questions,
+              title: 'Mock',
+              criterion: 'Fractions',
+            },
+          },
+        },
+      },
+    });
+  expect((await link([0, 2], 2)).status).toBe(403);
+  expect((await link([0, 1], 1)).status).toBe(403);
+  expect((await link([0, 0], 2)).status).toBe(403);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await link([0, 2], 1)).status).toBe(200);
+});

@@ -46,13 +46,19 @@ export function Worksheet({
   skill,
   stage,
   classId,
+  seen,
+  alternate,
+  changeForm,
 }: {
+  seen: Set<string>;
+  alternate: boolean;
+  changeForm: (next: boolean) => void;
   skill: Skill;
   stage: Stage;
   classId: string;
 }) {
   const [printing, setPrinting] = useState(false);
-  const questions = worksheet(skill, stage);
+  const questions = worksheet(skill, stage, seen, alternate);
   function print() {
     // Only mount the pupil sheet during printing. The review key and roster
     // remain outside the print portal even when the teacher expands the key.
@@ -73,9 +79,18 @@ export function Worksheet({
           <Printer size={16} /> Print worksheet
         </Button>
       </div>
-      {skill.items.length < 3 * questions.length && (
+      <div className="lr-between">
         <small>
-          Some questions repeat across checks. Use a fresh equivalent example to confirm
+          {seen.size} distinct items marked for this learner ·{' '}
+          {alternate ? 'Alternative' : 'Standard'} form
+        </small>
+        <Button type="button" variant="secondary" onClick={() => changeForm(!alternate)}>
+          Use {alternate ? 'standard' : 'alternative'} form
+        </Button>
+      </div>
+      {questions.some((q) => seen.has(q.id)) && (
+        <small>
+          Previously marked items on this sheet. Try the other form or a fresh example to confirm
           understanding.
         </small>
       )}
@@ -103,7 +118,8 @@ export function Worksheet({
         createPortal(
           <section className="lr-sheet">
             <p>
-              {classId} · {skill.subject} · {stage}
+              {classId} · {skill.subject} · {stage} · {alternate ? 'Alternative' : 'Standard'} ·{' '}
+              {questions.map((q) => skill.items.indexOf(q) + 1).join('–')}
             </p>
             <h1>{title(skill)}</h1>
             <p>Name ______________________________________ &nbsp; Date ________________</p>
@@ -142,16 +158,20 @@ export function ScoreForm({
   skill,
   stage,
   onSave,
+  seen,
+  alternate,
   min,
 }: {
   skill: Skill;
   stage: Stage;
   min?: string;
+  seen: Set<string>;
+  alternate: boolean;
   onSave: (r: Result) => void;
 }) {
   const [count, setCount] = useState('');
   const [missed, setMissed] = useState<string[]>([]);
-  const questions = worksheet(skill, stage);
+  const questions = worksheet(skill, stage, seen, alternate);
   const total = questions.length;
   return (
     <form
@@ -214,7 +234,8 @@ export function ScoreForm({
         </div>
       </details>
       <small>
-        By saving, you confirm this worksheet matches {skill.code} · {skill.subject}.
+        By saving, you confirm you reviewed the questions and marking guide for {skill.code} ·{' '}
+        {skill.subject}.
       </small>
       <Button type="submit">Save {stage.toLowerCase()}</Button>
     </form>

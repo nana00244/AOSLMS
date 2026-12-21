@@ -101,9 +101,13 @@ test('compact grading grid preserves edits through search and contains horizonta
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: 'test-results/compact-score-grid-mobile.png' });
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByText(/NaCCA skill links/).click();
+  await page.getByLabel('Suggested indicator').selectOption('nacca-english language-b7-3-1-6-1');
+  await page.getByLabel(/I reviewed the selected indicators/).check();
   await page.getByRole('button', { name: 'Save scores', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => state.assignments.some((a) => !!a.slotScores?.['GRID-0'])).toBe(true);
+  expect(state.assignments[0].skillLinks?.EXE1?.skillId).toBe('nacca-english language-b7-3-1-6-1');
   const saved = state;
   const entries = saved.assignments.flatMap(
     (a: {

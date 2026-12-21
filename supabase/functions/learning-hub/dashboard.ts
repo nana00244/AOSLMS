@@ -50,6 +50,8 @@ export async function dashboardRequest(
       if (skills.get(d?.skillId)?.subject !== r.subject) return [];
       // Refresh reminder identity after a correction, without downloading private reasons.
       const plan = { ...planView(r), corrections: [], correctedAt: r.corrections?.at(-1)?.at };
+      if (d.kind === 'withdrawn')
+        return [{ ...plan, document: { kind: d.kind, skillId: d.skillId, previous: d.previous } }];
       if (d.kind === 'decision') return [plan];
       if (d.kind === 'check')
         return [{ ...plan, document: { kind: d.kind, skillId: d.skillId, result: d.result } }];

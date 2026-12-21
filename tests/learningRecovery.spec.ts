@@ -111,3 +111,77 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await recovery.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+test('JHS mapped marks and alternative worksheets follow the selected pupil and skill', async ({
+  page,
+}) => {
+  const workspace = await mockWorkspace(page);
+  const pupil = workspace.state().students.find((s) => s.status === 'Active')!;
+  const records = new Map<string, PlanRecord>();
+  const skill = 'nacca-english language-b7-3-1-6-1';
+  await page.route('**/functions/v1/learning-hub', async (route) => {
+    const body = route.request().postDataJSON();
+    const ok = (json: unknown) => route.fulfill({ json });
+    if (body.action === 'plans') return ok([...records.values()]);
+    if (body.action === 'save-plan') {
+      const saved = { ...body.plan, updatedAt: new Date().toISOString() };
+      records.set(saved.id, saved);
+      return ok(saved);
+    }
+    if (body.action === 'learner-profile')
+      return ok({
+        studentId: pupil.id,
+        classId: pupil.classId,
+        plans: [...records.values()],
+        attempts: [],
+        family: [],
+        years: [],
+        bece: [],
+        asOf: new Date().toISOString(),
+      });
+    return ok({ lessons: [], assignments: [], attempts: [], readings: [] });
+  });
+  const params = new URLSearchParams({ student: pupil.id, subject: 'English Language', skill });
+  await page.goto('/#/learning-recovery?' + params);
+  const root = page.locator('.lr');
+  await expect(root.getByText(/NaCCA curriculum · PDF page 55/)).toBeVisible({ timeout: 30000 });
+  await root.getByText('Preview questions and teacher key').click();
+  await expect(root.getByText(/Ama swept the room/).first()).toBeVisible();
+  await root.getByRole('button', { name: 'Use alternative form' }).click();
+  await expect(root.getByText(/The cooks served lunch/).first()).toBeVisible();
+  await root.getByLabel(/Correct out of/).fill('1');
+  await root.getByRole('button', { name: 'Save diagnostic' }).click();
+  await expect.poll(() => records.size).toBe(1);
+  expect(([...records.values()][0].document.result as { itemIds: string[] }).itemIds[0]).toMatch(
+    /-3-0$/,
+  );
+  await root.getByText('Link a question or marking criterion').click();
+  await root.getByLabel('Evidence source').selectOption('Teacher observation');
+  await root.getByLabel('Task title').fill('Oral presentation');
+  await root.getByLabel('Question or criterion').fill('Use passive voice');
+  await root.getByLabel('Marks earned').fill('4');
+  await root.getByLabel('Marks available').fill('5');
+  await root.getByLabel(/I checked that/).check();
+  await root.getByRole('button', { name: 'Approve skill evidence' }).click();
+  await expect.poll(() => records.size).toBe(2);
+  await page.goto('/#/learner-profile?' + params);
+  const profile = page.locator('.lp-page');
+  await expect(
+    profile
+      .getByRole('listitem')
+      .filter({ hasText: 'Oral presentation' })
+      .getByText(/Use passive voice/),
+  ).toBeVisible({ timeout: 20000 });
+  await profile.getByText('Review mastery', { exact: true }).click();
+  await profile.getByLabel('Teacher judgement').selectOption('yes');
+  await profile
+    .getByLabel('Evidence for your judgement')
+    .fill('Explained the change of voice independently');
+  await profile.getByRole('button', { name: 'Save mastery review' }).click();
+  await expect.poll(() => records.size).toBe(3);
+  expect([...records.values()][2].document).toMatchObject({
+    purpose: 'Mastery',
+    route: 'Mastery confirmed',
+    skillId: skill,
+  });
+});

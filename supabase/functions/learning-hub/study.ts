@@ -1,5 +1,12 @@
+import { mappingSchema, beceSubject, evidenceSource } from '../../../src/recovery/mapping.ts';
 import { decisionSchema } from '../../../src/interventions/decisions.ts';
 import { validResult, reasons, schoolDay } from '../../../src/recovery/outcomes.ts';
+import {
+  paperIndicators,
+  paperQuestions,
+  transferId,
+  transferCount,
+} from '../../../src/recovery/paper.ts';
 import { supplementalChecks } from '../../../src/recovery/supplement.ts';
 import { indicatorLessonId } from '../../../src/learningHub/indicatorLessonId.ts';
 import bank from './adaptive.ts';
@@ -22,9 +29,14 @@ const worksheetSkills = new Map(
   bank.questions.map((q) => [q.id, indicatorLessonId(q.subject, q.indicator_code)]),
 );
 for (const indicator of bank.indicators) {
+  const key = indicatorLessonId(indicator.subject, indicator.code);
+  for (let n = 0; n < transferCount; n++) worksheetSkills.set(transferId(key, n), key);
   for (const q of supplementalChecks({ ...indicator, level: '' }))
     worksheetSkills.set(q.id, indicatorLessonId(indicator.subject, indicator.code));
 }
+for (const i of paperIndicators)
+  for (const q of paperQuestions(i))
+    worksheetSkills.set(q.id, indicatorLessonId(i.subject, i.code));
 const text = z.string().trim().min(1).max(200);
 const instant = z.string().datetime({ offset: true });
 const result = z
@@ -32,8 +44,9 @@ const result = z
     date: z.iso.date(),
     recordedAt: instant,
     correct: z.number().int().nonnegative(),
-    total: z.number().int().positive().max(1000),
+    total: z.number().int().positive().max(1000000),
     itemIds: z.array(text).min(1).max(5).optional(),
+    mapping: mappingSchema.optional(),
     formVersion: z.literal(1).optional(),
     missedIds: z.array(text).max(5).optional(),
   })
@@ -235,13 +248,51 @@ export async function studyRequest(
         400,
       );
     const today = new Date().toISOString().slice(0, 10);
+    if (d.kind === 'check' && d.result.mapping) {
+      const m = d.result.mapping;
+      if (m.assignmentId || m.slot || m.year || d.result.itemIds || d.result.missedIds)
+        return forbidden();
+      if (m.activity === 'BECE mock') {
+        if (!m.attemptId || !m.questions || input.reason || p.updatedAt) return forbidden();
+        const attempt = await client
+          .from('bece_attempts')
+          .select('*')
+          .eq('id', m.attemptId)
+          .eq('student_id', p.studentId)
+          .eq('class_id', p.classId)
+          .maybeSingle();
+        if (attempt.error) throw attempt.error;
+        const a = attempt.data && attemptView(attempt.data);
+        if (
+          !a ||
+          beceSubject(a.subject) !== p.subject ||
+          !manages(user, p.classId, a.subject) ||
+          a.mode !== 'mock' ||
+          a.version !== version ||
+          a.submittedAt.slice(0, 10) !== d.result.date ||
+          new Set(m.questions).size !== m.questions.length ||
+          m.questions.some(
+            (i) => !a.questions.includes(i) || a.answers[a.questions.indexOf(i)] == null,
+          ) ||
+          m.questions.length !== d.result.total ||
+          m.questions.filter((i) => a.answers[a.questions.indexOf(i)] === 0).length !==
+            d.result.correct
+        )
+          return forbidden();
+      } else if (m.attemptId || m.questions) return forbidden();
+    }
+    if (d.kind === 'support' && (d.reassessment?.mapping || d.retention?.mapping))
+      return forbidden();
     if (d.kind === 'decision') {
       if (
         !id.safeParse(d.ownerId).success ||
         d.start > d.review ||
         !schoolDay(d.start) ||
         !schoolDay(d.review) ||
-        (d.purpose === 'Gap' && !d.evidenceAt) ||
+        (d.purpose !== 'Baseline' && !d.evidenceAt) ||
+        (d.purpose === 'Mastery') !==
+          ['Mastery confirmed', 'More evidence needed'].includes(d.route) ||
+        (d.purpose === 'Mastery' && d.ownerId !== user.id) ||
         (d.purpose === 'Baseline') !== (d.route === 'Baseline check')
       )
         return json({ error: 'Check the evidence, route and school dates.' }, 400);
@@ -282,9 +333,13 @@ export async function studyRequest(
         d.baseline.date > d.reviewedOn ||
         d.baseline.studentId !== p.studentId ||
         d.baseline.skillId !== d.skillId ||
-        !['Diagnostic', 'Learning Hub', 'Retention', 'Reassessment'].includes(
-          String(d.baseline.source),
-        ) ||
+        ![
+          'Diagnostic',
+          'Learning Hub',
+          'Retention',
+          'Reassessment',
+          evidenceSource(d.baseline),
+        ].includes(String(d.baseline.source)) ||
         d.reassessOn <= d.reviewedOn ||
         (d.deliveredOn &&
           (d.deliveredOn < d.reviewedOn ||

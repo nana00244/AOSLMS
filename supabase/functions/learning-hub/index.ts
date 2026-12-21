@@ -8,11 +8,18 @@ import { profileRequest } from './profile.ts';
 import { dashboardRequest } from './dashboard.ts';
 import { reviewRequest } from './reviews.ts';
 import { plannerRequest } from './planner.ts';
+import { paperIndicators } from '../../../src/recovery/paper.ts';
 import bank from './adaptive.ts';
 import type { NaccaQuestion } from '../../../src/nacca/types.ts';
 import { evaluateAnswer } from '../../../src/nacca/answerChecker.ts';
 import { indicatorLessonId } from '../../../src/learningHub/indicatorLessonId.ts';
 const indicators = new Map(bank.indicators.map((i) => [indicatorLessonId(i.subject, i.code), i]));
+const recoveryIndicators = new Map([
+  ...indicators,
+  ...paperIndicators.map(
+    (i) => [indicatorLessonId(i.subject, i.code), { code: i.code, subject: i.subject }] as const,
+  ),
+]);
 const questions = new Map(bank.questions.map((q) => [q.id, q]));
 const catalogBytes = Uint8Array.from(atob(catalog), (char) => char.charCodeAt(0));
 const catalogStream = new Blob([catalogBytes])
@@ -63,14 +70,14 @@ serveApi(async (request) => {
     const raw = await readJson(request, 1024 * 1024);
     if (raw?.action === 'intervention-reviews') return await reviewRequest(client, user, raw);
     if (raw?.action === 'learner-profile' || raw?.action === 'family-entry')
-      return await profileRequest(client, user, raw, indicators);
+      return await profileRequest(client, user, raw, recoveryIndicators);
     if (
       raw &&
       typeof raw === 'object' &&
       'action' in raw &&
       String(raw.action).startsWith('planner-')
     )
-      return await plannerRequest(client, user, raw, indicators);
+      return await plannerRequest(client, user, raw, recoveryIndicators);
     // The hub only needs enrolment. Reconstructing the entire workspace also loads every
     // grade and attachment and can time out before a learner can open an assignment.
     const roster: { id: string; classId: string; status: string }[] = await rows(() =>
@@ -95,7 +102,7 @@ serveApi(async (request) => {
           (r) =>
             r.taught_on &&
             manages(user, r.class_id, r.subject) &&
-            indicators.get(r.document?.skillId)?.subject === r.subject,
+            recoveryIndicators.get(r.document?.skillId)?.subject === r.subject,
         )
         .map((r) => ({
           classId: r.class_id,
@@ -105,14 +112,14 @@ serveApi(async (request) => {
           date: r.taught_on,
           skillId: r.document.skillId,
         }));
-      return await dashboardRequest(client, user, roster, indicators, rows, taught);
+      return await dashboardRequest(client, user, roster, recoveryIndicators, rows, taught);
     }
     const rosterById = new Map(roster.map((s) => [s.id, s]));
     const student = roster.find((s) => s.id === user.studentId);
     if (user.role === 'Student' && !student)
       return json({ error: 'Your account must be linked to an existing student record' }, 403);
     if (raw && typeof raw === 'object' && 'action' in raw && studyActions.has(String(raw.action)))
-      return await studyRequest(client, user, rosterById, raw, indicators);
+      return await studyRequest(client, user, rosterById, raw, recoveryIndicators);
     const input = requestSchema.parse(raw);
     const [custom, assignments] = await Promise.all([
       rows(() => client.from('learning_hub_lessons').select('*').order('id')),

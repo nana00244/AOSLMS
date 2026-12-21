@@ -1,6 +1,6 @@
 import type { Question } from './types';
 import type { Skill } from '../recovery/content';
-import { answerKey } from '../recovery/content';
+import { worksheet, answerKey } from '../recovery/content';
 import type { NaccaQuestion } from '../nacca/types';
 import { naccaQuestions } from '../learningHub/naccaBank';
 import { indicatorLessonId } from '../learningHub/indicatorLessonId';
@@ -116,7 +116,11 @@ export function itemBank(skill: Skill) {
 }
 export function suggestQuestions(skill: Skill): Question[] {
   const example = skill.items.at(-1);
+  const reserved = new Set(
+    [...worksheet(skill, 'Reassessment'), ...worksheet(skill, 'Retention')].map((q) => q.id),
+  );
   const bank = itemBank(skill)
+    .filter((row) => !reserved.has(row.q.id))
     .filter((row) => row.q.id !== example?.id)
     .sort((a, b) => a.difficulty - b.difficulty);
   const first = bank.shift();

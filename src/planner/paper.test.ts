@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { skills } from '../recovery/content';
+import { skills, worksheet } from '../recovery/content';
 import { marks, suggestQuestions, keyText, editOption, itemBank, questionIssue } from './paper';
 import { lessonSchema } from './validation';
 
@@ -8,6 +8,9 @@ it('builds separate assessment items after reserving the teaching example, with 
   for (const skill of skills) {
     const qs = suggestQuestions(skill);
     const sample = skill.items.at(-1)!;
+    const reserved = new Set(
+      [...worksheet(skill, 'Reassessment'), ...worksheet(skill, 'Retention')].map((q) => q.id),
+    );
     const base = {
       classId: 'B1',
       subject: skill.subject,
@@ -37,7 +40,7 @@ it('builds separate assessment items after reserving the teaching example, with 
     if (
       qs.length < 2 ||
       qs.length > 3 ||
-      qs.some((q) => q.id === sample.id || marks(q) < 1 || questionIssue(q))
+      qs.some((q) => q.id === sample.id || reserved.has(q.id) || marks(q) < 1 || questionIssue(q))
     )
       invalid.push([skill.id, 'Invalid suggestion']);
   }

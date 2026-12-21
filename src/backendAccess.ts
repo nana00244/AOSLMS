@@ -11,6 +11,7 @@ import { normalizeTeachingAccess } from './accountRules.ts';
 import { removeStudents } from './studentRecords.ts';
 import { isCertificateIssuedBy } from './services/certificateService.ts';
 
+import { skillLabels } from './recovery/outcomes.ts';
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 function assertActiveUser(user: User): void {
   if (!user.active) throw new Error('Account is inactive');
@@ -201,6 +202,7 @@ export function projectWorkspace(state: State, user: User): State {
   if (user.role === 'Student')
     result.assignments = result.assignments.map((a: any) => ({
       ...a,
+      skillLinks: undefined,
       scores: a.scores
         ? Object.fromEntries(Object.entries(a.scores).filter(([id]) => id === user.studentId))
         : undefined,
@@ -415,6 +417,20 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
         )
           throw new Error('Students cannot grade submissions or edit graded work');
         after.date = new Date().toISOString();
+      }
+    }
+    if (key === 'assignments' && after?.skillLinks) {
+      for (const [slot, v] of Object.entries(after.skillLinks) as [
+        string,
+        { skillId: string; subject: string },
+      ][]) {
+        if (
+          !after.slots?.some((s: any) => s.slotKey === slot) ||
+          skillLabels.get(v.skillId)?.subject !== v.subject ||
+          courseworkSubjectId(v.subject) !== courseworkSubjectId(after.subject) ||
+          (user.role === 'Teacher' && !canTeach(user, after.classId, v.subject))
+        )
+          throw Error('Choose an available indicator for this class, score column and subject.');
       }
     }
     if (key === 'students' && old && after) after = preserveTransfer(old, after, state.settings);

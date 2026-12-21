@@ -355,7 +355,7 @@ export function Editor({
               </Button>
             </div>
           )}
-          {mine && (
+          {mine && !skill.paperOnly && (
             <>
               <h3>Learning Hub practice</h3>
               <p>

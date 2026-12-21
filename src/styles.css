@@ -7480,3 +7480,16 @@ tr.is-selected {
     display: none !important;
   }
 }
+
+.coursework-score-entry .lr-details {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+.coursework-score-entry .lr-details .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+.coursework-score-entry .lr-details :is(select, label, input[type='search']) {
+  min-width: 0;
+  max-width: 100%;
+}

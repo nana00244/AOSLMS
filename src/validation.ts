@@ -79,6 +79,15 @@ export const workspaceSchema = z
         slots: z
           .array(z.object({ slotKey: text, title: text, maxPoints: number.positive() }))
           .optional(),
+        skillLinks: z
+          .record(
+            z.string().min(1).max(200),
+            z.strictObject({
+              skillId: z.string().min(1).max(200),
+              subject: z.string().min(1).max(200),
+            }),
+          )
+          .optional(),
         slotScores: z
           .record(
             z.string(),

@@ -88,7 +88,8 @@ describe('Curriculum-linked checks', () => {
     }
     expect(prerequisite(skill)?.skill.code).toBe('B6.1.3.1.2');
     expect(prerequisite(skill)?.skill.subject).toBe('Mathematics');
-    expect(lessonDraft(skill)).toContain(skill.items.at(-1)!.stem);
+    expect(lessonDraft(skill)).toContain(worksheet(skill, 'Diagnostic')[0].stem);
+    expect(lessonDraft(skill)).not.toContain(worksheet(skill, 'Retention')[0].stem);
   });
   it('builds marked sheets without duplicate items and rotates where there is enough content', () => {
     expect(skills.length).toBeGreaterThan(1000);

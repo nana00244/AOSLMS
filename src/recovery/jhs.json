@@ -1,0 +1,1456 @@
+[
+  {
+    "code": "B7.1.3.1.1",
+    "page": 47,
+    "topic": "Equivalent percentages",
+    "prior": "Equal shares",
+    "error": "Reading a denominator as a percentage",
+    "method": "Shade hundred squares and match fractions",
+    "tasks": [
+      ["Write as a decimal"],
+      ["Write as a percentage"],
+      [
+        "Show how you checked",
+        "Multiply the decimal by 100 or make an equivalent fraction over 100."
+      ]
+    ],
+    "cases": [
+      ["three quarters", "0.75", "75%"],
+      ["one fifth", "0.2", "20%"],
+      ["seven tenths", "0.7", "70%"],
+      ["two fifths", "0.4", "40%"]
+    ],
+    "subject": "Mathematics",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf"
+  },
+  {
+    "code": "B7.2.3.1.1",
+    "page": 71,
+    "topic": "Equations from stories",
+    "prior": "Inverse operations",
+    "error": "Ignoring a fixed charge",
+    "method": "Use counters and a covered cup",
+    "tasks": [
+      ["Write an equation for the unknown amount"],
+      ["Find the unknown"],
+      ["Check in the story", "Substitute the solution to recover the stated total."]
+    ],
+    "cases": [
+      ["3 pens plus GH₵2 cost GH₵17. Find one pen’s price.", "3x + 2 equals 17", "GH₵5"],
+      [
+        "4 notebooks and a GH₵3 bag cost GH₵31. Find one notebook’s price.",
+        "4x + 3 equals 31",
+        "GH₵7"
+      ],
+      [
+        "A trip costs GH₵6 plus GH₵2 per km. GH₵24 is paid. Find the distance.",
+        "6 + 2x equals 24",
+        "9 km"
+      ],
+      [
+        "5 equal bundles plus 4 sticks give 24 sticks. Find one bundle’s size.",
+        "5x + 4 equals 24",
+        "4 sticks"
+      ]
+    ],
+    "subject": "Mathematics",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf"
+  },
+  {
+    "code": "B8.1.2.3.2",
+    "page": 130,
+    "topic": "Index laws",
+    "prior": "Repeated multiplication",
+    "error": "Multiplying exponents for products",
+    "method": "Expand powers into strings of factors",
+    "tasks": [
+      ["Write as one power"],
+      ["Evaluate"],
+      [
+        "Explain the exponent rule",
+        "Add exponents in a product of like bases or subtract in a quotient."
+      ]
+    ],
+    "cases": [
+      ["2³ × 2²", "2⁵", "32"],
+      ["3⁶ ÷ 3³", "3³", "27"],
+      ["5² × 5¹", "5³", "125"],
+      ["4⁵ ÷ 4³", "4²", "16"]
+    ],
+    "subject": "Mathematics",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf"
+  },
+  {
+    "code": "B8.4.1.2.1",
+    "page": 188,
+    "topic": "Averages",
+    "prior": "Ordering numbers",
+    "error": "Choosing the middle entry before sorting",
+    "method": "Reorder numbered cards",
+    "tasks": [["Find the mean"], ["Find the median"], ["Find the mode"]],
+    "cases": [
+      ["Books read per group, 2, 6, 2, 7, 3", "4", "3", "2"],
+      ["Goals per team, 5, 2, 5, 4, 9", "5", "5", "5"],
+      ["Seeds sprouted, 4, 9, 6, 4, 12", "7", "6", "4"],
+      ["Bags sold, 8, 1, 6, 8, 2", "5", "6", "8"]
+    ],
+    "subject": "Mathematics",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf"
+  },
+  {
+    "code": "B9.2.3.1.3",
+    "page": 223,
+    "topic": "Inequalities and budgets",
+    "prior": "Unit rates",
+    "error": "Rounding a maximum upwards",
+    "method": "Draw a spending line from the fixed cost",
+    "tasks": [
+      ["Write a budget inequality"],
+      ["Find the maximum whole units"],
+      [
+        "Justify that maximum",
+        "Show the chosen cost is affordable and one more unit exceeds the limit."
+      ]
+    ],
+    "cases": [
+      ["GH₵50, GH₵8 delivery, GH₵6 per bag", "8 + 6x ≤ 50", "7 bags"],
+      ["GH₵80, GH₵12 fare, GH₵9 per book", "12 + 9x ≤ 80", "7 books"],
+      ["GH₵60, GH₵5 packing, GH₵7 per box", "5 + 7x ≤ 60", "7 boxes"],
+      ["GH₵100, GH₵15 transport, GH₵10 per basket", "15 + 10x ≤ 100", "8 baskets"]
+    ],
+    "subject": "Mathematics",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf"
+  },
+  {
+    "code": "B9.4.1.2.3",
+    "page": 248,
+    "topic": "Outliers",
+    "prior": "Mean and median",
+    "error": "Assuming the median changes as much as the mean",
+    "method": "Replace the largest data card and compare",
+    "tasks": [
+      ["Find the original mean"],
+      ["Find the new mean"],
+      [
+        "Explain the effect on the median",
+        "Middle value stays fixed because only the largest value changed."
+      ]
+    ],
+    "cases": [
+      ["2, 3, 4, 5, 6 with 6 replaced by 36", "4", "10"],
+      ["1, 2, 3, 4, 5 with 5 replaced by 25", "3", "7"],
+      ["4, 6, 8, 10, 12 with 12 replaced by 62", "8", "18"],
+      ["5, 7, 9, 11, 13 with 13 replaced by 28", "9", "12"]
+    ],
+    "subject": "Mathematics",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf"
+  },
+  {
+    "code": "B7.2.3.3.1",
+    "page": 44,
+    "topic": "Spreadsheet formulas",
+    "prior": "Cell addresses",
+    "error": "Typing a formula as plain text",
+    "method": "Label a paper grid and trace the input cells",
+    "tasks": [
+      ["Write a spreadsheet formula"],
+      ["Give the displayed value"],
+      [
+        "Explain how a change to the first cell affects the answer",
+        "Correct direction or numerical example after recalculation."
+      ]
+    ],
+    "cases": [
+      ["Add A1 (7) and B1 (5).", "Formula beginning with equals, A1+B1", "12"],
+      ["Subtract C2 (6) from B2 (19).", "Formula beginning with equals, B2-C2", "13"],
+      ["Multiply A3 (4) by D3 (8).", "Formula beginning with equals, A3*D3", "32"],
+      ["Divide C4 (30) by B4 (5).", "Formula beginning with equals, C4/B4", "6"]
+    ],
+    "subject": "Computing",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf"
+  },
+  {
+    "code": "B7.3.1.1.1",
+    "page": 45,
+    "topic": "Network layouts",
+    "prior": "Nodes and links",
+    "error": "Confusing a shared cable with a central switch",
+    "method": "Arrange learners as nodes joined by string",
+    "tasks": [
+      ["Draw and label this layout"],
+      ["Name the topology"],
+      [
+        "Explain the effect of removing one link",
+        "Reason from the drawn paths, assuming no backup link."
+      ]
+    ],
+    "cases": [
+      ["Four computers each connect only to one switch.", "Four spokes on a switch", "Star"],
+      [
+        "Five devices each link to two neighbours in a closed loop.",
+        "Five connected nodes in one cycle",
+        "Ring"
+      ],
+      [
+        "Four stations use a common backbone cable with short branches.",
+        "Single backbone with taps",
+        "Bus"
+      ],
+      ["Three devices each connect to a central hub only.", "Hub with three spokes", "Star"]
+    ],
+    "subject": "Computing",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf"
+  },
+  {
+    "code": "B8.2.4.1.1",
+    "page": 61,
+    "topic": "Spreadsheet functions",
+    "prior": "Ranges",
+    "error": "Taking only the first and last cells of a range",
+    "method": "Highlight every cell included in a range",
+    "tasks": [
+      ["Write a suitable spreadsheet function"],
+      ["Calculate its result"],
+      ["Explain the range notation", "The colon includes both end cells and all cells between."]
+    ],
+    "cases": [
+      ["Total A1 to A4 containing 2, 3, 6, 1.", "SUM(A1:A4)", "12"],
+      ["Mean B2 to B5 containing 4, 8, 6, 2.", "AVERAGE(B2:B5)", "5"],
+      ["Highest C1 to C3 containing 7, 17, 12.", "MAX(C1:C3)", "17"],
+      ["Lowest D3 to D6 containing 8, 3, 4, 7.", "MIN(D3:D6)", "3"]
+    ],
+    "subject": "Computing",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf"
+  },
+  {
+    "code": "B8.2.4.1.3",
+    "page": 61,
+    "topic": "Relative and fixed references",
+    "prior": "Cell addresses",
+    "error": "Moving a locked reference",
+    "method": "Slide a transparent grid over a drawn formula",
+    "tasks": [
+      ["Write the copied formula"],
+      ["Name the fixed reference"],
+      ["Explain the offset", "Describe how the relative row or column moves."]
+    ],
+    "cases": [
+      ["Copy A1*$B$1 down one row.", "A2*$B$1", "$B$1"],
+      ["Copy B3+$D$2 right two columns.", "D3+$D$2", "$D$2"],
+      ["Copy C2-$A$1 down three rows.", "C5-$A$1", "$A$1"],
+      ["Copy D4/$C$1 left one column.", "C4/$C$1", "$C$1"]
+    ],
+    "subject": "Computing",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf"
+  },
+  {
+    "code": "B9.3.3.1.1",
+    "page": 80,
+    "topic": "Digital citizenship",
+    "prior": "Public and private information",
+    "error": "Assuming deleted posts leave no traces",
+    "method": "Compare a private draft with a forwarded copy",
+    "tasks": [
+      ["Identify the concern"],
+      ["Propose a responsible response"],
+      ["Explain who else may be affected", "Identify a person and a plausible consequence."]
+    ],
+    "cases": [
+      [
+        "A classmate repeatedly posts insults in a group.",
+        "Cyberbullying",
+        "Seek support and report it"
+      ],
+      [
+        "A photograph is shared without the subject’s consent.",
+        "Privacy and digital footprint",
+        "Ask for removal and stop forwarding"
+      ],
+      [
+        "An old public post resurfaces after deletion.",
+        "Persistent digital footprint",
+        "Review privacy and request removal of copies"
+      ],
+      [
+        "Someone repeatedly sends unwanted messages after being asked to stop.",
+        "Online harassment",
+        "Block and report to a trusted adult"
+      ]
+    ],
+    "subject": "Computing",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf"
+  },
+  {
+    "code": "B9.4.2.1.1",
+    "page": 83,
+    "topic": "Decisions in algorithms",
+    "prior": "Comparing quantities",
+    "error": "Forgetting the equality case",
+    "method": "Trace a decision with two inputs",
+    "tasks": [
+      ["Write pseudocode for the decision"],
+      ["Trace the boundary input"],
+      ["Test an input on the other side", "State an input and the correct alternate output."]
+    ],
+    "cases": [
+      [
+        "Print FULL from 30 seats taken, otherwise OPEN. Try 30.",
+        "IF seats ≥ 30 THEN FULL ELSE OPEN",
+        "FULL"
+      ],
+      ["Print LOW below 5 books, otherwise OK. Try 5.", "IF books < 5 THEN LOW ELSE OK", "OK"],
+      [
+        "Print FREE for ages under 10, otherwise PAY. Try 10.",
+        "IF age < 10 THEN FREE ELSE PAY",
+        "PAY"
+      ],
+      [
+        "Print READY at 8 votes or more, otherwise WAIT. Try 8.",
+        "IF votes ≥ 8 THEN READY ELSE WAIT",
+        "READY"
+      ]
+    ],
+    "subject": "Computing",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf"
+  },
+  {
+    "code": "B7.1.1.1.1",
+    "page": 36,
+    "topic": "Community sanitation",
+    "prior": "Waste disposal",
+    "error": "Treating a clean-looking site as permanently safe",
+    "method": "Map the waste route",
+    "cases": [
+      ["Blocked market drain"],
+      ["Litter near a school gate"],
+      ["Overflowing communal bin"],
+      ["Discarded sachets on a beach"]
+    ],
+    "tasks": [
+      ["Explain one likely cause", "Link the waste to a disposal practice."],
+      ["Describe a local effect", "Connect the waste to flooding, pollution or pests."],
+      ["Plan a lasting solution", "Name a responsible group and a repeatable action."]
+    ],
+    "subject": "Social Studies",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf"
+  },
+  {
+    "code": "B7.1.2.1.1",
+    "page": 41,
+    "topic": "Sketch maps",
+    "prior": "Compass directions",
+    "error": "Confusing left and east",
+    "method": "Walk an imaginary route facing north",
+    "cases": [
+      ["Clinic north of school, shop east of clinic"],
+      ["Bank west of park, library south of bank"],
+      ["Bridge south of station, farm west of bridge"],
+      ["Well east of home, hall north of well"]
+    ],
+    "tasks": [
+      ["Map all three places", "Both relative positions are accurate."],
+      ["Add an orientation arrow and a key", "North arrow and matching symbols."],
+      ["Describe the reverse route", "Correctly reverse both directions in order."]
+    ],
+    "subject": "Social Studies",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf"
+  },
+  {
+    "code": "B8.1.1.1.1",
+    "page": 72,
+    "topic": "Water pollution",
+    "prior": "Sources of water",
+    "error": "Clear water must be clean",
+    "method": "Trace runoff on a sloping sand tray",
+    "cases": [
+      ["Oil drains into a stream"],
+      ["Fertiliser washes into a pond"],
+      ["Solid waste fills a lagoon"],
+      ["Soap suds enter a river"]
+    ],
+    "tasks": [
+      ["Identify the pollutant", "Name the material entering the water."],
+      [
+        "Explain one environmental effect",
+        "Give a plausible causal link to aquatic life or water quality."
+      ],
+      ["Propose prevention at source", "Action stops or reduces entry of that pollutant."]
+    ],
+    "subject": "Social Studies",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf"
+  },
+  {
+    "code": "B8.1.3.1.1",
+    "page": 77,
+    "topic": "Weather and climate",
+    "prior": "Time scales",
+    "error": "Inferring climate from a single event",
+    "method": "Compare a daily log with a long-term chart",
+    "cases": [
+      ["A rainy morning during a usually dry month"],
+      ["A hot day in a generally cool mountain town"],
+      ["One dry week during the rainy season"],
+      ["A cool afternoon in a typically warm district"]
+    ],
+    "tasks": [
+      ["Identify the weather observation", "Select the short event."],
+      ["Identify the climate description", "Select the typical long-term pattern."],
+      [
+        "Explain a decision influenced by each",
+        "Distinguish a short-term plan from longer planning."
+      ]
+    ],
+    "subject": "Social Studies",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf"
+  },
+  {
+    "code": "B9.1.1.1.1",
+    "page": 107,
+    "topic": "Air pollution",
+    "prior": "Combustion",
+    "error": "Only visible smoke pollutes",
+    "method": "Compare photographs of pollution sources",
+    "cases": [
+      ["Waste burning near homes"],
+      ["Heavy traffic at a junction"],
+      ["Dust from an unpaved road"],
+      ["Smoke from a factory"]
+    ],
+    "tasks": [
+      ["Name an airborne pollutant", "Appropriate particles or gases."],
+      ["Identify a group exposed and explain how", "Connect location and movement through air."],
+      ["Assess one control measure", "A relevant measure with a realistic limitation."]
+    ],
+    "subject": "Social Studies",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf"
+  },
+  {
+    "code": "B9.1.4.1.1",
+    "page": 111,
+    "topic": "Resources and development",
+    "prior": "Raw materials",
+    "error": "Exports alone ensure local development",
+    "method": "Build a production-chain diagram",
+    "cases": [
+      ["Ghana’s forests"],
+      ["Coastal fish stocks"],
+      ["Gold deposits"],
+      ["Fertile farmland"]
+    ],
+    "tasks": [
+      ["Name one economic use", "A product or service linked to the resource."],
+      ["Trace a local benefit", "Explain a job, income or value-added opportunity."],
+      ["Propose sustainable use", "Relevant protection with long-term reasoning."]
+    ],
+    "subject": "Social Studies",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf"
+  },
+  {
+    "code": "B7.2.1.1.1",
+    "page": 44,
+    "topic": "Water cycle",
+    "prior": "States of water",
+    "error": "Clouds consist only of invisible vapour",
+    "method": "Draw arrows on a landscape sketch",
+    "cases": [
+      ["Puddle drying after rain"],
+      ["Droplets forming in a cloud"],
+      ["Rain falling on a hillside"],
+      ["Water flowing from a hill into a lake"]
+    ],
+    "tasks": [
+      ["Name the process", "Evaporation, condensation, precipitation or runoff as appropriate."],
+      ["Explain what moves or changes", "Describe the correct change of state or flow."],
+      [
+        "Draw a route back to the starting stage",
+        "A physically plausible cycle with connected stages."
+      ]
+    ],
+    "subject": "Science",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
+  },
+  {
+    "code": "B7.3.2.1.1",
+    "page": 56,
+    "topic": "Inner planets",
+    "prior": "Ordering by distance",
+    "error": "The closest planet must be hottest",
+    "method": "Place four planet cards around a Sun card",
+    "cases": [["Mercury"], ["Venus"], ["Earth"], ["Mars"]],
+    "tasks": [
+      ["Give its position from the Sun", "Mercury first, Venus second, Earth third, Mars fourth."],
+      [
+        "Give a distinguishing feature",
+        "Accept a correct physical feature such as Mars’ reddish surface."
+      ],
+      [
+        "Compare with another inner planet",
+        "Name both planets and one valid similarity or difference."
+      ]
+    ],
+    "subject": "Science",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
+  },
+  {
+    "code": "B8.3.3.1.1",
+    "page": 104,
+    "topic": "Food chains",
+    "prior": "Plant nutrition",
+    "error": "Arrows point to the prey",
+    "method": "Pass a seed token along a feeding chain",
+    "cases": [
+      ["Grass, grasshopper, frog"],
+      ["Maize, mouse, owl"],
+      ["Algae, small fish, heron"],
+      ["Leaves, caterpillar, bird"]
+    ],
+    "tasks": [
+      ["Identify the producer", "The plant or alga."],
+      ["Draw the feeding chain", "Energy arrows from food to consumer."],
+      [
+        "Predict an effect of losing the middle organism",
+        "Explain reduced food for the predator or reduced grazing."
+      ]
+    ],
+    "subject": "Science",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
+  },
+  {
+    "code": "B8.4.1.1.1",
+    "page": 106,
+    "topic": "Energy conversion",
+    "prior": "Forms of energy",
+    "error": "Energy disappears after use",
+    "method": "Draw input and output arrows",
+    "cases": [
+      ["Electric fan turning"],
+      ["Solar panel powering a lamp"],
+      ["Battery torch shining"],
+      ["Hand drum being struck"]
+    ],
+    "tasks": [
+      [
+        "Identify the initial energy supply",
+        "Electrical, sunlight, chemical or movement energy respectively."
+      ],
+      ["Trace a useful conversion", "Explain the chain producing movement, light or sound."],
+      [
+        "Name another output and justify it",
+        "A plausible additional transfer such as heating or sound."
+      ]
+    ],
+    "subject": "Science",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
+  },
+  {
+    "code": "B9.4.1.1.1",
+    "page": 144,
+    "topic": "Energy conservation",
+    "prior": "Electrical appliances",
+    "error": "Standby always means no consumption",
+    "method": "Compare two classroom routines",
+    "cases": [
+      ["Lights on in an empty room"],
+      ["Fridge door left open"],
+      ["Fan running in a vacant hall"],
+      ["TV on standby for days"]
+    ],
+    "tasks": [
+      ["Spot an avoidable energy use", "Connect operation time or extra work to waste."],
+      ["Suggest a practical change", "A safe behaviour that reduces use."],
+      ["Explain how to check savings", "Compare similar periods using meter readings or runtime."]
+    ],
+    "subject": "Science",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
+  },
+  {
+    "code": "B9.3.3.1.1",
+    "page": 141,
+    "topic": "Ecosystem components",
+    "prior": "Living and non-living things",
+    "error": "Only animals count in an ecosystem",
+    "method": "Construct a field observation table",
+    "cases": [["School garden"], ["Freshwater pond"], ["Grassland plot"], ["Mangrove shoreline"]],
+    "tasks": [
+      ["List two living components", "Organisms plausible for that site."],
+      ["Identify two physical factors", "For example light and moisture."],
+      ["Explain an interaction to investigate", "A testable relationship and observation."]
+    ],
+    "subject": "Science",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf"
+  },
+  {
+    "code": "B7.1.1.1.3",
+    "page": 41,
+    "topic": "Food hygiene",
+    "prior": "Clean preparation areas",
+    "error": "Visible cleanliness guarantees hygiene",
+    "method": "Sequence picture cards of preparation",
+    "cases": [
+      ["Unwashed hands before serving"],
+      ["Uncovered fruit beside flies"],
+      ["Dirty board for sliced bread"],
+      ["Raw poultry beside prepared salad"]
+    ],
+    "tasks": [
+      ["Identify the hygiene problem", "Name the risky practice."],
+      ["Trace a possible contamination route", "Show how contaminants reach food."],
+      ["Propose a safer routine", "Appropriate separation, cleaning or covering."]
+    ],
+    "subject": "Career Technology",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf"
+  },
+  {
+    "code": "B7.2.1.1.2",
+    "page": 46,
+    "topic": "Compliant materials",
+    "prior": "Paper and fabrics",
+    "error": "All flexible sheets have the same properties",
+    "method": "Compare clean samples by touch",
+    "cases": [["Cotton fabric"], ["Cardboard"], ["Newsprint"], ["Woven cloth"]],
+    "tasks": [
+      ["Classify the material", "Textile or paper-based as appropriate."],
+      ["Describe a property", "A supported observation such as flexibility."],
+      ["Propose a product and justify it", "Use matches the property."]
+    ],
+    "subject": "Career Technology",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf"
+  },
+  {
+    "code": "B8.2.2.1.1",
+    "page": 86,
+    "topic": "Resistant materials",
+    "prior": "Material classes",
+    "error": "Hardness and strength mean the same thing",
+    "method": "Compare samples without destructive tests",
+    "cases": [["Steel spoon"], ["Wooden stool"], ["Plastic basin"], ["Aluminium pot"]],
+    "tasks": [
+      ["Name the material family", "Metal, timber or polymer as appropriate."],
+      ["Explain one useful property", "Relate strength, mass or resistance to the intended use."],
+      ["Compare a substitute", "A realistic trade-off between two materials."]
+    ],
+    "subject": "Career Technology",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf"
+  },
+  {
+    "code": "B8.1.1.1.2",
+    "page": 80,
+    "topic": "Safe food routines",
+    "prior": "Contamination routes",
+    "error": "One cloth suits every job",
+    "method": "Model preparation with clean props",
+    "cases": [["Packing lunch"], ["Serving fruit"], ["Cleaning a worktop"], ["Storing dry grain"]],
+    "tasks": [
+      ["Plan a hygienic sequence", "Ordered, relevant steps."],
+      ["Demonstrate one step with props", "Correctly demonstrate the chosen precaution."],
+      ["Explain the risk controlled", "Link the action to hygiene."]
+    ],
+    "subject": "Career Technology",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf"
+  },
+  {
+    "code": "B9.2.1.1.1",
+    "page": 123,
+    "topic": "Selecting flexible materials",
+    "prior": "Material properties",
+    "error": "Appearance alone determines suitability",
+    "method": "Rate two samples against a design brief",
+    "cases": [["Reusable shopping bag"], ["Book cover"], ["Washable apron"], ["Gift envelope"]],
+    "tasks": [
+      ["Choose a compliant material", "Appropriate textile, paper or card."],
+      ["Defend two selection factors", "Properties and costs tied to the brief."],
+      ["Evaluate another material", "Identify a relevant disadvantage or advantage."]
+    ],
+    "subject": "Career Technology",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf"
+  },
+  {
+    "code": "B9.2.2.1.1",
+    "page": 124,
+    "topic": "Selecting resistant materials",
+    "prior": "Product design",
+    "error": "The heaviest option is always best",
+    "method": "Rank criteria on a decision chart",
+    "cases": [["Outdoor bench"], ["Water container"], ["Window frame"], ["Tool handle"]],
+    "tasks": [
+      ["Identify the required performance", "A constraint such as weather resistance or grip."],
+      ["Select and justify a material", "Match a property to that constraint."],
+      ["Explain a maintenance trade-off", "Plausible upkeep or lifetime cost."]
+    ],
+    "subject": "Career Technology",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf"
+  },
+  {
+    "code": "B7.1.1.1.2",
+    "page": 46,
+    "topic": "Elements of design",
+    "prior": "Shape and line",
+    "error": "Confusing elements with principles",
+    "method": "Study familiar objects through a paper frame",
+    "cases": [["Leaf"], ["Patterned cloth"], ["Woven basket"], ["School badge"]],
+    "tasks": [
+      ["Sketch an observed detail", "Recognisable feature."],
+      ["Label two design elements", "Correct placement of line, shape, texture or colour."],
+      ["Explain the effect of one", "Connect the element to a visible feature."]
+    ],
+    "subject": "Creative Arts and Design",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf"
+  },
+  {
+    "code": "B7.2.1.2.7",
+    "page": 62,
+    "topic": "Conducting simple time",
+    "prior": "Regular pulse",
+    "error": "Tempo determines time signature",
+    "method": "Count beats while tapping knees",
+    "cases": [
+      ["A song in two beats per bar"],
+      ["A song in three beats per bar"],
+      ["A song in four beats per bar"],
+      ["A slow march in duple time"]
+    ],
+    "tasks": [
+      ["Name the metre", "Duple, triple or quadruple as given by beat count."],
+      ["Count two bars aloud", "Two complete cycles."],
+      ["Conduct the bars", "Clear downbeat and correct number of pulses each bar."]
+    ],
+    "subject": "Creative Arts and Design",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf"
+  },
+  {
+    "code": "B8.1.1.1.1",
+    "page": 79,
+    "topic": "Visual hierarchy",
+    "prior": "Design elements",
+    "error": "Every element must stand out equally",
+    "method": "Compare two thumbnail layouts",
+    "cases": [["Reading club poster"], ["Concert ticket"], ["Exhibition notice"], ["Market sign"]],
+    "tasks": [
+      ["Sketch a layout", "Identifiable purpose and subject."],
+      ["Make a focal point", "Deliberate contrast, position or scale."],
+      ["Justify the hierarchy", "Explain what viewers notice first and why."]
+    ],
+    "subject": "Creative Arts and Design",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf"
+  },
+  {
+    "code": "B8.2.1.1.2",
+    "page": 89,
+    "topic": "Printmaking",
+    "prior": "Repeated motifs",
+    "error": "The print always matches the block orientation",
+    "method": "Demonstrate a simple paper stamp",
+    "cases": [
+      ["Leaf border"],
+      ["Square tile pattern"],
+      ["Initials on a card"],
+      ["Fish motif on paper"]
+    ],
+    "tasks": [
+      ["Design a printable motif", "Clear positive and negative shapes."],
+      ["Make a trial print with safe classroom materials", "Visible transferred image."],
+      ["Suggest a refinement", "Explain pressure, alignment or ink adjustment."]
+    ],
+    "subject": "Creative Arts and Design",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf"
+  },
+  {
+    "code": "B9.1.2.1.1",
+    "page": 111,
+    "topic": "Three-dimensional design",
+    "prior": "Plane shapes",
+    "error": "A flat outline fully describes volume",
+    "method": "Fold scrap card into forms",
+    "cases": [
+      ["Miniature kiosk"],
+      ["Model bridge"],
+      ["Desk organiser"],
+      ["Scale model of a chair"]
+    ],
+    "tasks": [
+      ["Draw two views", "Consistent front and side views."],
+      ["Choose materials and a joining technique", "Compatible, feasible combination."],
+      ["Show how to improve stability", "Broader base, bracing or a justified alternative."]
+    ],
+    "subject": "Creative Arts and Design",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf"
+  },
+  {
+    "code": "B9.2.1.3.7",
+    "page": 122,
+    "topic": "Dance drama",
+    "prior": "Character and movement",
+    "error": "Dialogue alone tells the story",
+    "method": "Sequence three freeze frames",
+    "cases": [
+      ["Resolving a queue dispute"],
+      ["Cleaning a shared space"],
+      ["Returning a lost book"],
+      ["Including a new classmate"]
+    ],
+    "tasks": [
+      ["Plan a short dramatic conflict", "Clear roles and obstacle."],
+      ["Perform two connected actions", "Meaning conveyed by movement and timing."],
+      ["Explain how the ending communicates the message", "Specific gesture linked to the outcome."]
+    ],
+    "subject": "Creative Arts and Design",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf"
+  },
+  {
+    "code": "B7.6.1.1.1",
+    "page": 52,
+    "topic": "Work and enterprise",
+    "prior": "Goods and services",
+    "error": "Work always involves wages",
+    "method": "Match community roles to needs",
+    "cases": [
+      ["A baker opens a stall"],
+      ["A volunteer teaches reading"],
+      ["A tailor starts a repair service"],
+      ["A farmer employs a driver"]
+    ],
+    "tasks": [
+      ["Describe the work", "Identify the task and its purpose."],
+      ["Name a skill it needs", "One relevant ability."],
+      ["Identify an enterprise opportunity", "Explain a product or service and a customer."]
+    ],
+    "subject": "Religious and Moral Education",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf"
+  },
+  {
+    "code": "B7.2.1.1.3",
+    "page": 36,
+    "topic": "Values in worship",
+    "prior": "Community practices",
+    "error": "Every tradition expresses respect identically",
+    "method": "Discuss examples without asking for personal beliefs",
+    "cases": [
+      ["Sharing with a neighbour after worship"],
+      ["Listening quietly at a gathering"],
+      ["Volunteers cleaning a meeting place"],
+      ["People welcoming a visitor"]
+    ],
+    "tasks": [
+      ["Identify a value", "Generosity, respect, service or hospitality as appropriate."],
+      ["Explain how it is shown", "Link the action to the value."],
+      ["Apply it at school", "Specific inclusive conduct."]
+    ],
+    "subject": "Religious and Moral Education",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf"
+  },
+  {
+    "code": "B8.3.1.1.1",
+    "page": 67,
+    "topic": "Sources of authority",
+    "prior": "Roles in a group",
+    "error": "Power alone establishes legitimate authority",
+    "method": "Sort roles by how they are selected",
+    "cases": [
+      ["Elected class representative"],
+      ["Appointed headteacher"],
+      ["Referee at a match"],
+      ["Committee chair elected by members"]
+    ],
+    "tasks": [
+      ["Name the source of authority", "Election, appointment or a defined role."],
+      ["Describe one duty", "A role-specific responsibility."],
+      ["Give one limit", "A relevant boundary or safeguard."]
+    ],
+    "subject": "Religious and Moral Education",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf"
+  },
+  {
+    "code": "B8.3.1.1.3",
+    "page": 69,
+    "topic": "Rules in daily life",
+    "prior": "Fairness",
+    "error": "Rules matter only under supervision",
+    "method": "Act out a fair response",
+    "cases": [
+      ["A library return deadline"],
+      ["A turn-taking rule"],
+      ["A quiet study period"],
+      ["A queue at the tap"]
+    ],
+    "tasks": [
+      ["Describe the expected behaviour", "Specific rule followed."],
+      ["Explain the shared benefit", "Connect the rule to fairness or order."],
+      ["Demonstrate a respectful response to a breach", "A proportionate, non-harmful solution."]
+    ],
+    "subject": "Religious and Moral Education",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf"
+  },
+  {
+    "code": "B9.1.2.1.1",
+    "page": 87,
+    "topic": "Environmental responsibility",
+    "prior": "Human impact",
+    "error": "Natural resources replace themselves immediately",
+    "method": "Trace the people affected by a choice",
+    "cases": [
+      ["Trees cleared beside a stream"],
+      ["Litter dropped in a field"],
+      ["Waste dumped on a beach"],
+      ["Smoke from burning rubbish"]
+    ],
+    "tasks": [
+      ["Identify the harmful activity", "Precise action causing damage."],
+      ["Explain an effect on other lives", "Connect the change to people or organisms."],
+      ["Describe a responsible alternative", "Feasible action protecting a shared resource."]
+    ],
+    "subject": "Religious and Moral Education",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf"
+  },
+  {
+    "code": "B9.2.1.1.3",
+    "page": 93,
+    "topic": "Meaning of festivals",
+    "prior": "Community celebrations",
+    "error": "Festivals are only entertainment",
+    "method": "Compare accounts from two communities",
+    "cases": [
+      ["A harvest thanksgiving"],
+      ["A community reunion during a festival"],
+      ["A remembrance procession"],
+      ["A festival clean-up"]
+    ],
+    "tasks": [
+      ["Identify one purpose", "Relevant social, religious or moral purpose."],
+      [
+        "Explain one community value",
+        "Relate the event to a value such as gratitude or solidarity."
+      ],
+      [
+        "Compare another festival practice",
+        "Name a specific similarity or difference respectfully."
+      ]
+    ],
+    "subject": "Religious and Moral Education",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf"
+  },
+  {
+    "code": "B7.2.1.1.3",
+    "page": 46,
+    "topic": "Oral accounts",
+    "prior": "Everyday vocabulary",
+    "error": "Listing words makes a complete account",
+    "method": "Model a short account in the class Ghanaian language",
+    "cases": [
+      ["A visit to the market"],
+      ["A first day at school"],
+      ["A journey by bus"],
+      ["A community celebration"]
+    ],
+    "tasks": [
+      ["In your Ghanaian language, introduce the experience", "Clear setting and speaker."],
+      ["Describe two events in order", "Coherent sequence in the target language."],
+      ["Express a feeling and a reason", "Relevant detail with intelligible phrasing."]
+    ],
+    "subject": "Ghanaian Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf"
+  },
+  {
+    "code": "B7.4.2.1.1",
+    "page": 57,
+    "topic": "Types of nouns",
+    "prior": "Naming words",
+    "error": "Every place word is a proper noun",
+    "method": "Sort examples in the class language",
+    "cases": [
+      ["People at a school"],
+      ["Animals on a farm"],
+      ["Visitors at a festival"],
+      ["Players at a match"]
+    ],
+    "tasks": [
+      ["Give a common noun in your Ghanaian language", "Names a category."],
+      ["Give a proper noun and use it in context", "Identifies an individual."],
+      [
+        "Use a collective noun or local group expression",
+        "Correct idiomatic reference to the group."
+      ]
+    ],
+    "subject": "Ghanaian Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf"
+  },
+  {
+    "code": "B8.2.1.1.1",
+    "page": 73,
+    "topic": "Narrative register",
+    "prior": "Sequencing events",
+    "error": "One register suits every audience",
+    "method": "Retell a routine to a friend and an elder",
+    "cases": [
+      ["Preparing for class"],
+      ["Helping at home"],
+      ["Organising games"],
+      ["Taking part in a club"]
+    ],
+    "tasks": [
+      ["Narrate the activity in your Ghanaian language", "Clearly ordered actions."],
+      ["Retell a detail to an elder", "Suitable respectful register."],
+      ["Explain a change in wording", "Relevant difference in audience or formality."]
+    ],
+    "subject": "Ghanaian Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf"
+  },
+  {
+    "code": "B8.4.2.1.1",
+    "page": 79,
+    "topic": "Pronoun reference",
+    "prior": "Nouns",
+    "error": "Pronouns are clear without an antecedent",
+    "method": "Replace repeated names in locally composed sentences",
+    "cases": [
+      ["A pupil lends a pencil to a friend"],
+      ["A coach praises a team"],
+      ["A trader greets two customers"],
+      ["A child tells a story to a sibling"]
+    ],
+    "tasks": [
+      ["Express the scene in your Ghanaian language", "Natural sentence using nouns."],
+      ["Continue with a suitable pronoun", "Grammar appropriate to the language."],
+      ["Identify its referent", "Clear and consistent link to the noun."]
+    ],
+    "subject": "Ghanaian Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf"
+  },
+  {
+    "code": "B9.2.1.1.3",
+    "page": 90,
+    "topic": "Discussion of national issues",
+    "prior": "Giving reasons",
+    "error": "An opinion alone proves a claim",
+    "method": "Hold a short moderated discussion",
+    "cases": [
+      ["Plastic waste"],
+      ["Access to books"],
+      ["Protection of rivers"],
+      ["Road congestion"]
+    ],
+    "tasks": [
+      [
+        "Introduce the issue in your Ghanaian language",
+        "Clear explanation with suitable vocabulary."
+      ],
+      ["Support a view with an example", "Relevant logical support."],
+      ["Respond to a different view", "Respectful and fluent response."]
+    ],
+    "subject": "Ghanaian Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf"
+  },
+  {
+    "code": "B9.2.1.1.2",
+    "page": 89,
+    "topic": "Connecting speakers’ ideas",
+    "prior": "Listening for main points",
+    "error": "Repeating one view connects two views",
+    "method": "Pair speakers with contrasting proposals",
+    "cases": [
+      ["One wants more books, another more reading time"],
+      ["One proposes trees, another litter bins"],
+      ["One asks for games, another a quiet space"],
+      ["One prefers radio, another school notices"]
+    ],
+    "tasks": [
+      ["Restate both views in your Ghanaian language", "Preserve both meanings."],
+      ["Ask a question connecting them", "Question addresses both proposals."],
+      ["Give a reasoned answer", "Respond logically in the target language."]
+    ],
+    "subject": "Ghanaian Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf"
+  },
+  {
+    "code": "B7.1.2.1.4",
+    "page": 41,
+    "topic": "Se présenter",
+    "prior": "Personal pronouns",
+    "error": "Mixing je and il",
+    "method": "Rehearse a greeting and introduction",
+    "cases": [
+      ["Ama, 12 ans, Accra"],
+      ["Yaw, 13 ans, Tamale"],
+      ["Esi, 11 ans, Ho"],
+      ["Kojo, 14 ans, Tema"]
+    ],
+    "tasks": [
+      ["Write your name in French as this character", "Je m’appelle followed by the given name."],
+      ["State your age", "J’ai followed by the number and ans."],
+      ["Say where you live", "J’habite à followed by the town."]
+    ],
+    "subject": "French",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B7.1.3.1.4",
+    "page": 45,
+    "topic": "Likes and dislikes",
+    "prior": "Definite articles",
+    "error": "Omitting the article after aimer",
+    "method": "Sort preference cards",
+    "cases": [
+      ["le riz, le poisson"],
+      ["la musique, le sport"],
+      ["les mangues, les oranges"],
+      ["la danse, le cinéma"]
+    ],
+    "tasks": [
+      ["Say in French that you like the first item", "J’aime with the correct noun phrase."],
+      ["Say you dislike the second", "Je n’aime pas with the correct article."],
+      ["Ask a friend their preference", "Appropriate question such as Tu aimes le riz ?"]
+    ],
+    "subject": "French",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B8.1.5.1.4",
+    "page": 90,
+    "topic": "Professions",
+    "prior": "Être",
+    "error": "Using avoir to state a job",
+    "method": "Pair occupation and workplace cards",
+    "cases": [["Une infirmière"], ["Un enseignant"], ["Une boulangère"], ["Un mécanicien"]],
+    "tasks": [
+      ["Introduce the worker in French", "Correct subject, être and job."],
+      ["Describe a workplace", "Plausible location with a suitable preposition."],
+      ["Write one regular duty", "Meaningful sentence with a correctly conjugated verb."]
+    ],
+    "subject": "French",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B8.1.8.1.4",
+    "page": 98,
+    "topic": "Invitations",
+    "prior": "Days and times",
+    "error": "Inviting without a date or place",
+    "method": "Annotate a short invitation",
+    "cases": [
+      ["Concert samedi à 15 h au parc"],
+      ["Match lundi à 16 h au stade"],
+      ["Fête dimanche à midi à la maison"],
+      ["Exposition jeudi à 10 h à l’école"]
+    ],
+    "tasks": [
+      ["Invite a friend in French", "Clear invitation with event."],
+      ["Supply the time and place", "Both details correct."],
+      ["Write a polite reply as the friend", "Accept or decline in an appropriate register."]
+    ],
+    "subject": "French",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B9.2.5.1.4",
+    "page": 139,
+    "topic": "Protecting the environment",
+    "prior": "Action verbs",
+    "error": "Confusing a cause with a solution",
+    "method": "Build a problem and action chart",
+    "cases": [
+      ["Les déchets dans la rue"],
+      ["La pollution de la rivière"],
+      ["Le gaspillage de l’eau"],
+      ["La destruction des arbres"]
+    ],
+    "tasks": [
+      ["Describe the problem in French", "Complete, relevant sentence."],
+      ["Recommend an action", "Appropriate imperative or il faut with infinitive."],
+      ["Give a reason", "Logical link using parce que or pour."]
+    ],
+    "subject": "French",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B9.7.1.1.4",
+    "page": 148,
+    "topic": "Past events",
+    "prior": "Present tense of avoir",
+    "error": "Leaving a past action in the infinitive",
+    "method": "Build a timeline using passé composé",
+    "cases": [
+      ["Hier, jouer au football"],
+      ["Samedi dernier, regarder un film"],
+      ["La semaine dernière, visiter un musée"],
+      ["Dimanche dernier, préparer le repas"]
+    ],
+    "tasks": [
+      ["State when the event occurred in French", "Accurate time expression."],
+      [
+        "Write the action in the first person in the past",
+        "J’ai joué, regardé, visité or préparé with complement."
+      ],
+      ["Add a second past event", "Relevant clause with suitable auxiliary and participle."]
+    ],
+    "subject": "French",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B7.3.1.6.1",
+    "page": 55,
+    "topic": "Passive voice",
+    "prior": "Subject and object",
+    "error": "Losing the original tense",
+    "method": "Move word cards to exchange focus",
+    "cases": [
+      ["Ama swept the room."],
+      ["The team planted trees."],
+      ["Kojo opened the gate."],
+      ["The cooks served lunch."]
+    ],
+    "tasks": [
+      ["Identify the object", "The room, trees, the gate or lunch."],
+      [
+        "Rewrite in the passive",
+        "Was swept, were planted, was opened or was served with correct subject."
+      ],
+      ["Explain what receives emphasis", "The receiver now occupies the subject position."]
+    ],
+    "subject": "English Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B7.3.2.1.1",
+    "page": 57,
+    "topic": "Sentence punctuation",
+    "prior": "Sentence types",
+    "error": "All sentences end with a full stop",
+    "method": "Read statements and questions aloud",
+    "cases": [
+      ["where is the book"],
+      ["when does school start"],
+      ["who rang the bell"],
+      ["why is the bus late"]
+    ],
+    "tasks": [
+      ["Rewrite with capitalisation and punctuation", "Capital initial and question mark."],
+      ["Write a complete answer", "Relevant declarative sentence with full stop."],
+      ["Address a friend by name in the question", "Separate the name with a comma."]
+    ],
+    "subject": "English Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B8.2.2.1.1",
+    "page": 85,
+    "topic": "Central ideas",
+    "prior": "Topic sentences",
+    "error": "Repeating a detail gives the central idea",
+    "method": "Underline shared ideas in two sentences",
+    "cases": [
+      ["Trees shade our yard. Their roots also hold soil."],
+      ["Our library lends books. It offers quiet space for study."],
+      ["The market creates jobs. Farmers can sell crops there."],
+      ["Rain fills our tanks. It helps crops grow."]
+    ],
+    "tasks": [
+      ["State the main idea", "Both sentences show benefits of the named subject."],
+      ["Identify supporting evidence", "Quote or paraphrase one relevant detail."],
+      ["Add another supporting sentence", "New specific benefit consistent with the idea."]
+    ],
+    "subject": "English Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B8.3.2.1.1",
+    "page": 90,
+    "topic": "Apostrophes",
+    "prior": "Singular and plural nouns",
+    "error": "Every plural takes an apostrophe",
+    "method": "Mark the owner and the object in different colours",
+    "cases": [
+      ["The bag belongs to one girl."],
+      ["The ball belongs to two teams."],
+      ["The tools belong to several farmers."],
+      ["The room belongs to one teacher."]
+    ],
+    "tasks": [
+      [
+        "Write a possessive noun phrase",
+        "The girl’s bag, teams’ ball, farmers’ tools or teacher’s room."
+      ],
+      ["Explain the apostrophe position", "Relate position to singular or regular plural owner."],
+      ["Change the number of owners and rewrite", "Move the apostrophe appropriately."]
+    ],
+    "subject": "English Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B9.2.2.1.1",
+    "page": 117,
+    "topic": "Objective summaries",
+    "prior": "Fact and opinion",
+    "error": "Personal judgement belongs in a summary",
+    "method": "Separate claims and measurements",
+    "cases": [
+      ["The club planted 30 trees. Twenty survived. It was the best project ever."],
+      ["The library bought 60 books. Forty were borrowed. Everyone must love them."],
+      ["The team played ten games. It won six. No team is better."],
+      ["The shop received 80 bags. Fifty were sold. The shop is amazing."]
+    ],
+    "tasks": [
+      ["Identify the judgement", "The unsupported statement in the last sentence."],
+      ["Summarise the facts in one sentence", "Accurate numbers, subject and relationship."],
+      ["Explain one omission", "Exclude judgement because the data alone do not establish it."]
+    ],
+    "subject": "English Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B9.3.1.4.1",
+    "page": 121,
+    "topic": "Formal passive reporting",
+    "prior": "Verb agreement",
+    "error": "Changing tense in a report",
+    "method": "Compare active and passive news headlines",
+    "cases": [
+      ["Officials have closed the bridge."],
+      ["The judges have announced the results."],
+      ["Workers will repair the road."],
+      ["The pupils will exhibit their models."]
+    ],
+    "tasks": [
+      [
+        "Write a passive headline as a full sentence",
+        "Has been closed, have been announced, will be repaired or will be exhibited."
+      ],
+      ["Explain the auxiliary choice", "Refer to tense and agreement."],
+      ["Restore an appropriate agent", "Add by and the correct original subject."]
+    ],
+    "subject": "English Language",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf"
+  },
+  {
+    "code": "B7.1.1.3.1",
+    "page": 36,
+    "topic": "Classroom words",
+    "prior": "Arabic letter sounds",
+    "error": "Ignoring vowel length",
+    "method": "Say each classroom word slowly and normally",
+    "cases": [["قَلَم"], ["كِتَاب"], ["بَاب"], ["كُرْسِيّ"]],
+    "tasks": [
+      [
+        "Ask the teacher to read the word and point to the item",
+        "Pen, book, door or chair respectively."
+      ],
+      ["Repeat the word", "Recognisable consonants and vowels."],
+      ["Say the initial consonant sound", "ق, ك, ب or ك respectively."]
+    ],
+    "subject": "Arabic",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ARABIC.pdf"
+  },
+  {
+    "code": "B8.1.2.1.1",
+    "page": 70,
+    "topic": "Domestic duties",
+    "prior": "First-person verbs",
+    "error": "Answering a who question with a time",
+    "method": "Act out familiar chores",
+    "cases": [["غَسْلُ الصُّحُونِ"], ["تَنْظِيفُ الغُرْفَةِ"], ["تَرْتِيبُ الكُتُبِ"], ["سَقْيُ النَّبَاتِ"]],
+    "tasks": [
+      [
+        "Listen to the teacher say this phrase and identify the chore",
+        "Washing dishes, cleaning a room, arranging books or watering plants."
+      ],
+      [
+        "Answer in Arabic who does this task in a fictional family",
+        "Appropriate person or pronoun."
+      ],
+      ["Say when it is done", "Plausible time expression in Arabic."]
+    ],
+    "subject": "Arabic",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ARABIC.pdf"
+  },
+  {
+    "code": "B9.1.1.1.1",
+    "page": 108,
+    "topic": "Questions about events",
+    "prior": "Question words",
+    "error": "Confusing who and when",
+    "method": "Sort information by question word",
+    "cases": [
+      ["قَرَأَ عَلِيٌّ كِتَابًا صَبَاحًا"],
+      ["كَتَبَ عُمَرُ رِسَالَةً مَسَاءً"],
+      ["رَسَمَتْ سَارَةُ صُورَةً صَبَاحًا"],
+      ["أَكَلَتْ مَرْيَمُ تُفَّاحَةً ظُهْرًا"]
+    ],
+    "tasks": [
+      [
+        "Listen to the sentence and answer in Arabic. Who acted?",
+        "علي، عمر، سارة، مريم respectively."
+      ],
+      ["What was the object?", "كتاب، رسالة، صورة، تفاحة respectively."],
+      ["When did it happen?", "صباحًا، مساءً، صباحًا، ظهرًا respectively."]
+    ],
+    "subject": "Arabic",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/ARABIC.pdf"
+  },
+  {
+    "code": "B7.2.1.1.1",
+    "page": 39,
+    "topic": "Cooperative traditional games",
+    "prior": "Turn-taking",
+    "error": "Only winning matters",
+    "method": "Use familiar locally taught game rules",
+    "cases": [
+      ["A paired clapping game"],
+      ["A circle singing game"],
+      ["A local counting game"],
+      ["A traditional team relay"]
+    ],
+    "tasks": [
+      ["Name a local example and explain its goal", "Accurate goal of an appropriate game."],
+      ["Show a turn using safe gestures", "Correct sequence or adapted demonstration."],
+      ["Explain a cooperative action", "A specific example of coordination."]
+    ],
+    "subject": "Physical Education and Health",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/PHYSICAL-EDUCATION-AND-HEALTH.pdf"
+  },
+  {
+    "code": "B8.2.1.1.1",
+    "page": 57,
+    "topic": "Social roles in games",
+    "prior": "Shared rules",
+    "error": "All games have identical roles",
+    "method": "Rotate the role of leader",
+    "cases": [
+      ["A traditional game with a caller"],
+      ["A local team game with a captain"],
+      ["A song game with a responding group"],
+      ["A paired rhythm game"]
+    ],
+    "tasks": [
+      [
+        "Identify a suitable game and classify how players interact",
+        "Defensible partner, team or group classification."
+      ],
+      ["Demonstrate two roles", "Accurate roles through movement or verbal direction."],
+      ["Explain how roles support participation", "Connect a specific rule to interaction."]
+    ],
+    "subject": "Physical Education and Health",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/PHYSICAL-EDUCATION-AND-HEALTH.pdf"
+  },
+  {
+    "code": "B9.2.1.1.1",
+    "page": 73,
+    "topic": "Classifying traditional games",
+    "prior": "Traditional game rules",
+    "error": "Group size alone defines the skill",
+    "method": "Compare a local game with another familiar one",
+    "cases": [
+      ["A strategy board game"],
+      ["A chasing game"],
+      ["A game with coordinated clapping"],
+      ["A traditional throwing game"]
+    ],
+    "tasks": [
+      [
+        "Name an example and classify it by its main demand",
+        "Reasonable classification and named example."
+      ],
+      ["Model a safe turn or direct a partner", "Sequence fits the game."],
+      ["Compare it with a different category", "Relate contrasting demands to rules."]
+    ],
+    "subject": "Physical Education and Health",
+    "url": "https://nacca.gov.gh/wp-content/uploads/2023/06/PHYSICAL-EDUCATION-AND-HEALTH.pdf"
+  }
+]

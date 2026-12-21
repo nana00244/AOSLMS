@@ -65,7 +65,7 @@ export function EvidenceHistory({
           return (
             <article className="lr-audit" key={plan.id + stage + result.correct}>
               <strong>
-                {skill?.code} · {labels[stage]} · {score(result)}
+                {skill?.code} · {result.mapping?.activity ?? labels[stage]} · {score(result)}
               </strong>
               <p>
                 {skill?.sub_strand} · {result.date} ·{' '}
@@ -74,9 +74,11 @@ export function EvidenceHistory({
                   : count + ' recorded checks for this skill'}
               </p>
               <small>
-                {result.formVersion
-                  ? 'Worksheet v' + result.formVersion + ' · ' + result.itemIds?.join(', ')
-                  : 'Earlier worksheet · item version unavailable'}
+                {result.mapping
+                  ? result.mapping.title + ' · ' + result.mapping.criterion
+                  : result.formVersion
+                    ? 'Worksheet v' + result.formVersion + ' · ' + result.itemIds?.join(', ')
+                    : 'Earlier worksheet · item version unavailable'}
               </small>
               {plan.corrections
                 ?.filter((a) => a.stage === stage)
@@ -86,31 +88,37 @@ export function EvidenceHistory({
                     {new Date(a.at).toLocaleString()} · {a.reason}
                   </p>
                 ))}
-              <details>
-                <summary>Correct score</summary>
-                <form
-                  className="lr-fields"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const data = new FormData(e.currentTarget);
-                    run(async () => {
-                      const reason = String(data.get('reason')).trim();
-                      if (reason.length < 3)
-                        throw Error('Explain why this score needs correction.');
-                      await persist([correct(plan, stage, Number(data.get('mark')))], reason);
-                      return 'Correction saved on this device. The school history updates after sync.';
-                    });
-                  }}
-                >
-                  <Field label={'Revised score out of ' + result.total}>
-                    <input type="number" name="mark" required min={0} max={result.total} />
-                  </Field>
-                  <Field label="Reason for correction">
-                    <input name="reason" required minLength={3} maxLength={500} />
-                  </Field>
-                  <Button type="submit">Save correction</Button>
-                </form>
-              </details>
+              {result.mapping?.assignmentId ? (
+                <small>Correct this mark in the class score grid.</small>
+              ) : result.mapping?.attemptId ? (
+                <small>Verified against the submitted mock.</small>
+              ) : (
+                <details>
+                  <summary>Correct score</summary>
+                  <form
+                    className="lr-fields"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const data = new FormData(e.currentTarget);
+                      run(async () => {
+                        const reason = String(data.get('reason')).trim();
+                        if (reason.length < 3)
+                          throw Error('Explain why this score needs correction.');
+                        await persist([correct(plan, stage, Number(data.get('mark')))], reason);
+                        return 'Correction saved on this device. The school history updates after sync.';
+                      });
+                    }}
+                  >
+                    <Field label={'Revised score out of ' + result.total}>
+                      <input type="number" name="mark" required min={0} max={result.total} />
+                    </Field>
+                    <Field label="Reason for correction">
+                      <input name="reason" required minLength={3} maxLength={500} />
+                    </Field>
+                    <Button type="submit">Save correction</Button>
+                  </form>
+                </details>
+              )}
             </article>
           );
         })}

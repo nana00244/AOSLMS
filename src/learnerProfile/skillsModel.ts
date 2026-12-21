@@ -1,3 +1,4 @@
+import { evidenceSource } from '../recovery/mapping.ts';
 import { today, type Student } from '../data.ts';
 import type { PlanRecord } from '../studyApi.ts';
 import type { HubAttempt } from '../learningHub/types.ts';
@@ -5,6 +6,7 @@ import { skillLabels as skillById } from '../recovery/outcomes.ts';
 import {
   band,
   effectivePlans,
+  withdrawnBaseline,
   isIntervention,
   nextStep,
   percentage,
@@ -81,7 +83,7 @@ export function learnerSkills(
       continue;
     const identity = { studentId: p.studentId, skillId: doc.skillId };
     if (doc.kind === 'check' && validResult(doc.result)) {
-      const checked = enter({ ...doc.result, ...identity, source: 'Diagnostic' });
+      const checked = enter({ ...doc.result, ...identity, source: evidenceSource(doc.result) });
       if (checked) includeCorrection(checked, p);
       handled.add(p.id);
       continue;
@@ -92,7 +94,9 @@ export function learnerSkills(
     if (
       b.studentId !== p.studentId ||
       b.skillId !== d.skillId ||
-      !['Diagnostic', 'Learning Hub', 'Reassessment', 'Retention'].includes(b.source) ||
+      !['Diagnostic', 'Learning Hub', 'Reassessment', 'Retention', evidenceSource(b)].includes(
+        b.source,
+      ) ||
       b.date > d.reviewedOn ||
       d.reviewedOn > asOf ||
       d.reassessOn <= d.reviewedOn ||
@@ -107,7 +111,12 @@ export function learnerSkills(
       (retention && (!reassessment || retention.date < d.retainOn || retention.date > asOf))
     )
       continue;
-    const row = enter(b);
+    const row = withdrawnBaseline(plans, b)
+      ? (records.get(b.skillId) ??
+        (reassessment
+          ? enter({ ...reassessment, ...identity, source: 'Reassessment' })
+          : undefined))
+      : enter(b);
     if (!row) continue;
     handled.add(p.id);
     row.support.push(p);
@@ -161,4 +170,32 @@ export function skillSummary(
     due: rows.reduce((sum, row) => sum + row.due, 0),
     firstSkillId: rows[0]?.skill.id ?? '',
   };
+}
+
+export function confidence(timeline: Evidence[]) {
+  const latest = timeline[0];
+  if (!latest?.itemIds?.length)
+    return {
+      label: 'Limited',
+      detail: 'No item history for the latest result. Confirm with an independent check.',
+    };
+  const past = new Set(timeline.slice(1).flatMap((r) => r.itemIds ?? []));
+  const repeated = latest.itemIds.filter((id) => past.has(id)).length;
+  if (repeated)
+    return {
+      label: 'Repeated items',
+      detail:
+        repeated + ' previously marked question(s). Check transfer before confirming mastery.',
+    };
+  const independent = timeline.slice(1).some((r) => r.itemIds?.length && r.date !== latest.date);
+  return independent
+    ? {
+        label: 'Independent checks',
+        detail:
+          'Different recorded items on separate days. Review accuracy, context and retention.',
+      }
+    : {
+        label: 'Limited',
+        detail: 'One recorded form or one day only. A later check gives better evidence.',
+      };
 }

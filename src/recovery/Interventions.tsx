@@ -10,6 +10,7 @@ import type { PlanRecord } from '../studyApi';
 import { lessonDraft, prerequisite, skillById, title, type Skill } from './content';
 import {
   evidenceKey,
+  exposures,
   addDays,
   recordDelivery,
   recordFollowUp,
@@ -21,6 +22,7 @@ import {
   type Evidence,
   type Intervention,
 } from './model';
+import { confidence } from '../learnerProfile/skillsModel';
 import { Worksheet, ScoreForm } from './Worksheet';
 
 type Shared = {
@@ -224,6 +226,7 @@ function Review({
 }
 
 type FollowProps = Shared & {
+  records: PlanRecord[];
   provisional: boolean;
   focusPlan?: string;
   initialSearch?: string;
@@ -232,6 +235,16 @@ type FollowProps = Shared & {
   practice: (s: Skill, id: string, dueDate: string) => ReactNode;
 };
 const delta = (n: number | null) => (n === null ? '—' : (n > 0 ? '+' : '') + n + ' pp');
+function evidenceQuality(d: Support) {
+  const timeline: Evidence[] = [d.baseline];
+  for (const [score, source] of [
+    [d.reassessment, 'Reassessment'],
+    [d.retention, 'Retention'],
+  ] as const)
+    if (score)
+      timeline.unshift({ ...score, source, studentId: d.baseline.studentId, skillId: d.skillId });
+  return confidence(timeline);
+}
 function exportReport({ plans, name, classId, subject, provisional }: FollowProps) {
   csv('recovery-' + subject + '.csv', [
     [
@@ -255,6 +268,7 @@ function exportReport({ plans, name, classId, subject, provisional }: FollowProp
       'Retention %',
       'Change (pp)',
       'Next step',
+      'Evidence confidence',
       'Evidence status',
     ],
     ...plans.map(({ document: d, studentId }) => {
@@ -283,6 +297,7 @@ function exportReport({ plans, name, classId, subject, provisional }: FollowProp
         r ?? '',
         r === undefined ? '' : r - b,
         nextStep(d).stage,
+        evidenceQuality(d).label,
         provisional ? 'Local draft — awaiting confirmation' : 'School copy',
       ];
     }),
@@ -391,6 +406,7 @@ export function FollowUp(props: FollowProps) {
 
 function Plan({
   focusPlan,
+  records,
   plan,
   name,
   persist,
@@ -405,6 +421,9 @@ function Plan({
   const d = plan.document;
   const skill = skillById.get(d.skillId)!;
   const { stage, date } = nextStep(d);
+  const [variant, choose] = useState('');
+  const alternate = variant === stage;
+  const seen = exposures(records, plan.studentId, d.skillId);
   const b = percentage(d.baseline);
   const save = async (document: Support) => {
     await persist([{ ...plan, document }]);
@@ -441,6 +460,9 @@ function Plan({
           Approved by {d.reviewedBy} · {d.reviewedOn}
         </h3>
         <p className="lr-lesson">{d.lesson}</p>
+        <small>
+          Evidence confidence · {evidenceQuality(d).label} · {evidenceQuality(d).detail}
+        </small>
         {!!d.moves?.length && (
           <details>
             <summary>Schedule history · {d.moves.length}</summary>
@@ -546,12 +568,20 @@ function Plan({
         {(stage === 'Reassessment' || stage === 'Retention') && (
           <>
             <div className="lr-rule" />
-            <Worksheet key={stage} skill={skill} stage={stage} classId={classId} />
+            <Worksheet
+              key={stage}
+              {...{ alternate, seen }}
+              changeForm={(v) => choose(v ? stage : '')}
+              skill={skill}
+              stage={stage}
+              classId={classId}
+            />
             {date > today() ? (
               <p>Record an independent check from {date}.</p>
             ) : (
               <ScoreForm
-                key={stage}
+                {...{ alternate, seen }}
+                key={stage + alternate}
                 skill={skill}
                 stage={stage}
                 min={date}

@@ -37,7 +37,7 @@ export function visibleEvidence(local: Local, user: User, year: string, students
           : d.reassessment
             ? 'Reassessment'
             : d.result
-              ? 'Diagnostic'
+              ? ((validResult(d.result) ? d.result.mapping?.activity : undefined) ?? 'Diagnostic')
               : d.deliveredOn
                 ? 'Lesson delivered'
                 : 'Support plan';

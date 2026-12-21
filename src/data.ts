@@ -27,6 +27,7 @@ export interface Assignment {
   term?: string;
   scores?: Record<string, { score: number; feedback?: string }>;
   slots?: { slotKey: string; title: string; maxPoints: number }[];
+  skillLinks?: Record<string, { skillId: string; subject: string }>;
   slotScores?: Record<
     string,
     Record<
@@ -630,6 +631,7 @@ export const courseworkSubjectId = (subject: string) => {
     'creative arts': 'sub_cad',
     'creative arts & design': 'sub_cad',
     'ghanaian language (twi)': 'sub_twi',
+    'ghanaian language': 'sub_twi',
     'computing / ict': 'sub_ict',
     computing: 'sub_ict',
     history: 'sub_hist',

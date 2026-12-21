@@ -10,9 +10,17 @@ import type { HubSnapshot } from '../learningHub/types';
 import { EvidenceHistory, SyncPanel } from '../recovery/Evidence';
 import { useRecovery } from '../recovery/useRecovery';
 import { displayHubLevel, compareHubLevels } from '../learningHub/displayOrder';
-import { skills, skillById, title, prerequisite, type Skill } from '../recovery/content';
+import {
+  lessonDraft,
+  skills,
+  skillById,
+  title,
+  prerequisite,
+  type Skill,
+} from '../recovery/content';
 import {
   evidenceKey,
+  exposures,
   validResult,
   effectivePlans,
   isIntervention,
@@ -24,6 +32,7 @@ import {
   percentage,
   type Evidence,
 } from '../recovery/model';
+import { Criteria } from '../recovery/Criteria';
 import { Worksheet, Score, ScoreForm } from '../recovery/Worksheet';
 import { Groups, FollowUp } from '../recovery/Interventions';
 import '../recovery/recovery.css';
@@ -245,6 +254,10 @@ function Workspace({
   );
   const [skillId, setSkillId] = useState(initial?.id ?? '');
   const skill = options.find((s) => s.id === skillId) ?? options[0];
+  const [variant, changeVariant] = useState('');
+  const identity = student.id + '~' + skill?.id;
+  const seen = exposures(records, student.id, skill?.id ?? '');
+  const alternate = variant === identity;
   const plans = effectivePlans(records).filter(isIntervention);
   const latest = latestEvidence(students, subject, hub.attempts, records);
   const groups = suggestGroups(latest, plans);
@@ -288,18 +301,21 @@ function Workspace({
     </Field>
   );
   const classAssignments = hub.assignments.filter((a) => a.classId === classId);
-  const practice = (s: Skill, id: string, dueDate = addDays(today(), 3)) => (
-    <Practice
-      key={s.id + id}
-      {...{ run, subject, dueDate }}
-      name={name(id)}
-      queued={classAssignments.some(
-        (a) => queuedPractice.includes(a.id) && a.lessonId === s.id && a.studentIds.includes(id),
-      )}
-      pending={pendingPractice(classAssignments, hub.attempts, id, s.id, today())?.dueDate}
-      onAssign={(date) => onAssign([id], s, date)}
-    />
-  );
+  const practice = (s: Skill, id: string, dueDate = addDays(today(), 3)) =>
+    s.paperOnly ? (
+      <small>Teacher-led practice · Use the printable sheet or a classroom demonstration.</small>
+    ) : (
+      <Practice
+        key={s.id + id}
+        {...{ run, subject, dueDate }}
+        name={name(id)}
+        queued={classAssignments.some(
+          (a) => queuedPractice.includes(a.id) && a.lessonId === s.id && a.studentIds.includes(id),
+        )}
+        pending={pendingPractice(classAssignments, hub.attempts, id, s.id, today())?.dueDate}
+        onAssign={(date) => onAssign([id], s, date)}
+      />
+    );
   const current = skill && latest.get(evidenceKey(student.id, skill.id));
   const profile = [...latest.values()]
     .filter((r) => r.studentId === student.id)
@@ -373,11 +389,34 @@ function Workspace({
                   </small>
                   <h3>{skill.sub_strand}</h3>
                   <p>{skill.objective}</p>
-                  <Link to={'/learning-hub?lesson=' + encodeURIComponent(skill.id)}>
-                    Open lesson in Learning Hub
-                  </Link>
+                  {skill.paperOnly ? (
+                    <>
+                      <p>
+                        Teacher-marked activity · Review for local language and classroom
+                        suitability before use.
+                      </p>
+                      <a href={skill.sourceNotes?.[0]} target="_blank" rel="noreferrer">
+                        NaCCA curriculum · PDF page {skill.source_page}
+                      </a>
+                      <details>
+                        <summary>Teaching guidance and differentiation</summary>
+                        <p className="lr-lesson">{lessonDraft(skill)}</p>
+                      </details>
+                    </>
+                  ) : (
+                    <Link to={'/learning-hub?lesson=' + encodeURIComponent(skill.id)}>
+                      Open lesson in Learning Hub
+                    </Link>
+                  )}
                 </div>
-                <Worksheet key={skill.id} {...{ skill, classId }} stage="Diagnostic" />
+                <Worksheet
+                  key={identity}
+                  seen={seen}
+                  alternate={alternate}
+                  changeForm={(v) => changeVariant(v ? identity : '')}
+                  {...{ skill, classId }}
+                  stage="Diagnostic"
+                />
               </>
             ) : (
               <p>No indicators match. Try a shorter search or another level.</p>
@@ -395,11 +434,19 @@ function Workspace({
             {skill && (
               <>
                 <Score result={current} />
+                <Criteria
+                  key={identity}
+                  {...{ student, skill, records }}
+                  save={async (p) => {
+                    await persist([p]);
+                  }}
+                />
                 <Prerequisite {...{ skill, latest, check }} id={student.id} />
                 <div className="lr-rule" />
                 <h3>Record a worksheet</h3>
                 <ScoreForm
-                  key={student.id + skill.id + current?.recordedAt}
+                  key={identity + alternate + current?.recordedAt}
+                  {...{ seen, alternate }}
                   skill={skill}
                   stage="Diagnostic"
                   onSave={(result) =>
@@ -495,7 +542,7 @@ function Workspace({
         <FollowUp
           provisional={pendingEvidence}
           focusPlan={focusPlan?.id}
-          {...{ plans, name, run, persist, practice, classId, subject }}
+          {...{ plans, records, name, run, persist, practice, classId, subject }}
           initialSearch={initial ? target?.name : undefined}
         />
       )}

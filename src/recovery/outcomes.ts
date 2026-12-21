@@ -1,3 +1,4 @@
+import { evidenceSource, type Mapping } from './mapping.ts';
 import { isWeekday } from '../schoolDays.ts';
 import type { PlanRecord } from '../studyApi.ts';
 import index from './skillIndex.json' with { type: 'json' };
@@ -14,11 +15,12 @@ export type Result = {
   missedIds?: string[];
   itemIds?: string[];
   formVersion?: number;
+  mapping?: Mapping;
 };
 export type Evidence = Result & {
   studentId: string;
   skillId: string;
-  source: 'Learning Hub' | 'Diagnostic' | 'Reassessment' | 'Retention';
+  source: Mapping['activity'] | 'Learning Hub' | 'Diagnostic' | 'Reassessment' | 'Retention';
 };
 export type Calendar = { vacation?: string; reopening?: string; schoolClosures?: string[] };
 export const reasons = [
@@ -134,7 +136,8 @@ export function effectivePlans(plans: PlanRecord[]) {
       ['retention', 'Retention'],
     ]) {
       const r = p.document[field];
-      if (validResult(r)) results.set(key(p, source, r), r);
+      if (validResult(r))
+        results.set(key(p, field === 'result' ? evidenceSource(r) : source, r), r);
     }
   }
   return plans.map((p) => {
@@ -142,7 +145,7 @@ export function effectivePlans(plans: PlanRecord[]) {
     const b = p.document.baseline;
     if (b.studentId !== p.studentId || b.skillId !== p.document.skillId) return p;
     const current = results.get(key(p, b.source, b));
-    if (!current || current.correct === b.correct) return p;
+    if (!current || (current.correct === b.correct && current.total === b.total)) return p;
     return {
       ...p,
       document: {
@@ -151,6 +154,19 @@ export function effectivePlans(plans: PlanRecord[]) {
       },
     };
   });
+}
+export function withdrawnBaseline(plans: PlanRecord[], baseline: Evidence) {
+  return (
+    !!baseline.mapping?.assignmentId &&
+    plans.some(
+      (p) =>
+        p.studentId === baseline.studentId &&
+        p.document.kind === 'withdrawn' &&
+        p.document.skillId === baseline.skillId &&
+        validResult(p.document.previous) &&
+        p.document.previous.recordedAt === baseline.recordedAt,
+    )
+  );
 }
 export function band(r?: Result) {
   if (!r) return 'Unchecked';
@@ -256,4 +272,20 @@ export function recordFollowUp(
     };
   }
   return { ...d, retention: result };
+}
+
+export function exposures(plans: PlanRecord[], studentId: string, skillId: string) {
+  const seen = new Set<string>();
+  for (const p of plans) {
+    if (p.studentId !== studentId || p.document.skillId !== skillId) continue;
+    for (const r of [
+      p.document.result,
+      p.document.baseline,
+      p.document.reassessment,
+      p.document.retention,
+    ]) {
+      if (validResult(r)) for (const id of r.itemIds ?? []) seen.add(id);
+    }
+  }
+  return seen;
 }

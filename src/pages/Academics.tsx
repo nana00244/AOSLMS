@@ -69,6 +69,7 @@ import {
   Empty,
   Tabs,
 } from '../components/ui';
+import { MappingGrid } from '../recovery/MappingGrid';
 export function Coursework() {
   const [importOpen, setImportOpen] = useState(false);
   const { data, role, ownId, allowedClasses, me, update, notify } = useStore();
@@ -720,7 +721,16 @@ export function Coursework() {
                   ];
                 }),
               );
-              if (!updates.length) {
+              const links = JSON.parse(
+                String(form.get('curriculumLinks') ?? '{}'),
+              ) as Assignment['skillLinks'];
+              const mappingChanged =
+                JSON.stringify(links) !== JSON.stringify(gridAssignments[0]?.skillLinks ?? {});
+              if (mappingChanged && form.get('linksReviewed') !== 'true') {
+                notify('Review the selected NaCCA indicators before saving.');
+                return;
+              }
+              if (!updates.length && !mappingChanged) {
                 notify('No changed scores or feedback to save.');
                 return;
               }
@@ -730,9 +740,14 @@ export function Coursework() {
                     ...d,
                     assignments: d.assignments.map((assignment) => {
                       const assignmentUpdates = updates.filter(([id]) => id === assignment.id);
-                      if (!assignmentUpdates.length) return assignment;
+                      if (
+                        !assignmentUpdates.length &&
+                        !(mappingChanged && assignment.id === gridAssignmentId)
+                      )
+                        return assignment;
                       return {
                         ...assignment,
+                        ...(mappingChanged ? { skillLinks: links } : {}),
                         slots: assignment.slots?.length
                           ? assignment.slots
                           : gridColumns
@@ -751,6 +766,7 @@ export function Coursework() {
                       };
                     }),
                   };
+                  if (!updates.length) return next;
                   const grades = { ...d.grades };
                   for (const pupil of pupils) {
                     const assessment = courseworkAssessment(next, pupil.id, cls, scoreSubject);
@@ -770,11 +786,20 @@ export function Coursework() {
               )
                 return;
               notify(
-                `Saved ${updates.length} score${updates.length === 1 ? '' : 's'} to the SBA scorebook and report cards.`,
+                mappingChanged
+                  ? 'Saved NaCCA links and scores. Profiles update after sync.'
+                  : `Saved ${updates.length} score${updates.length === 1 ? '' : 's'} to the SBA scorebook and report cards.`,
               );
               setScoreGridOpen(false);
             }}
           >
+            {gridAssignments[0] && (
+              <MappingGrid
+                key={gridAssignmentId}
+                assignment={gridAssignments[0]}
+                slots={gridColumns.map((c) => c.slot)}
+              />
+            )}
             <div className="coursework-grid-tools">
               <input
                 aria-label="Search students"

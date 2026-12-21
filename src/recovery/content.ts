@@ -1,9 +1,15 @@
+import { unitFor, paperIndicators, paperQuestions, transfers } from './paper.ts';
 import { indicatorLessonId } from '../learningHub/indicatorLessonId.ts';
 import { naccaIndicators, naccaQuestions } from '../learningHub/naccaBank.ts';
 import type { NaccaQuestion, NaccaIndicator } from '../nacca/types.ts';
 import { supplementalChecks } from './supplement.ts';
 
-export type Skill = NaccaIndicator & { id: string; items: NaccaQuestion[] };
+export type Skill = NaccaIndicator & {
+  id: string;
+  items: NaccaQuestion[];
+  formSize?: number;
+  paperOnly?: boolean;
+};
 export type Stage = 'Diagnostic' | 'Reassessment' | 'Retention';
 
 export function answerKey(item: NaccaQuestion) {
@@ -26,22 +32,53 @@ for (const item of naccaQuestions) {
   bank.set(key, list);
 }
 
-export const skills: Skill[] = naccaIndicators.flatMap((indicator) => {
-  const id = indicatorLessonId(indicator.subject, indicator.code);
-  const items = [...(bank.get(id) ?? []), ...supplementalChecks(indicator)];
-  return items.length ? [{ ...indicator, id, items }] : [];
-});
+const fingerprint = (q: NaccaQuestion) =>
+  q.stem
+    .normalize('NFKC')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[?.!]+$/, '');
+export const skills: Skill[] = [...naccaIndicators, ...paperIndicators].flatMap<Skill>(
+  (indicator) => {
+    const id = indicatorLessonId(indicator.subject, indicator.code);
+    const paper = paperQuestions(indicator);
+    if (paper.length) return [{ ...indicator, id, items: paper, paperOnly: true, formSize: 3 }];
+    const originals = [...(bank.get(id) ?? []), ...supplementalChecks(indicator)];
+    if (!originals.length) return [];
+    const formSize = Math.min(5, Math.max(3, Math.floor(originals.length / 3)));
+    const used = new Set<string>(),
+      ids = new Set<string>();
+    const items = originals.filter((q) => {
+      const k = fingerprint(q);
+      if (used.has(k) || ids.has(q.id)) return false;
+      used.add(k);
+      ids.add(q.id);
+      return true;
+    });
+    if (items.length < 4 * formSize)
+      items.push(...transfers(indicator).slice(0, 4 * formSize - items.length));
+    return [{ ...indicator, id, items, formSize, paperOnly: false }];
+  },
+);
 export const skillById = new Map(skills.map((s) => [s.id, s]));
 
-export function worksheet(skill: Skill, stage: Stage) {
-  // Interleave difficulty levels across forms. Short banks deliberately reuse
-  // items only when there are too few for three comparable checks.
-  const count = Math.min(5, Math.max(3, Math.floor(skill.items.length / 3)), skill.items.length);
-  const items = skill.items;
+export function worksheet(
+  skill: Skill,
+  stage: Stage,
+  seen: ReadonlySet<string> = new Set(),
+  alternate = false,
+) {
+  const count = skill.formSize ?? 3;
   const offset = ['Diagnostic', 'Reassessment', 'Retention'].indexOf(stage);
-  return Array.from({ length: count }, (_, i) =>
-    items.length < 3 * count ? items[(offset * count + i) % items.length] : items[i * 3 + offset],
-  );
+  const normal = skill.items
+    .slice(0, count * 3)
+    .filter((_, i) => (skill.paperOnly ? Math.floor(i / count) === offset : i % 3 === offset));
+  const spare = skill.items.slice(count * 3);
+  const candidates = alternate ? [...spare, ...normal] : [...normal, ...spare];
+  const used = new Set(skill.items.filter((q) => seen.has(q.id)).map(fingerprint));
+  const fresh = (q: NaccaQuestion) => !used.has(fingerprint(q));
+  return [...candidates.filter(fresh), ...candidates.filter((q) => !fresh(q))].slice(0, count);
 }
 export function title(skill: Skill) {
   return skill.code + ' · ' + skill.sub_strand;
@@ -51,7 +88,21 @@ export function lessonDraft(skill: Skill, missedIds: string[] = []) {
   const frequency = new Map<string, number>();
   for (const id of missedIds) frequency.set(id, (frequency.get(id) ?? 0) + 1);
   const mostMissed = [...frequency.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const sample = skill.items.find((q) => q.id === mostMissed) ?? skill.items.at(-1)!;
+  const sample = skill.items.find((q) => q.id === mostMissed) ?? skill.items[0];
+  const unit = unitFor.get(skill.id);
+  if (unit)
+    return [
+      'Goal · ' + unit.topic + ' — ' + skill.objective,
+      'Prerequisite · ' + unit.prior + '. Ask for an example before moving on.',
+      '3 min · Check for this misconception — ' + unit.error + '.',
+      '5 min · ' + unit.method + '. Model a new example aloud.',
+      '7 min · Support — use a worked example and guide one step at a time. Independent — ' +
+        unit.tasks[0][0] +
+        '. Extension — ' +
+        unit.tasks[2][0] +
+        '.',
+      '5 min · Ask for a fresh demonstration without prompts. Save the independent follow-up form for later.',
+    ].join('\n\n');
   const cue = sample.misconception || skill.spec?.misconceptions?.[0];
   return [
     'Goal · ' + (skill.objective || skill.sub_strand),

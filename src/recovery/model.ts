@@ -1,3 +1,4 @@
+import { evidenceSource } from './mapping';
 import type { PlanRecord } from '../studyApi';
 import type { HubAttempt, HubAssignment } from '../learningHub/types';
 import type { Student } from '../data';
@@ -6,6 +7,7 @@ import { skillById, type Skill } from './content';
 import {
   band,
   effectivePlans,
+  withdrawnBaseline,
   percentage,
   isIntervention,
   validResult,
@@ -57,11 +59,11 @@ export function latestEvidence(
     if (plan.subject !== subject || typeof d.skillId !== 'string') continue;
     const key = { studentId: plan.studentId, skillId: d.skillId };
     if (d.kind === 'check' && validResult(d.result))
-      add({ ...d.result, ...key, source: 'Diagnostic' });
+      add({ ...d.result, ...key, source: evidenceSource(d.result) });
     if (isIntervention(plan)) {
       const { baseline, reassessment, retention } = plan.document;
       // Preserve the reviewed baseline even if it drops out of the Hub summary.
-      add({ ...baseline, ...key });
+      if (!withdrawnBaseline(plans, baseline)) add({ ...baseline, ...key });
       if (reassessment) add({ ...reassessment, ...key, source: 'Reassessment' });
       if (retention) add({ ...retention, ...key, source: 'Retention' });
     }

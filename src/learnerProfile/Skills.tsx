@@ -1,3 +1,4 @@
+import { Mastery } from './Mastery';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
@@ -186,6 +187,7 @@ export function Skills({ student, plans, attempts, focus, onFocus }: Props) {
               {latest.source} · {day(latest.date)}
             </small>
           </div>
+          <Mastery student={student} row={selected} plans={plans} />
           {hasGap && (
             <div>
               <h4>What to try next</h4>
@@ -226,7 +228,9 @@ export function Skills({ student, plans, attempts, focus, onFocus }: Props) {
               {timeline.map((r, i) => (
                 <li key={i}>
                   <span>
-                    {day(r.date)} · {r.source}
+                    {day(r.date)} · {r.source}{' '}
+                    {r.mapping && ' · ' + r.mapping.title + ' · ' + r.mapping.criterion}
+                    {r.itemIds && ' · ' + r.itemIds.length + ' worksheet items'}
                   </span>
                   <b>{score(r)}</b>
                 </li>

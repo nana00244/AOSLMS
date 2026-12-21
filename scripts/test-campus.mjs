@@ -156,6 +156,30 @@ try {
         evidenceAt: result.recordedAt,
       },
     });
+    const attemptId = crypto.randomUUID();
+    const mock = (questions, minute) =>
+      decide({
+        ...schedule,
+        id: crypto.randomUUID(),
+        document: {
+          kind: 'check',
+          skillId: 'other',
+          result: {
+            ...result,
+            recordedAt: '2026-01-05T10:0' + minute + ':00Z',
+            total: questions.length,
+            mapping: {
+              activity: 'BECE mock',
+              attemptId,
+              questions,
+              title: 'Science',
+              criterion: 'Particles',
+            },
+          },
+        },
+      });
+    await mock([1, 3], 1);
+    await assert.rejects(mock([3, 5], 2), { code: 'PT409' });
     const support = {
       ...schedule,
       id: crypto.randomUUID(),
@@ -222,6 +246,77 @@ try {
     event: 'School test',
     operation_id: crypto.randomUUID(),
   });
+  step = 'linked criteria, missing work and corrections';
+  const saveColumn = async (score, feedbackType = 'none') => {
+    const before = await snap(),
+      changed = structuredClone(before.document);
+    changed.assignments = [
+      {
+        id: 'exam1',
+        classId: 'JHS 1',
+        title: 'Fractions test',
+        subject: 'Mathematics',
+        category: 'Class test',
+        points: 5,
+        due: '2026-01-10',
+        description: 'One criterion',
+        slots: [{ slotKey: 'Q4', title: 'Fractions', maxPoints: 5 }],
+        skillLinks: { Q4: { subject: 'Mathematics', skillId: 'b7-math-fractions' } },
+        slotScores: { [pupil]: { Q4: { score, maxPoints: 5, feedbackType } } },
+      },
+    ];
+    await rpc('commit_workspace_delta', {
+      actor: uid,
+      delta: workspaceRecordDelta(before.document, changed),
+      expected_revision: before.revision,
+      event: 'Mark Q4',
+      operation_id: crypto.randomUUID(),
+    });
+    return (
+      await query({
+        op: 'select',
+        table_name: 'learning_support_plans',
+        filters: [{ key: 'student_id', val: pupil }],
+      })
+    ).filter((p) => p.document.result?.mapping?.assignmentId === 'exam1');
+  };
+  assert.equal((await saveColumn(null, 'absent')).length, 0);
+  const [zero] = await saveColumn(0);
+  assert.equal(zero?.document.result.correct, 0);
+  const linked = await saveColumn(4);
+  assert.equal(linked.length, 1);
+  assert.equal(linked[0].id, zero.id);
+  assert.equal(linked[0].document.result.correct, 4);
+  assert.equal(linked[0].corrections[0].before.correct, 0);
+  const criterion = linked[0].document.result;
+  await rpc('save_recovery_evidence', {
+    actor: uid,
+    operation: crypto.randomUUID(),
+    reason: null,
+    entry: {
+      id: crypto.randomUUID(),
+      studentId: pupil,
+      classId: 'JHS 1',
+      subject: 'Mathematics',
+      document: {
+        kind: 'support',
+        skillId: 'b7-math-fractions',
+        ownerId: uid,
+        reviewedBy: admin.full_name,
+        lesson: 'Paper folding',
+        reviewedOn: criterion.date,
+        reassessOn: '2027-01-25',
+        retainOn: '2027-02-15',
+        baseline: {
+          ...criterion,
+          skillId: 'b7-math-fractions',
+          source: criterion.mapping.activity,
+          studentId: pupil,
+        },
+      },
+    },
+  });
+  assert.equal((await saveColumn(null, 'not_submitted')).length, 0);
   const quick = await open();
   assert.equal(quick.records.pupils[0].name, 'Corrected pupil');
   assert.equal(
