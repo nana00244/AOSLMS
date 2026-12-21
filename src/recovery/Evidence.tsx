@@ -121,7 +121,11 @@ export function EvidenceHistory({
 function describe(plan: PlanRecord) {
   const d = plan.document;
   return [
-    d.kind === 'support' ? 'Approved ' + d.reviewedOn + ' · ' + d.lesson : '',
+    d.kind === 'decision'
+      ? [d.route, d.start, d.review, d.reason].join(' · ')
+      : d.kind === 'support'
+        ? 'Approved ' + d.reviewedOn + ' · ' + d.lesson
+        : '',
     d.deliveredOn ? 'Taught ' + d.deliveredOn : '',
     ...stages.map((stage) => {
       const r = d[stage];
@@ -182,6 +186,14 @@ export function SyncPanel({
                 copy.plans.find(
                   (r) =>
                     r.id === id ||
+                    (p.document.kind === 'decision' &&
+                      r.document.kind === 'decision' &&
+                      r.studentId === studentId &&
+                      r.classId === p.classId &&
+                      r.document.skillId === skill &&
+                      r.document.purpose === p.document.purpose &&
+                      r.document.year === p.document.year &&
+                      (p.document.purpose === 'Gap' || p.document.term === r.document.term)) ||
                     (p.document.kind === 'support' &&
                       r.document.kind === 'support' &&
                       r.studentId === studentId &&

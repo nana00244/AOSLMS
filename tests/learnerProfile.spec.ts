@@ -209,3 +209,29 @@ test('Learner profile excludes student accounts even on direct navigation', asyn
   await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
   await expect(page.locator('.lp-page')).toHaveCount(0);
 });
+
+test('no-phone preferences and receipt survive offline sync without recording a response', async ({
+  page,
+}) => {
+  const { root, click, family } = await school(page);
+  await click(/Family/);
+  await page.context().setOffline(true);
+  await root.getByText(/Family contact preferences/).click();
+  await root.getByLabel('Preferred home language').fill('Ewe');
+  await click(/Save preferences/);
+  await expect(root.getByLabel('Language', { exact: true })).toHaveValue('Ewe');
+  await expect(root.getByLabel('Channel', { exact: true }).locator('option')).toHaveCount(2);
+  await click(/Suggest activity/);
+  await click(/Save activity/);
+  await root.getByText(/Contact log/).click();
+  await root.getByLabel('Delivery status').selectOption('Receipt confirmed');
+  await click(/Log contact/);
+  await expect(root.getByText(/Contact log · Receipt confirmed/)).toBeVisible();
+  await expect(root.getByText(/1 awaiting response/)).toBeVisible();
+  await page.context().setOffline(false);
+  await expect.poll(() => family.length, { timeout: 15000 }).toBe(3);
+  expect(family.find((e) => e.delivery)?.delivery?.activity).toBe(
+    family.find((e) => e.kind === 'Activity')?.id,
+  );
+  expect(family.some((e) => e.kind === 'Response')).toBe(false);
+});

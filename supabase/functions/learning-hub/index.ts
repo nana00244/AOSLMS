@@ -80,8 +80,33 @@ serveApi(async (request) => {
         .eq('section', 'students')
         .order('entry_key'),
     );
-    if (raw?.action === 'intervention-dashboard')
-      return await dashboardRequest(client, user, roster, indicators, rows);
+    if (raw?.action === 'intervention-dashboard') {
+      if (!user.active || !['Teacher', 'Administrator'].includes(user.role))
+        return json({ error: 'Teaching staff access required.' }, 403);
+      const lessons = await rows(() =>
+        client
+          .from('teaching_plans')
+          .select('id,class_id,subject,school_year,term,taught_on,document')
+          .eq('status', 'taught')
+          .order('id'),
+      );
+      const taught = lessons
+        .filter(
+          (r) =>
+            r.taught_on &&
+            manages(user, r.class_id, r.subject) &&
+            indicators.get(r.document?.skillId)?.subject === r.subject,
+        )
+        .map((r) => ({
+          classId: r.class_id,
+          subject: r.subject,
+          year: r.school_year,
+          term: r.term,
+          date: r.taught_on,
+          skillId: r.document.skillId,
+        }));
+      return await dashboardRequest(client, user, roster, indicators, rows, taught);
+    }
     const rosterById = new Map(roster.map((s) => [s.id, s]));
     const student = roster.find((s) => s.id === user.studentId);
     if (user.role === 'Student' && !student)

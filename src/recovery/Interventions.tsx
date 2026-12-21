@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Download, Check } from 'lucide-react';
 import { Button, Field } from '../components/ui';
-import { csv } from '../store';
+import { Link } from 'react-router-dom';
+import { approach } from '../interventions/decisions';
+import { schoolDay, nextSchoolDay, reschedule, reasons, type Move } from './outcomes';
+import { csv, useStore } from '../store';
 import { today } from '../data';
 import type { PlanRecord } from '../studyApi';
 import { lessonDraft, prerequisite, skillById, title, type Skill } from './content';
@@ -78,10 +81,16 @@ function Review({
   latest,
   check,
 }: GroupProps & { group: Group }) {
+  const {
+    data: { settings },
+    user,
+  } = useStore();
   const { skill, students, level } = group;
   const [selected, setSelected] = useState(students.map((s) => s.studentId));
-  const [reassessOn, setReassessOn] = useState(addDays(today(), 7));
-  const [retainOn, setRetainOn] = useState(addDays(today(), 28));
+  const [reassessOn, setReassessOn] = useState(() =>
+    nextSchoolDay(addDays(nextSchoolDay(today(), settings), 7), settings),
+  );
+  const [retainOn, setRetainOn] = useState(() => nextSchoolDay(addDays(reassessOn, 21), settings));
   const [lesson, setLesson] = useState(() =>
     lessonDraft(
       skill,
@@ -100,11 +109,20 @@ function Review({
           e.preventDefault();
           if (!selected.length || !lesson.trim()) return;
           run(async () => {
+            const teachOn = nextSchoolDay(today(), settings);
+            if (
+              !schoolDay(reassessOn, settings) ||
+              reassessOn <= teachOn ||
+              !schoolDay(retainOn, settings)
+            )
+              throw Error('Choose school days after the planned lesson on ' + teachOn + '.');
             const records = students
               .filter((s) => selected.includes(s.studentId))
               .map((baseline) => {
                 const document: Support = {
                   kind: 'support',
+                  ownerId: user!.id,
+                  teachOn,
                   skillId: skill.id,
                   lesson: lesson.trim(),
                   baseline,
@@ -178,7 +196,8 @@ function Review({
               onChange={(e) => {
                 const date = e.target.value;
                 setReassessOn(date);
-                if (date && retainOn < addDays(date, 14)) setRetainOn(addDays(date, 14));
+                if (date && retainOn < addDays(date, 14))
+                  setRetainOn(nextSchoolDay(addDays(date, 14), settings));
               }}
             />
           </Field>
@@ -379,6 +398,10 @@ function Plan({
   practice,
   classId,
 }: FollowProps & { plan: Intervention }) {
+  const {
+    user,
+    data: { settings },
+  } = useStore();
   const d = plan.document;
   const skill = skillById.get(d.skillId)!;
   const { stage, date } = nextStep(d);
@@ -418,13 +441,90 @@ function Plan({
           Approved by {d.reviewedBy} · {d.reviewedOn}
         </h3>
         <p className="lr-lesson">{d.lesson}</p>
+        {!!d.moves?.length && (
+          <details>
+            <summary>Schedule history · {d.moves.length}</summary>
+            {d.moves.map((m, i) => (
+              <p key={i}>
+                {m.on} · {m.stage} · {m.reason} · {m.from} → {m.to}
+              </p>
+            ))}
+          </details>
+        )}
+        {stage !== 'Complete' && (
+          <details key={stage + date}>
+            <summary>Reschedule {stage === 'Teach' ? 'lesson' : stage.toLowerCase()}</summary>
+            <p>
+              No score is recorded. Follow-up dates move when needed to preserve time for practice.
+            </p>
+            <form
+              className="lr-fields"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fields = new FormData(e.currentTarget);
+                run(() =>
+                  save(
+                    reschedule(
+                      d,
+                      today(),
+                      String(fields.get('to')),
+                      fields.get('reason') as Move['reason'],
+                      user!.id,
+                      settings,
+                    ),
+                  ),
+                );
+              }}
+            >
+              <Field label="Reason for change">
+                <select required name="reason" defaultValue="">
+                  <option value="" disabled>
+                    Choose a reason
+                  </option>
+                  {reasons
+                    .filter((r) => r !== 'Learner absent' || today() >= date)
+                    .map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                </select>
+              </Field>
+              <Field label="New school date">
+                <input
+                  required
+                  name="to"
+                  type="date"
+                  min={addDays(date > today() ? date : today(), 1)}
+                  defaultValue={nextSchoolDay(
+                    addDays(date > today() ? date : today(), 1),
+                    settings,
+                  )}
+                />
+              </Field>
+              <Button type="submit">Save new date</Button>
+            </form>
+          </details>
+        )}
+        {d.reassessment && percentage(d.retention ?? d.reassessment) < 80 && (
+          <aside>
+            <strong>Review the approach before the next lesson</strong>
+            <p>{approach(plan.subject, skill.sub_strand)}</p>
+            <Link
+              to={
+                '/interventions?' +
+                new URLSearchParams({ q: plan.studentId, subject: plan.subject, view: 'gap' })
+              }
+            >
+              Review alternatives or refer to headteacher
+            </Link>
+          </aside>
+        )}
         {stage === 'Teach' ? (
           <form
             className="lr-fields"
             onSubmit={(e) => {
               e.preventDefault();
               const taught = String(new FormData(e.currentTarget).get('taught'));
-              run(() => save(recordDelivery(d, taught, today())));
+              run(() => save(recordDelivery(d, taught, today(), settings)));
             }}
           >
             <Field label="Lesson taught on">
@@ -455,7 +555,7 @@ function Plan({
                 skill={skill}
                 stage={stage}
                 min={date}
-                onSave={(r) => run(() => save(recordFollowUp(d, r, today())))}
+                onSave={(r) => run(() => save(recordFollowUp(d, r, today(), settings)))}
               />
             )}
           </>

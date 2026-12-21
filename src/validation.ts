@@ -305,6 +305,8 @@ export const workspaceSchema = z
       term,
       vacation: text,
       reopening: text,
+      termStartedOn: z.iso.date().optional(),
+      schoolClosures: z.array(z.iso.date()).max(366).optional(),
       crest: optionalImage,
       publicSite: z
         .union([

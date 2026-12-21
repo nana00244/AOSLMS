@@ -1,3 +1,4 @@
+import { Weekly } from '../interventions/Weekly';
 import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ClipboardCheck, Files, Users, RefreshCw, Plus } from 'lucide-react';
@@ -276,6 +277,15 @@ function Planner({ user }: { user: User }) {
         }
       />
       <PendingEvidence room={classId} subject={subject} />
+      {classId && subject && term === data.settings.term && tab === tabs[0][0] && (
+        <Weekly
+          students={students}
+          subject={subject}
+          records={
+            evidence ? { plans: evidence.checks, attempts: evidence.hub.attempts } : undefined
+          }
+        />
+      )}
       {error && <div role="alert">{error}</div>}
       {busy && (
         <div className="tp-saving" role="status">

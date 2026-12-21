@@ -1,3 +1,4 @@
+import { isWeekday } from '../schoolDays.ts';
 import type { PlanRecord } from '../studyApi.ts';
 import index from './skillIndex.json' with { type: 'json' };
 // Share the validated evidence rules with the edge function and the staff home screen
@@ -19,7 +20,26 @@ export type Evidence = Result & {
   skillId: string;
   source: 'Learning Hub' | 'Diagnostic' | 'Reassessment' | 'Retention';
 };
+export type Calendar = { vacation?: string; reopening?: string; schoolClosures?: string[] };
+export const reasons = [
+  'Learner absent',
+  'School closure',
+  'Lesson cancelled',
+  'Teacher unavailable',
+  'Other timetable change',
+] as const;
+export type Move = {
+  stage: 'Teach' | 'Reassessment' | 'Retention';
+  from: string;
+  to: string;
+  on: string;
+  reason: (typeof reasons)[number];
+  by: string;
+};
 export type Support = {
+  moves?: Move[];
+  teachOn?: string;
+  ownerId?: string;
   kind: 'support';
   skillId: string;
   baseline: Evidence;
@@ -140,26 +160,85 @@ export function band(r?: Result) {
 }
 
 export function nextStep(d: Support) {
-  if (!d.deliveredOn) return { stage: 'Teach', date: d.reviewedOn } as const;
+  if (!d.deliveredOn) return { stage: 'Teach', date: d.teachOn ?? d.reviewedOn } as const;
   if (!d.reassessment) return { stage: 'Reassessment', date: d.reassessOn } as const;
   if (!d.retention) return { stage: 'Retention', date: d.retainOn } as const;
   return { stage: 'Complete', date: d.retention.date } as const;
 }
 
-export function recordDelivery(d: Support, date: string, today: string) {
+export function schoolDay(day: string, calendar: Calendar = {}) {
+  return (
+    isWeekday(day) &&
+    !calendar.schoolClosures?.includes(day) &&
+    !(
+      calendar.vacation &&
+      calendar.reopening &&
+      day >= calendar.vacation &&
+      day < calendar.reopening
+    )
+  );
+}
+export function nextSchoolDay(day: string, calendar: Calendar = {}) {
+  for (let i = 0; i < 740; i++) {
+    if (schoolDay(day, calendar)) return day;
+    day = addDays(day, 1);
+  }
+  throw Error('Review school calendar dates.');
+}
+export function reschedule(
+  d: Support,
+  on: string,
+  to: string,
+  reason: Move['reason'],
+  by: string,
+  calendar: Calendar = {},
+): Support {
+  const { stage, date } = nextStep(d);
+  if (
+    stage === 'Complete' ||
+    (reason === 'Learner absent' && date > on) ||
+    !validDay(to) ||
+    to <= date ||
+    to <= on ||
+    !schoolDay(to, calendar) ||
+    !reasons.includes(reason) ||
+    !by.trim()
+  )
+    throw Error('Choose a later teaching day and provide a reason.');
+  const moves = [...(d.moves ?? []), { stage, from: date, to, on, reason, by }];
+  if (stage === 'Retention') return { ...d, moves, retainOn: to };
+  const reassessOn = stage === 'Teach' ? nextSchoolDay(addDays(to, 7), calendar) : to;
+  const earliest = addDays(reassessOn, 14);
+  return {
+    ...d,
+    moves,
+    ...(stage === 'Teach' ? { teachOn: to } : {}),
+    reassessOn,
+    retainOn: nextSchoolDay(d.retainOn < earliest ? earliest : d.retainOn, calendar),
+  };
+}
+export function recordDelivery(d: Support, date: string, today: string, calendar: Calendar = {}) {
   if (d.deliveredOn || !validDay(date) || date < d.reviewedOn || date > today)
     throw new Error('Enter the date the lesson was taught, from review to today.');
-  const reassessOn = date >= d.reassessOn ? addDays(date, 7) : d.reassessOn;
+  const reassessOn = nextSchoolDay(
+    date >= d.reassessOn ? addDays(date, 7) : d.reassessOn,
+    calendar,
+  );
   const earliest = addDays(reassessOn, 14);
   return {
     ...d,
     deliveredOn: date,
     reassessOn,
-    retainOn: d.retainOn < earliest ? earliest : d.retainOn,
+    retainOn: nextSchoolDay(d.retainOn < earliest ? earliest : d.retainOn, calendar),
   };
 }
 
-export function recordFollowUp(d: Support, result: Result, today: string): Support {
+export function recordFollowUp(
+  d: Support,
+  result: Result,
+  today: string,
+  calendar: Calendar = {},
+): Support {
   const { stage, date } = nextStep(d);
   if (
     (stage !== 'Reassessment' && stage !== 'Retention') ||
@@ -170,7 +249,11 @@ export function recordFollowUp(d: Support, result: Result, today: string): Suppo
     throw new Error('Check the score and date. Record the result on or after its due date.');
   if (stage === 'Reassessment') {
     const earliest = addDays(result.date, 14);
-    return { ...d, reassessment: result, retainOn: d.retainOn < earliest ? earliest : d.retainOn };
+    return {
+      ...d,
+      reassessment: result,
+      retainOn: nextSchoolDay(d.retainOn < earliest ? earliest : d.retainOn, calendar),
+    };
   }
   return { ...d, retention: result };
 }

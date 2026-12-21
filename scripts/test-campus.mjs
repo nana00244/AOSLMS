@@ -104,6 +104,109 @@ try {
   await call('save', { campus, revision: (await open()).revision, records: rec });
   data = await snap();
   assert.equal(data.document.students[0].id, pupil);
+  {
+    const schedule = {
+      id: crypto.randomUUID(),
+      studentId: pupil,
+      classId: 'JHS 1',
+      subject: 'Science',
+      document: {
+        kind: 'decision',
+        skillId: 'heat',
+        purpose: 'Baseline',
+        route: 'Baseline check',
+        ownerId: uid,
+        term: setup.term,
+        year: setup.year,
+        start: '2026-01-05',
+        review: '2026-01-12',
+        reason: 'New enrolment',
+      },
+    };
+    const decide = (entry, operation = crypto.randomUUID()) =>
+      rpc('save_recovery_evidence', { actor: uid, operation, entry, reason: null });
+    const operation = crypto.randomUUID();
+    const first = await decide(schedule, operation);
+    assert.deepEqual(await decide(schedule, operation), first);
+    const second = { ...schedule, id: crypto.randomUUID() };
+    await assert.rejects(decide(second), { code: 'PT409' });
+    await decide({ ...second, document: { ...schedule.document, previousId: schedule.id } });
+    await assert.rejects(decide({ ...schedule, updatedAt: first.updated_at }), { code: 'PT409' });
+    await assert.rejects(
+      decide({
+        ...second,
+        id: crypto.randomUUID(),
+        document: { ...schedule.document, purpose: 'Gap', evidenceAt: '2026-01-01T10:00:00Z' },
+      }),
+      { code: 'PT409' },
+    );
+    const result = { date: '2026-01-05', recordedAt: '2026-01-05T10:00:00Z', correct: 1, total: 5 };
+    await decide({
+      ...schedule,
+      id: crypto.randomUUID(),
+      document: { kind: 'check', skillId: 'heat', result },
+    });
+    await decide({
+      ...schedule,
+      id: crypto.randomUUID(),
+      document: {
+        ...schedule.document,
+        purpose: 'Gap',
+        route: 'Small group',
+        evidenceAt: result.recordedAt,
+      },
+    });
+    const support = {
+      ...schedule,
+      id: crypto.randomUUID(),
+      document: {
+        kind: 'support',
+        skillId: 'heat',
+        ownerId: uid,
+        reviewedBy: admin.full_name,
+        lesson: 'Teach heat transfer',
+        reviewedOn: '2026-01-05',
+        teachOn: '2026-01-05',
+        reassessOn: '2026-01-12',
+        retainOn: '2026-02-02',
+        baseline: { ...result, source: 'Diagnostic', studentId: pupil, skillId: 'heat' },
+      },
+    };
+    const accepted = await decide(support);
+    const move = {
+      by: uid,
+      reason: 'Learner absent',
+      stage: 'Teach',
+      on: '2026-01-05',
+      from: '2026-01-05',
+      to: '2026-01-06',
+    };
+    const update = {
+      ...support,
+      updatedAt: accepted.updated_at,
+      document: { ...support.document, teachOn: move.to, reassessOn: '2026-01-13', moves: [move] },
+    };
+    await assert.rejects(
+      decide({ ...update, document: { ...update.document, deliveredOn: move.to } }),
+      { code: 'PT409' },
+    );
+    await assert.rejects(
+      decide({ ...update, document: { ...update.document, moves: [{ ...move, by: owner }] } }),
+      { code: 'PT409' },
+    );
+    const moved = await decide(update);
+    assert.equal(moved.document.moves[0].reason, 'Learner absent');
+    assert.equal(moved.document.reassessment, undefined);
+    await assert.rejects(decide(update), { code: 'PT409' });
+    await assert.rejects(
+      decide({
+        ...update,
+        updatedAt: moved.updated_at,
+        document: { ...update.document, retainOn: '2026-02-05' },
+      }),
+      { code: 'PT409' },
+    );
+  }
   assert.equal(data.document.attendance['2026-01-05|1|' + pupil], 'Present');
   step = 'LMS full document and editing';
   workspaceSchema.parse({ ...emptyState(), ...data.document });

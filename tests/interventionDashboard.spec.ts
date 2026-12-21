@@ -95,6 +95,11 @@ async function load(
       case 'family-entry':
         family.unshift(body.entry);
         return ok(body.entry);
+      case 'save-plan': {
+        const saved = { ...body.plan, updatedAt: new Date().toISOString() };
+        profile.plans.unshift(saved);
+        return ok(saved);
+      }
       case 'plans':
         return ok([plan]);
       case 'load':
@@ -344,4 +349,26 @@ test('Intervention dashboard migrates a same-day device review without overridin
   await expect(board.getByText(/2 actions · 2 to review/)).toBeVisible();
   await expect(board.getByText(/waiting to sync/)).toHaveCount(0);
   await expect(board.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(2);
+});
+
+test('teacher schedules a baseline and records a gap decision without closing the gap', async ({
+  page,
+}) => {
+  const { board } = await load(page);
+  await board.getByRole('button', { name: 'Record decision' }).click();
+  await board.getByLabel('Support route').selectOption('Refer to headteacher');
+  await board.getByLabel('Reason and next step').fill('Review fraction strips together.');
+  await board.getByRole('button', { name: 'Approve decision' }).click();
+  await expect(board.getByText(/Owner · You/)).toBeVisible();
+  await expect(board.getByText(/Review fraction strips together/).first()).toBeVisible();
+  await board.getByText(/Assessment coverage ·/).click();
+  const item = board.locator('.coord-item').first();
+  await expect(item.getByRole('link', { name: 'Open diagnostic' })).toHaveAttribute(
+    'href',
+    /student=.*skill=/,
+  );
+  await item.getByRole('button', { name: 'Schedule baseline' }).click();
+  await item.getByRole('button', { name: 'Approve decision' }).click();
+  await expect(board.locator('.coord-item').first()).toContainText('Baseline check · Start');
+  await expect(board.getByText('Decision history · 1')).toBeVisible();
 });

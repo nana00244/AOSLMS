@@ -108,3 +108,44 @@ it('accepts exact retries once and rejects mismatched reply, plan, school year a
   const data = await (await call({ action: 'learner-profile', ...learner })).json();
   expect(data.family).toHaveLength(2);
 });
+
+it('shares only contact preferences across assigned subjects and validates delivery against the original', async () => {
+  const call = service();
+  const write = (entry, user) => call({ action: 'family-entry', entry }, user);
+  const science = { ...teacher, id: 'teacher2', classAllowedSubjects: { 'JHS 1': ['sub_sci'] } };
+  const { skillId, due, ...base } = activity;
+  const preference = {
+    access: 'No phone',
+    permission: false,
+    alternative: 'Aunt',
+    time: 'Friday',
+    at: new Date().toISOString(),
+  };
+  const pref = {
+    ...base,
+    id: crypto.randomUUID(),
+    kind: 'Conversation',
+    subject: 'Science',
+    preference,
+    message: 'Private science note',
+  };
+  expect((await write(pref, science)).status).toBe(200);
+  const data = await (await call({ action: 'learner-profile', ...learner })).json();
+  expect(data.contact).toEqual({
+    id: pref.id,
+    preference,
+    language: pref.language,
+    channel: 'Paper',
+  });
+  expect(JSON.stringify(data)).not.toContain('Private science');
+  expect((await write(activity)).status).toBe(200);
+  const evidence = {
+    ...base,
+    id: crypto.randomUUID(),
+    kind: 'Conversation',
+    skillId,
+    delivery: { activity: activity.id, status: 'Delivered', at: new Date().toISOString() },
+  };
+  expect((await write({ ...evidence, skillId: 'sc1' })).status).toBe(403);
+  expect((await write(evidence)).status).toBe(200);
+});

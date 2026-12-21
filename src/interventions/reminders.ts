@@ -19,6 +19,14 @@ export const elapsed = (start: string, day: string) =>
   (Date.parse(day) - Date.parse(start)) / 86400000;
 
 function dailyTask(a: Action, day: string) {
+  if (a.missedStart) return { label: 'Support overdue', priority: 0 };
+  if (a.stage === 'Baseline')
+    return a.due && a.due <= day ? { label: 'Baseline due', priority: 3 } : undefined;
+  if (a.decision && a.decision.document.review <= day)
+    return { label: 'Decision review due', priority: 1 };
+  if (a.decision && a.stage === 'Plan support')
+    return a.due && a.due <= day ? { label: a.decision.document.route, priority: 2 } : undefined;
+  if (a.stage === 'Teach' && a.due && a.due > day) return;
   if (a.categories.includes('overdue')) return { label: 'Overdue check', priority: 0 };
   if (a.categories.includes('review')) return { label: 'Review approach', priority: 1 };
   if (a.stage === 'Plan support')
@@ -54,10 +62,13 @@ export function reminders(
     const alert = view === 'alerts';
     if (alert) {
       if (
-        !item.categories.includes('gap') ||
-        days === undefined ||
-        !Number.isInteger(days) ||
-        days < threshold
+        !item.missedStart &&
+        !(item.decision && item.stage !== 'Baseline' && item.decision.document.review < day) &&
+        item.decision?.document.route !== 'Refer to headteacher' &&
+        (!item.categories.includes('gap') ||
+          days === undefined ||
+          !Number.isInteger(days) ||
+          days < threshold)
       )
         continue;
     } else if (!task) continue;
@@ -77,8 +88,18 @@ export function reminders(
       token,
       days,
       reviewed: seen.has(token),
-      threshold: alert ? threshold : undefined,
-      label: alert ? (urgent ? 'Priority gap' : 'Persistent gap') : task!.label,
+      threshold: alert && days !== undefined && days >= threshold ? threshold : undefined,
+      label: alert
+        ? item.missedStart
+          ? 'Support overdue'
+          : item.decision?.document.route === 'Refer to headteacher'
+            ? 'Teacher referral'
+            : item.decision && item.decision.document.review < day
+              ? 'Review overdue'
+              : urgent
+                ? 'Priority gap'
+                : 'Persistent gap'
+        : task!.label,
       priority: alert ? (urgent ? 0 : 1) : task!.priority,
       href: alert || future ? item.profile : item.href,
       action: alert ? 'Review gap' : future ? 'Review support' : item.action,

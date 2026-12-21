@@ -16,6 +16,7 @@ export async function dashboardRequest(
   roster: Pupil[],
   skills: Map<string, { subject: string }>,
   rows: (query: () => unknown) => Promise<any[]>,
+  taught: import('../../../src/interventions/decisions.ts').Taught[] = [],
 ) {
   if (!user.active || !['Teacher', 'Administrator'].includes(user.role))
     return json({ error: 'Teaching staff access required.' }, 403);
@@ -49,6 +50,7 @@ export async function dashboardRequest(
       if (skills.get(d?.skillId)?.subject !== r.subject) return [];
       // Refresh reminder identity after a correction, without downloading private reasons.
       const plan = { ...planView(r), corrections: [], correctedAt: r.corrections?.at(-1)?.at };
+      if (d.kind === 'decision') return [plan];
       if (d.kind === 'check')
         return [{ ...plan, document: { kind: d.kind, skillId: d.skillId, result: d.result } }];
       if (d.kind !== 'support' || typeof d.lesson !== 'string' || typeof d.reviewedBy !== 'string')
@@ -78,6 +80,8 @@ export async function dashboardRequest(
             deliveredOn,
             reassessment,
             retention,
+            ownerId: d.ownerId,
+            teachOn: d.teachOn,
             lesson: '',
             reviewedBy: '',
           },
@@ -88,7 +92,7 @@ export async function dashboardRequest(
       const d = r.document;
       if (
         !d ||
-        !['Activity', 'Response'].includes(d.kind) ||
+        (!['Activity', 'Response'].includes(d.kind) && !d.delivery) ||
         d.id !== r.id ||
         d.studentId !== r.student_id ||
         d.classId !== r.class_id ||
@@ -97,7 +101,22 @@ export async function dashboardRequest(
         return [];
       const { id, studentId, classId, year, subject, skillId, planId, kind, date, due, replyTo } =
         d;
-      return [{ id, studentId, classId, year, subject, skillId, planId, kind, date, due, replyTo }];
+      return [
+        {
+          id,
+          studentId,
+          classId,
+          year,
+          subject,
+          skillId,
+          planId,
+          kind,
+          date,
+          due,
+          replyTo,
+          ...(d.delivery ? { delivery: d.delivery } : {}),
+        },
+      ];
     });
     // Calculate the age before reducing the history to a single result for the client.
     const latest = new Map<string, HubAttempt>();
@@ -165,5 +184,5 @@ export async function dashboardRequest(
       gapStarts.push(...batch.gapStarts);
     }
   }
-  return json({ asOf, pupils, plans, family, attempts, gapStarts });
+  return json({ asOf, pupils, plans, family, attempts, gapStarts, taught });
 }

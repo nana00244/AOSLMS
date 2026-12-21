@@ -8,7 +8,7 @@ import type { User, Student } from '../data';
 
 export function visibleEvidence(local: Local, user: User, year: string, students: Student[]) {
   const scope = JSON.stringify([user.id, user.role, user.classes, user.classAllowedSubjects, year]);
-  if (local.copy?.scope !== scope) return [];
+  const current = local.copy?.scope === scope;
   const roster = new Map(students.filter((s) => s.status === 'Active').map((s) => [s.id, s]));
   const items = new Map<
     string,
@@ -16,7 +16,8 @@ export function visibleEvidence(local: Local, user: User, year: string, students
   >();
   for (const c of local.queue) {
     const plan = c.plan;
-    if (!plan) continue;
+    if (!plan || (plan.document.kind === 'decision' ? plan.document.year !== year : !current))
+      continue;
     const student = roster.get(plan.studentId);
     if (
       !student ||
@@ -28,15 +29,18 @@ export function visibleEvidence(local: Local, user: User, year: string, students
       skill = skillLabels.get(String(d.skillId));
     if (!skill || skill.subject !== plan.subject) continue;
     const score = d.retention ?? d.reassessment ?? d.result;
-    const stage = d.retention
-      ? 'Retention'
-      : d.reassessment
-        ? 'Reassessment'
-        : d.result
-          ? 'Diagnostic'
-          : d.deliveredOn
-            ? 'Lesson delivered'
-            : 'Support plan';
+    const stage =
+      d.kind === 'decision'
+        ? String(d.route) + ' · ' + String(d.start)
+        : d.retention
+          ? 'Retention'
+          : d.reassessment
+            ? 'Reassessment'
+            : d.result
+              ? 'Diagnostic'
+              : d.deliveredOn
+                ? 'Lesson delivered'
+                : 'Support plan';
     const description =
       skill.code +
       ' · ' +

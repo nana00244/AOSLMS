@@ -1,11 +1,12 @@
-import { validResult } from '../../../src/recovery/outcomes.ts';
+import { decisionSchema } from '../../../src/interventions/decisions.ts';
+import { validResult, reasons, schoolDay } from '../../../src/recovery/outcomes.ts';
 import { supplementalChecks } from '../../../src/recovery/supplement.ts';
 import { indicatorLessonId } from '../../../src/learningHub/indicatorLessonId.ts';
 import bank from './adaptive.ts';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { json } from '../_shared/http.ts';
-import { manages } from './rules.ts';
+import { manages, profileUser } from './rules.ts';
 import type { User } from '../../../src/data.ts';
 import { grade, validMarks, validSubmission, version } from '../../../src/bece/bank.ts';
 
@@ -40,11 +41,27 @@ const result = z
   .refine(validResult);
 const document = z
   .discriminatedUnion('kind', [
+    decisionSchema,
     z.object({ kind: z.literal('check'), skillId: text, result }).strict(),
     z
       .object({
         kind: z.literal('support'),
         skillId: text,
+        ownerId: id.optional(),
+        teachOn: z.iso.date().optional(),
+        moves: z
+          .array(
+            z.strictObject({
+              stage: z.enum(['Teach', 'Reassessment', 'Retention']),
+              from: z.iso.date(),
+              to: z.iso.date(),
+              on: z.iso.date(),
+              by: id,
+              reason: z.enum(reasons),
+            }),
+          )
+          .min(1)
+          .optional(),
         baseline: result,
         reviewedOn: z.iso.date(),
         reviewedBy: text,
@@ -210,13 +227,53 @@ export async function studyRequest(
       skills.get(d.skillId)?.subject !== p.subject
     )
       return forbidden();
-    const checks = d.kind === 'check' ? [d.result] : [d.reassessment, d.retention];
+    const checks =
+      d.kind === 'check' ? [d.result] : d.kind === 'decision' ? [] : [d.reassessment, d.retention];
     if (checks.some((r) => r?.itemIds?.some((item) => worksheetSkills.get(item) !== d.skillId)))
       return json(
         { error: 'The worksheet items do not match the selected curriculum indicator.' },
         400,
       );
     const today = new Date().toISOString().slice(0, 10);
+    if (d.kind === 'decision') {
+      if (
+        !id.safeParse(d.ownerId).success ||
+        d.start > d.review ||
+        !schoolDay(d.start) ||
+        !schoolDay(d.review) ||
+        (d.purpose === 'Gap' && !d.evidenceAt) ||
+        (d.purpose === 'Baseline') !== (d.route === 'Baseline check')
+      )
+        return json({ error: 'Check the evidence, route and school dates.' }, 400);
+      if (d.ownerId !== user.id) {
+        if (user.role !== 'Administrator') return forbidden();
+        const owner = await client
+          .from('profiles')
+          .select('id,role,full_name,active,classes,class_allowed_subjects')
+          .eq('id', d.ownerId)
+          .maybeSingle();
+        if (owner.error) throw owner.error;
+        if (
+          !owner.data ||
+          owner.data.role !== 'Teacher' ||
+          !manages(profileUser(owner.data), p.classId, p.subject)
+        )
+          return forbidden();
+      }
+    }
+    if (
+      d.kind === 'support' &&
+      ((d.teachOn && (d.teachOn < d.reviewedOn || d.teachOn >= d.reassessOn)) ||
+        d.moves?.some(
+          (m) =>
+            m.on > today ||
+            m.to <= m.from ||
+            m.to <= m.on ||
+            !schoolDay(m.to) ||
+            (m.reason === 'Learner absent' && m.on < m.from),
+        ))
+    )
+      return json({ error: 'Check the lesson and rescheduling dates.' }, 400);
     if (d.kind === 'check' && d.result.date > today)
       return json({ error: 'Use a diagnostic date up to today.' }, 400);
     if (

@@ -270,6 +270,8 @@ export interface LegacySchoolWebsiteContent {
   heroImage: string;
 }
 export interface Settings {
+  termStartedOn?: string;
+  schoolClosures?: string[];
   academicCycleId?: string;
   name: string;
   motto: string;

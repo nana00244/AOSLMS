@@ -7,7 +7,9 @@ test('recovery links a paper result to individual teaching, practice and paired 
   page,
 }) => {
   test.setTimeout(90000);
-  const day = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000);
+  // Monday approval and follow-ups outside vacation, independent of the CI weekday.
+  const day = (daysAgo: number) =>
+    new Date(Date.parse('2026-11-16T10:00:00Z') - daysAgo * 86400000);
   await page.clock.setFixedTime(day(35));
   const workspace = await mockWorkspace(page);
   const records = new Map<string, PlanRecord>();
@@ -79,6 +81,18 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await page.clock.setFixedTime(day(27));
   await page.reload();
   await button(/^Follow-up/).click({ timeout: 30000 });
+  await plan.click();
+  await recovery.getByText('Reschedule reassessment', { exact: true }).click();
+  await recovery.getByLabel('Reason for change').selectOption('Learner absent');
+  await recovery.getByLabel('New school date').fill('2026-10-21');
+  await button(/Save new date/).click();
+  await expect(plan).toContainText('2026-10-21');
+  await expect(recovery.locator('.lr-sync')).toContainText('All local changes synced');
+  const shifted = [...records.values()].find((p) => p.document.kind === 'support')!;
+  expect(shifted.document.reassessment).toBeUndefined();
+  await page.clock.setFixedTime(day(25));
+  await page.reload();
+  await button(/^Follow-up/).click();
   await plan.click();
   await recovery.getByLabel(/Correct out of/).fill('3');
   await button(/Save reassessment/).click();

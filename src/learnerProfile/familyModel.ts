@@ -12,6 +12,22 @@ export const familySchema = z
     skillId: key.optional(),
     planId: z.uuid().optional(),
     replyTo: z.uuid().optional(),
+    preference: z
+      .strictObject({
+        access: z.enum(['No phone', 'Basic phone', 'Smartphone', 'Shared phone']),
+        permission: z.boolean(),
+        alternative: z.string().trim().max(100),
+        time: z.string().trim().max(80),
+        at: z.iso.datetime(),
+      })
+      .optional(),
+    delivery: z
+      .strictObject({
+        activity: z.uuid(),
+        status: z.enum(['Attempted', 'Delivered', 'Receipt confirmed']),
+        at: z.iso.datetime(),
+      })
+      .optional(),
     kind: z.enum(['Activity', 'Response', 'Conversation']),
     channel: z.enum(['Paper', 'Phone', 'In person', 'SMS']),
     language: z.string().trim().min(1).max(60),
@@ -22,6 +38,14 @@ export const familySchema = z
   .refine(
     (e) =>
       e.date <= today() &&
+      (!e.preference ||
+        (e.kind === 'Conversation' &&
+          (e.preference.access !== 'No phone' || !e.preference.permission) &&
+          !e.delivery &&
+          !e.skillId &&
+          (!['SMS', 'Phone'].includes(e.channel) ||
+            (e.preference.access !== 'No phone' && e.preference.permission)))) &&
+      (!e.delivery || e.kind === 'Conversation') &&
       (!e.planId || !!e.skillId) &&
       (e.kind === 'Activity' ? !!e.due && e.due >= e.date : !e.due) &&
       (e.kind === 'Response') === !!e.replyTo,
@@ -41,6 +65,7 @@ export type FamilyLink = Pick<
   | 'due'
   | 'kind'
   | 'pending'
+  | 'delivery'
 >;
 export function validReply(response: FamilyLink, activity?: FamilyLink) {
   return (

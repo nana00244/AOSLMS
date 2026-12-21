@@ -1,3 +1,5 @@
+import { DecisionHistory } from '../interventions/Coordination';
+import type { Decision } from '../interventions/decisions';
 import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -270,6 +272,9 @@ function Profile({ student, user }: { student: Student; user: User }) {
       {!blocked && (
         <>
           <PendingEvidence learner={id} />
+          <DecisionHistory
+            rows={plans.filter((p): p is Decision => p.document.kind === 'decision')}
+          />
           <nav className="lp-tabs" aria-label="Learner profile sections">
             {tabs.map(([label, Icon], i) => (
               <button
@@ -364,6 +369,7 @@ function Profile({ student, user }: { student: Student; user: User }) {
               ) : (
                 <Family
                   activityId={activity}
+                  contactRecord={snapshot?.contact}
                   {...{ student, year, subjects, plans, entries, save }}
                   school={data.settings.name}
                   focus={familyFocus ?? focus}

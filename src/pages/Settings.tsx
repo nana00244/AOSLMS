@@ -1,3 +1,4 @@
+import '../interventions/coordination.css';
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
 import { MfaSecurity } from '../components/MfaSecurity';
 import { AcademicYearClose } from '../components/AcademicYearClose';
@@ -186,7 +187,14 @@ export function SettingsPage() {
                     aria-pressed={settings.term === t}
                     className={settings.term === t ? 'active' : ''}
                     key={t}
-                    onClick={() => setSettings({ ...settings, term: t })}
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        term: t,
+                        termStartedOn:
+                          t === data.settings.term ? data.settings.termStartedOn : undefined,
+                      })
+                    }
                   >
                     Term {t}
                   </button>
@@ -202,6 +210,15 @@ export function SettingsPage() {
                   onChange={(e) => setSettings({ ...settings, vacation: e.target.value })}
                 />
               </Field>
+              <Field label="Current term start for baseline checks">
+                <input
+                  type="date"
+                  value={settings.termStartedOn ?? ''}
+                  onChange={(e) =>
+                    setSettings({ ...settings, termStartedOn: e.target.value || undefined })
+                  }
+                />
+              </Field>
               <Field label="Next term reopening">
                 <input
                   required
@@ -211,6 +228,43 @@ export function SettingsPage() {
                 />
               </Field>
             </div>
+            <Field
+              label="Holidays and school closures"
+              hint="Exclude these dates from suggested intervention and assessment dates."
+            >
+              <div className="coord-row">
+                <input
+                  type="date"
+                  aria-label="Add school closure"
+                  onChange={(e) => {
+                    const day = e.target.value;
+                    e.target.value = '';
+                    if (day)
+                      setSettings({
+                        ...settings,
+                        schoolClosures: Array.from(
+                          new Set([...(settings.schoolClosures ?? []), day]),
+                        ).sort(),
+                      });
+                  }}
+                />
+                {settings.schoolClosures?.map((day) => (
+                  <Button
+                    type="button"
+                    key={day}
+                    variant="secondary"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        schoolClosures: settings.schoolClosures?.filter((d) => d !== day),
+                      })
+                    }
+                  >
+                    {day} ×
+                  </Button>
+                ))}
+              </div>
+            </Field>
             <div className="notice">
               <CalendarDays size={18} />
               Saving a new term updates gradebooks, report cards, and fee balances throughout this

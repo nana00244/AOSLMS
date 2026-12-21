@@ -249,3 +249,30 @@ async function drain(u: Owner) {
     if (synced) window.dispatchEvent(new Event('aos-recovery-synced'));
   }
 }
+
+// A dashboard decision is an immutable addition. Its predecessor and evidence
+// are checked by the school even if Learning Recovery has not been downloaded.
+export async function queueDecision(
+  user: Owner,
+  plan: import('../interventions/decisions').Decision,
+) {
+  const d = plan.document;
+  await localRecovery(user, (state) => {
+    if (
+      state.queue.some(
+        (c) =>
+          c.plan?.studentId === plan.studentId &&
+          c.plan.classId === plan.classId &&
+          c.plan.document.kind === 'decision' &&
+          c.plan.document.skillId === d.skillId &&
+          c.plan.document.purpose === d.purpose &&
+          c.plan.document.year === d.year,
+      )
+    )
+      throw Error(
+        'This learner has a pending decision. Check Learning Recovery before changing it.',
+      );
+    state.queue.push({ op: crypto.randomUUID(), plan });
+  });
+  void syncRecovery(user).catch(() => {});
+}

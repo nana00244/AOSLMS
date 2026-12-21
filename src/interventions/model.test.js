@@ -148,3 +148,157 @@ it('drops previous class work, other subjects, withdrawn learners and missing ro
     expect(view([check], {}, [], undefined, [{ ...learner, ...change }]).actions).toEqual([]);
   expect(view([check], { pupils: [other] })).toMatchObject({ actions: [], missing: 1 });
 });
+
+import * as outcomes from '../recovery/outcomes';
+import { familySchema } from '../learnerProfile/familyModel';
+import { reminders } from './reminders';
+const decision = {
+  ...base,
+  id: 'choice',
+  updatedAt: '2026-09-02T12:00:00Z',
+  document: {
+    kind: 'decision',
+    purpose: 'Gap',
+    year,
+    term: 1,
+    skillId,
+    route: 'Individual lesson',
+    ownerId: 'teacher',
+    start: '2026-09-04',
+    review: '2026-09-11',
+    reason: 'Use strips',
+    evidenceAt: result(4).recordedAt,
+  },
+};
+it('keeps a gap open after assignment and escalates missed delivery to the head', () => {
+  const action = view([check, decision]).actions[0];
+  expect(action.decision?.id).toBe('choice');
+  expect(action.categories).toContain('gap');
+  expect(reminders([action], 'Administrator', 'alerts', '2026-09-07')[0]?.label).toBe(
+    'Support overdue',
+  );
+  expect(
+    view([check, { ...decision, document: { ...decision.document, year: '2024/2025' } }]).actions[0]
+      .decision,
+  ).toBeUndefined();
+});
+it('distinguishes missing, stale and low evidence on a taught indicator without inventing gaps', () => {
+  const taught = [
+    { classId: 'JHS 1', subject: 'Mathematics', skillId, year, term: 1, date: '2026-09-03' },
+  ];
+  const missing = view([], { taught });
+  expect(
+    missing.coverage?.find((c) => c.skillId === skillId && c.student.id === 'one')?.state,
+  ).toBe('Unassessed');
+  expect(missing.actions).toHaveLength(0);
+  expect(
+    view([check], { taught }).coverage.find((c) => c.skillId === skillId && c.student.id === 'one')
+      .state,
+  ).toBe('Stale');
+  const low = { ...check, document: { ...check.document, result: result(2, '2026-09-20') } };
+  expect(
+    view([low], { taught }).coverage.find((c) => c.skillId === skillId && c.student.id === 'one')
+      .state,
+  ).toBe('Needs support');
+});
+it('reschedules an absence across vacation and keeps at least fourteen days for retention', () => {
+  expect(typeof outcomes.reschedule).toBe('function');
+  const d = outcomes.reschedule(support, '2026-09-11', '2026-09-21', 'Learner absent', 'Teacher', {
+    vacation: '2026-09-12',
+    reopening: '2026-09-21',
+  });
+  expect(d.reassessment).toBeUndefined();
+  expect(d.reassessOn).toBe('2026-09-21');
+  expect(d.retainOn).toBe('2026-10-05');
+  expect(d.moves[0].from).toBe('2026-09-10');
+  expect(() =>
+    outcomes.reschedule(support, '2026-09-11', '2026-09-15', 'Learner absent', 'Teacher', {
+      vacation: '2026-09-12',
+      reopening: '2026-09-21',
+    }),
+  ).toThrow();
+});
+it('accepts a paper preference for a household without a phone and rejects SMS', () => {
+  const entry = {
+    ...base,
+    id: crypto.randomUUID(),
+    year,
+    date: '2025-09-04',
+    kind: 'Conversation',
+    message: 'Contact preferences',
+    language: 'Twi',
+    channel: 'Paper',
+    preference: {
+      access: 'No phone',
+      permission: false,
+      alternative: 'Aunt',
+      time: 'After class',
+      at: '2025-09-04T14:00:00Z',
+    },
+  };
+  expect(familySchema.safeParse(entry).success).toBe(true);
+  expect(
+    familySchema.safeParse({ ...entry, preference: { ...entry.preference, permission: true } })
+      .success,
+  ).toBe(false);
+  expect(
+    familySchema.safeParse({
+      ...entry,
+      channel: 'SMS',
+      preference: { ...entry.preference, access: 'Basic phone', permission: true },
+    }).success,
+  ).toBe(true);
+  expect(familySchema.safeParse({ ...entry, channel: 'SMS' }).success).toBe(false);
+});
+
+it('flags evidence before the term, then retires the baseline task when a fresh diagnostic arrives', () => {
+  const chosen = {
+    ...decision,
+    document: { ...decision.document, purpose: 'Baseline', route: 'Baseline check' },
+  };
+  const data = { plans: [chosen, check], pupils: [learner], family: [], attempts: [] };
+  const run = () => dashboard(user, [learner], data, [], '2026-10-01', year, 1, '2026-09-07');
+  expect(run().coverage.find((r) => r.skillId === skillId)?.state).toBe('Stale');
+  expect(run().actions.some((a) => a.stage === 'Baseline')).toBe(true);
+  data.plans.push({
+    ...check,
+    id: 'next',
+    document: { ...check.document, result: result(9, '2026-09-30') },
+  });
+  expect(run().coverage.find((r) => r.skillId === skillId)?.state).toBe('On track');
+  expect(run().actions).toHaveLength(0);
+});
+it('moves a missed lesson only to a valid later school day and does not alter earlier evidence', () => {
+  const initial = { ...support, deliveredOn: undefined };
+  const calendar = { schoolClosures: ['2026-09-07', '2026-09-15'] };
+  const moved = outcomes.reschedule(
+    initial,
+    '2026-09-04',
+    '2026-09-08',
+    'Learner absent',
+    'teacher',
+    calendar,
+  );
+  expect(moved.teachOn).toBe('2026-09-08');
+  expect(moved.reassessOn).toBe('2026-09-16');
+  expect(moved.baseline).toEqual(initial.baseline);
+  for (const date of ['2026-09-04', '2026-09-05', '2026-09-07'])
+    expect(() =>
+      outcomes.reschedule(initial, '2026-09-04', date, 'Learner absent', 'teacher', calendar),
+    ).toThrow();
+  expect(() =>
+    outcomes.reschedule(moved, '2026-09-04', '2026-09-11', 'Learner absent', 'teacher', calendar),
+  ).toThrow();
+});
+it('preserves open gaps for the learners left out of an approved group', () => {
+  const peer = { ...learner, id: 'peer', name: 'Akosua' };
+  const rows = view(
+    [check, plan({ ownerId: user.id }), { ...check, id: 'check2', studentId: peer.id }],
+    {},
+    [],
+    undefined,
+    [learner, peer],
+  );
+  expect(rows.actions.find((a) => a.student === peer)?.needsDecision).toBe(true);
+  expect(rows.actions.find((a) => a.student === learner)?.ownerId).toBe(user.id);
+});

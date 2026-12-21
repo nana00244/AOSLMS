@@ -15,6 +15,7 @@ export interface EvidenceSet {
   attempts: HubAttempt[];
   years: GradeRow[];
   family: FamilyEntry[];
+  contact?: Pick<FamilyEntry, 'preference' | 'language' | 'channel' | 'id'>;
   asOf: string;
 }
 export const readProfile = (key: string): Promise<EvidenceSet | undefined> =>
@@ -72,7 +73,9 @@ export function syncFamily(owner: string): Promise<void> {
     if (!navigator.onLine) return;
     const queue = await pendingFamily(owner);
     let sent = false;
-    for (const item of queue.sort((a, b) => Number(!!a.replyTo) - Number(!!b.replyTo))) {
+    for (const item of queue.sort(
+      (a, b) => Number(!!(a.replyTo || a.delivery)) - Number(!!(b.replyTo || b.delivery)),
+    )) {
       try {
         await send(owner, familySchema.parse(item));
         await store('readwrite', (s) => s.delete(queueKey(owner, item.id)));

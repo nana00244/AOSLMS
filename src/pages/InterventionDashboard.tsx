@@ -1,3 +1,4 @@
+import { CoveragePanel, GapDecision } from '../interventions/Coordination';
 import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -82,9 +83,11 @@ function Board({
   const room = params.get('class') ?? '';
   const subject = params.get('subject') ?? '';
   const search = params.get('q') ?? '';
+  const owner = params.get('owner') ?? '';
   const query = search.trim().toLowerCase();
   const scoped = actions.filter(
     (a) =>
+      (!owner || (owner === 'mine' ? a.ownerId === user.id : a.needsDecision)) &&
       (!room || room === a.student.classId) &&
       (!subject || subject === a.subject) &&
       [a.student.name, a.student.id, a.topic, a.subject].some((value) =>
@@ -188,7 +191,7 @@ function Board({
                     standardDays +
                     ' calendar days, or ' +
                     urgentDays +
-                    ' days for immediate support or a change of approach. The first low result after the last score of 80% or higher starts the clock.'}
+                    ' days for immediate support or a change of approach. The first low result after the last score of 80% or higher starts the clock. Teacher referrals, missed lessons and overdue decision reviews are also flagged.'}
               </p>
               <p>
                 Reviews sync across devices signed in to your account. Unresolved work returns
@@ -196,6 +199,23 @@ function Board({
               </p>
             </div>
           )}
+          {result && list === 'all' && <CoveragePanel rows={result.coverage} />}
+          <div className="coord-row" role="group" aria-label="Responsibility">
+            <Button
+              variant={owner === 'mine' ? undefined : 'secondary'}
+              aria-pressed={owner === 'mine'}
+              onClick={() => change('owner', owner === 'mine' ? '' : 'mine')}
+            >
+              Assigned to me
+            </Button>
+            <Button
+              variant={owner === 'needed' ? undefined : 'secondary'}
+              aria-pressed={owner === 'needed'}
+              onClick={() => change('owner', owner === 'needed' ? '' : 'needed')}
+            >
+              Needs a decision
+            </Button>
+          </div>
           <div className="iv-filters">
             <Field label="Class">
               <select value={room} onChange={(e) => change('class', e.target.value)}>
@@ -223,7 +243,7 @@ function Board({
             </Field>
             <Button
               variant="secondary"
-              disabled={!room && !subject && !search && category === 'all'}
+              disabled={!room && !subject && !search && !owner && category === 'all'}
               onClick={() => {
                 setParams(list === 'all' ? {} : { list }, { replace: true });
                 show(30);
@@ -328,9 +348,17 @@ function Board({
                   <div key={a.key}>
                     {byKey.get(a.key)?.reviewed ? 'Reviewed · ' : '□ '}
                     <b>{a.student.name}</b> · {a.student.classId} · {a.subject} · {a.topic} ·{' '}
-                    {a.stage} {a.due && (a.stage === 'Teach' ? 'approved ' : 'due ') + a.due}{' '}
+                    {a.stage} {a.due && (a.stage === 'Teach' ? 'scheduled ' : 'due ') + a.due}{' '}
+                    {a.ownerId &&
+                      ' · Owner ' +
+                        (a.ownerId === user.id
+                          ? user.name
+                          : (data.users.find((t) => t.id === a.ownerId)?.name ?? 'Assigned staff'))}
+                    {a.decision &&
+                      ' · ' + a.decision.document.route + ' · Review ' + a.decision.document.review}
+                    {a.needsDecision && ' · Decision needed'}
                     {a.detail && ' · Review approach'}
-                    {list === 'alerts' && ' · Open since ' + a.gapSince}
+                    {list === 'alerts' && a.gapSince && ' · Open since ' + a.gapSince}
                   </div>
                 ))}
               </article>,
@@ -358,7 +386,7 @@ function Task({
   const teachers = staff
     ?.filter((t) => t.role === 'Teacher' && profileAccess(t, a.student.classId, a.subject))
     .map((t) => t.name);
-  const late = a.due && a.due < day && a.stage !== 'Teach';
+  const late = a.due && a.due < day;
   return (
     <article>
       <div>
@@ -398,7 +426,7 @@ function Task({
         </strong>
         {a.due && (
           <span>
-            {a.stage === 'Teach' ? 'Approved ' : 'Due '}
+            {a.stage === 'Teach' ? 'Lesson date ' : 'Due '}
             {a.due}
           </span>
         )}
@@ -425,6 +453,7 @@ function Task({
           </button>
         )}
       </div>
+      <GapDecision action={a} />
     </article>
   );
 }

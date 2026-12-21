@@ -48,10 +48,10 @@ export async function profileRequest(
     if (settings.error) throw settings.error;
     if (settings.data.value !== e.year)
       return json({ error: 'This entry belongs to another school year.' }, 409);
-    if (e.replyTo) {
+    if (e.replyTo || e.delivery) {
       const other = await journal()
         .select('document')
-        .eq('id', e.replyTo)
+        .eq('id', e.replyTo ?? e.delivery!.activity)
         .eq('student_id', studentId)
         .maybeSingle();
       if (other.error) throw other.error;
@@ -59,7 +59,8 @@ export async function profileRequest(
       if (
         !original ||
         !visibleRecord(user, studentId, classId, original) ||
-        !validReply(e, original)
+        (e.delivery && (original.year !== e.year || original.classId !== e.classId)) ||
+        !validReply({ ...e, replyTo: e.replyTo ?? e.delivery?.activity }, original)
       )
         return denied();
     } else {
@@ -144,6 +145,11 @@ export async function profileRequest(
     classId,
     plans: plans.filter(visible).map(planView),
     bece: bece.filter(visible).map(attemptView),
+    contact: family
+      .filter((r) => r.class_id === classId && r.document?.preference)
+      .map((r) => r.document)
+      .sort((a, b) => b.preference.at.localeCompare(a.preference.at))
+      .map(({ preference, language, channel, id }) => ({ preference, language, channel, id }))[0],
     family: family.filter(visible).map((r) => r.document),
     years: archivedMarks(studentId, archives.data ?? []),
     attempts: practice

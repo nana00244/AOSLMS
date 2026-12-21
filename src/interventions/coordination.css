@@ -1,0 +1,84 @@
+.coord-panel,
+.coord-gap {
+  border: 1px solid var(--school-blue-rule);
+  border-radius: 12px;
+  background: white;
+  padding: 14px 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.coord-panel summary,
+.coord-toggle,
+.coord-history summary {
+  cursor: pointer;
+  color: var(--school-blue);
+  font-weight: 700;
+}
+.coord-toggle {
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 5px 0;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  justify-self: start;
+}
+.coord-fields,
+.coord-item {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.coord-item {
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--school-blue-rule);
+}
+.coord-fields :is(input:not([type='checkbox']), select, textarea),
+.coord-fields .field {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  margin: 0;
+}
+.coord-fields .field:has(textarea),
+.coord-gap,
+.coord-item > .coord:has(form) {
+  grid-column: 1/-1;
+}
+.coord {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.coord-gap {
+  background: var(--school-blue-tint);
+  font-size: 14px;
+}
+.coord-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.coord-history {
+  padding: 6px 0;
+}
+[data-theme='dark'] :is(.coord-panel, .coord-gap) {
+  color: #eef6ff;
+  background: #14293e;
+  border-color: #425b77;
+}
+[data-theme='dark']
+  :is(.coord-panel summary, .coord-history summary, .coord-toggle, .coord-panel a) {
+  color: #a6cafe;
+}
+@media print {
+  .coord-panel,
+  .coord-gap,
+  .coord-history {
+    display: none;
+  }
+}

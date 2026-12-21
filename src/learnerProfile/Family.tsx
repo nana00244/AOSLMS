@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Printer, MessageSquareReply, Lightbulb } from 'lucide-react';
 import { Button, Field } from '../components/ui';
@@ -10,6 +10,7 @@ import type { FamilyEntry } from './familyModel';
 import './family.css';
 
 interface Props {
+  contactRecord?: Pick<FamilyEntry, 'id' | 'language' | 'channel' | 'preference'>;
   activityId?: string;
   student: Student;
   school: string;
@@ -113,7 +114,13 @@ function FamilyRecord({
   entries,
   save,
   activityId,
+  contactRecord,
 }: Props) {
+  const pref = [contactRecord, ...entries.filter((e) => e.classId === student.classId)]
+    .filter((e) => e?.preference)
+    .sort((a, b) => b!.preference!.at.localeCompare(a!.preference!.at))[0];
+  const phoneAllowed = pref?.preference?.permission && pref.preference.access !== 'No phone';
+  const safe = channels.filter((c) => phoneAllowed || !['SMS', 'Phone'].includes(c));
   const now = today();
   const target = skillById.get(focus);
   const skill = target && subjects.includes(target.subject) ? target : undefined;
@@ -127,8 +134,16 @@ function FamilyRecord({
   const [kind, choose] = useState<FamilyEntry['kind']>(original ? 'Response' : 'Activity');
   const [course, select] = useState(skill?.subject || subjects[0] || '');
   const [link, toggle] = useState(true);
-  const [channel, contact] = useState<FamilyEntry['channel']>(original?.channel ?? 'Paper');
+  const [channel, contact] = useState<FamilyEntry['channel']>(
+    original?.channel ?? pref?.channel ?? 'Paper',
+  );
   const [language, speak] = useState(original?.language ?? 'English');
+  useEffect(() => {
+    if (pref && kind === 'Activity') {
+      contact(pref.channel);
+      speak(pref.language);
+    }
+  }, [pref?.id, original?.id]);
   const [date, record] = useState(now);
   const [due, follow] = useState(() => addDays(now, 7));
   const [planId, connect] = useState('');
@@ -171,8 +186,9 @@ function FamilyRecord({
     choose(kind);
     answer(activity?.id ?? '');
     record(today());
-    contact(activity?.channel ?? (kind === 'Activity' ? 'Paper' : 'In person'));
+    contact(activity?.channel ?? (kind === 'Activity' ? (pref?.channel ?? 'Paper') : 'In person'));
     if (activity) speak(activity.language);
+    else if (pref) speak(pref.language);
     fail('');
     announce('');
   }
@@ -197,6 +213,8 @@ function FamilyRecord({
     if (busy) return;
     fail('');
     announce('');
+    if (kind === 'Activity' && !safe.includes(channel))
+      return fail('Choose a safe contact method.');
     if (!subjects.includes(subject) || !language.trim() || !text.trim())
       return fail('Enter the subject, language and activity or note.');
     if (kind === 'Response' && !reply) return fail('Choose the activity the family responded to.');
@@ -247,6 +265,7 @@ function FamilyRecord({
           them.
         </p>
       </header>
+      <Preferences key={pref?.id ?? 'new'} {...{ student, year, subject: course, save, pref }} />
       {activityId && !original && (
         <p role="alert">
           The requested activity is unavailable. Check the learner history before recording a
@@ -320,12 +339,19 @@ function FamilyRecord({
           )}
           {reply && <p className="lp-home-context">{reply.message}</p>}
           <div className="lp-home-fields">
-            <Field label="Channel">
+            <Field
+              label="Channel"
+              hint={
+                kind === 'Activity' && !phoneAllowed
+                  ? 'Confirm permission in contact preferences to enable phone or SMS.'
+                  : undefined
+              }
+            >
               <select
                 value={channel}
                 onChange={(e) => contact(e.target.value as FamilyEntry['channel'])}
               >
-                {channels.map((c) => (
+                {(kind === 'Activity' ? safe : channels).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
@@ -444,6 +470,9 @@ function FamilyRecord({
                   · Return by {e.due}
                 </small>
                 <div className="lp-home-row">
+                  {!answered.has(e.id) && e.year === year && e.classId === student.classId && (
+                    <Delivery activity={e} methods={safe} save={save} history={history} />
+                  )}
                   <Button type="button" variant="secondary" onClick={() => printSlip(e)}>
                     <Printer size={16} />
                     Print activity
@@ -465,5 +494,207 @@ function FamilyRecord({
       })}
       {printing && <Slip school={school} student={student} activity={printing} />}
     </section>
+  );
+}
+
+function Preferences({
+  student,
+  subject,
+  year,
+  pref,
+  save,
+}: Pick<Props, 'student' | 'year' | 'save'> & { subject: string; pref: Props['contactRecord'] }) {
+  const current = pref?.preference;
+  const [access, setAccess] = useState<NonNullable<FamilyEntry['preference']>['access']>(
+    current?.access ?? 'No phone',
+  );
+  const [permission, allow] = useState(current?.permission ?? false);
+  const [busy, lock] = useState(false);
+  const [error, fail] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const value = (field: string) => String(data.get(field) ?? '').trim();
+    if (!value('language')) return fail('Enter the language agreed with the family.');
+    lock(true);
+    fail('');
+    try {
+      await save({
+        id: uid(),
+        studentId: student.id,
+        classId: student.classId,
+        subject,
+        year,
+        kind: 'Conversation',
+        date: today(),
+        message: 'Family contact preferences updated.',
+        language: value('language'),
+        channel: value('method') as FamilyEntry['channel'],
+        preference: {
+          access,
+          permission: access !== 'No phone' && permission,
+          time: value('time'),
+          alternative: value('alternative'),
+          at: new Date().toISOString(),
+        },
+      });
+    } catch {
+      fail('Could not save preferences. Check the details and try again.');
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <details className="coord-panel">
+      <summary>
+        Family contact preferences ·{' '}
+        {current && pref
+          ? [
+              pref.language,
+              current.access,
+              pref.channel,
+              current.permission ? 'Phone permission granted' : 'No phone permission',
+              current.time,
+              current.alternative,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : 'Confirm with the family'}
+      </summary>
+      <p>
+        Confirm the safe method together. Only share an approved alternate contact’s name or
+        relationship. Keep phone numbers and private circumstances out of these notes.
+      </p>
+      <form className="coord-fields" onSubmit={submit}>
+        <Field label="Preferred home language">
+          <input name="language" maxLength={60} required defaultValue={pref?.language ?? ''} />
+        </Field>
+        <Field label="Phone access">
+          <select
+            value={access}
+            onChange={(e) => {
+              setAccess(e.target.value as typeof access);
+              allow(false);
+            }}
+          >
+            {['No phone', 'Basic phone', 'Shared phone', 'Smartphone'].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </Field>
+        <label>
+          <input
+            type="checkbox"
+            disabled={access === 'No phone'}
+            checked={permission}
+            onChange={(e) => allow(e.target.checked)}
+          />{' '}
+          Family permits calls or SMS
+        </label>
+        <Field label="Safe contact method">
+          <select name="method" defaultValue={pref?.channel ?? 'Paper'}>
+            {channels
+              .filter((c) => !['Phone', 'SMS'].includes(c) || (access !== 'No phone' && permission))
+              .map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+          </select>
+        </Field>
+        <Field label="Best time">
+          <input name="time" maxLength={80} defaultValue={current?.time} />
+        </Field>
+        <Field label="Approved alternate contact">
+          <input name="alternative" maxLength={100} defaultValue={current?.alternative} />
+        </Field>
+        <Button type="submit" disabled={busy}>
+          Save preferences
+        </Button>
+        {error && <span role="alert">{error}</span>}
+      </form>
+    </details>
+  );
+}
+
+function Delivery({
+  activity,
+  history,
+  methods,
+  save,
+}: {
+  activity: FamilyEntry;
+  history: FamilyEntry[];
+  methods: FamilyEntry['channel'][];
+  save: Props['save'];
+}) {
+  const last = history
+    .filter((e) => e.delivery?.activity === activity.id)
+    .sort((a, b) => b.delivery!.at.localeCompare(a.delivery!.at))[0]?.delivery;
+  const [busy, lock] = useState(false);
+  const [error, fail] = useState('');
+  const statuses = ['Attempted', 'Delivered', 'Receipt confirmed'] as const;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const status = statuses.find((s) => s === fields.get('status'))!;
+    const { studentId, classId, year, subject, planId, skillId, language } = activity;
+    lock(true);
+    fail('');
+    try {
+      await save({
+        studentId,
+        classId,
+        year,
+        subject,
+        planId,
+        skillId,
+        language,
+        id: uid(),
+        date: today(),
+        kind: 'Conversation',
+        channel: fields.get('method') as FamilyEntry['channel'],
+        message: status + ' · Home activity from ' + activity.date,
+        delivery: { activity: activity.id, status, at: new Date().toISOString() },
+      });
+    } catch {
+      fail('Unable to save contact. Try again.');
+    } finally {
+      lock(false);
+    }
+  }
+  return (
+    <details className="coord-history">
+      <summary>Contact log · {last?.status ?? 'No attempt recorded'}</summary>
+      <p>
+        Only an actual family response closes the activity. Oral feedback is welcome. Participation
+        has no effect on marks.
+      </p>
+      {last?.status !== 'Receipt confirmed' && (
+        <form className="coord-row" onSubmit={submit}>
+          <Field label="Contact method used">
+            <select
+              name="method"
+              defaultValue={methods.includes(activity.channel) ? activity.channel : 'Paper'}
+            >
+              {methods.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Delivery status">
+            <select name="status">
+              {statuses
+                .filter((s) => last?.status !== 'Delivered' || s === 'Receipt confirmed')
+                .map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+            </select>
+          </Field>
+          <Button type="submit" disabled={busy}>
+            Log contact
+          </Button>
+          {error && <span role="alert">{error}</span>}
+        </form>
+      )}
+    </details>
   );
 }

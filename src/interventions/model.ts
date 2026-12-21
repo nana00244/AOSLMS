@@ -1,3 +1,4 @@
+import { choices, coverageFor, type Decision, type Coverage, type Taught } from './decisions';
 import type { Student, User } from '../data';
 import type { EvidenceSet } from '../learnerProfile/api';
 import { validReply, type FamilyLink } from '../learnerProfile/familyModel';
@@ -15,6 +16,7 @@ const title = (skill: SkillRecord['skill']) => skill.code + ' · ' + skill.sub_s
 export type Snapshot = Pick<EvidenceSet, 'plans' | 'attempts' | 'asOf'> & {
   pupils: Pick<Student, 'id' | 'classId'>[];
   family: FamilyLink[];
+  taught?: Taught[];
   gapStarts?: { studentId: string; skillId: string; since: string }[];
 };
 export const labels = {
@@ -41,6 +43,13 @@ export type Action = {
   profile: string;
   gapSince?: string;
   event?: string;
+  evidenceAt?: string;
+  skillId?: string;
+  decision?: Decision;
+  history?: Decision[];
+  ownerId?: string;
+  missedStart?: boolean;
+  needsDecision?: boolean;
 };
 function byStudent<T extends { studentId: string }>(rows: T[]) {
   const result = new Map<string, T[]>();
@@ -96,6 +105,9 @@ function skillActions(student: Student, row: SkillRecord, day: string, since?: s
     params.set('tab', plan ? 'follow-up' : 'groups');
     if (plan) params.set('plan', plan.id);
     return {
+      evidenceAt: latest.recordedAt,
+      skillId: skill.id,
+      ownerId: d?.ownerId,
       key: JSON.stringify([student.id, skill.id, plan?.id]),
       gapSince: categories.includes('gap') && since && since <= latest.date ? since : undefined,
       event: row.correctedAt ? latest.recordedAt + '|' + row.correctedAt : latest.recordedAt,
@@ -137,6 +149,8 @@ export function dashboard(
   local: FamilyLink[],
   day: string,
   year: string,
+  term?: number,
+  termStart?: string,
 ) {
   const rooms = new Map(snapshot.pupils.map((s) => [s.id, s.classId]));
   const roster = students.filter((s) => s.status === 'Active' && profileAccess(user, s.classId));
@@ -149,6 +163,7 @@ export function dashboard(
     if (!links.has(e.id) && e.year === year) links.set(e.id, { ...e, pending: true });
   const family = byStudent([...links.values()]);
   const actions: Action[] = [];
+  const coverage: Coverage[] = [];
   let checked = 0,
     pending = 0;
   for (const student of visible) {
@@ -166,8 +181,71 @@ export function dashboard(
     );
     if (records.length) checked++;
     const ages = new Map(starts.get(id)?.map((e) => [e.skillId, e.since]));
-    for (const row of records)
-      actions.push(...skillActions(student, row, day, ages.get(row.skill.id)));
+    const scopedPlans = (plans.get(id) ?? []).filter(allowed);
+    const targets = coverageFor(
+      user,
+      student,
+      records,
+      scopedPlans,
+      snapshot.taught ?? [],
+      year,
+      day,
+      term,
+      termStart,
+    );
+    coverage.push(...targets);
+    for (const c of targets) {
+      const d = c.decision?.document;
+      if (!d || !['Stale', 'Unassessed'].includes(c.state)) continue;
+      const url = new URLSearchParams({ student: id, skill: c.skillId, subject: c.subject });
+      actions.push({
+        key: 'baseline:' + c.decision!.id,
+        student,
+        subject: c.subject,
+        topic: skillById.get(c.skillId)!.code,
+        stage: 'Baseline',
+        due: d.start,
+        categories: ['all'],
+        evidence: c.state + ' · ' + c.source,
+        action: 'Run diagnostic',
+        profile: '/learner-profile?' + url,
+        href: '/learning-recovery?' + url,
+        ownerId: d.ownerId,
+        decision: c.decision,
+      });
+    }
+    for (const row of records) {
+      const history = choices(scopedPlans, row.skill.id, year, 'Gap');
+      for (const a of skillActions(student, row, day, ages.get(row.skill.id))) {
+        const choice = history[0];
+        a.history = history;
+        if (
+          a.categories.includes('gap') &&
+          choice &&
+          choice.document.evidenceAt === row.latest.recordedAt
+        ) {
+          a.decision = choice;
+          a.ownerId = choice.document.ownerId;
+          a.event += '|' + choice.id;
+          if (a.stage === 'Plan support') {
+            a.due = choice.document.start;
+            if (choice.document.route === 'Further diagnostic') {
+              a.href = a.profile.replace('learner-profile', 'learning-recovery');
+              a.action = 'Run diagnostic';
+            }
+          }
+          if (a.stage === 'Plan support') {
+            a.missedStart = choice.document.start < day;
+          }
+        }
+        if (a.stage === 'Teach' && a.due && a.due < day) a.missedStart = true;
+        a.needsDecision =
+          a.categories.includes('gap') &&
+          !a.decision &&
+          (!a.ownerId || a.categories.includes('review'));
+        actions.push(a);
+      }
+    }
     const entries = (family.get(id) ?? []).filter(allowed);
     const answered = new Set<string>();
     for (const e of entries) {
@@ -188,7 +266,16 @@ export function dashboard(
         categories: ['all', 'family'],
         stage: 'Family reply',
         due: e.due,
-        evidence: 'Home activity · ' + e.date + (e.pending ? ' · On device' : ''),
+        evidence: [
+          'Home activity',
+          e.date,
+          entries
+            .filter((x) => x.delivery?.activity === e.id)
+            .sort((a, b) => b.delivery!.at.localeCompare(a.delivery!.at))[0]?.delivery?.status,
+          e.pending ? 'On device' : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
         action: 'Record reply',
         href: '/learner-profile?' + params,
         profile: '/learner-profile?' + new URLSearchParams({ student: id }),
@@ -204,6 +291,7 @@ export function dashboard(
   );
   return {
     actions,
+    coverage,
     checked,
     pending,
     covered: visible.length,

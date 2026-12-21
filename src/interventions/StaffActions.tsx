@@ -47,8 +47,28 @@ function Feed({ overview, user, rooms, cacheKey, children }: Props & Scope) {
   const { day, snapshot, pending } = feed;
   const year = data.settings.year;
   const result = useMemo(
-    () => snapshot && dashboard(user, data.students, snapshot, pending, day, year),
-    [user, data.students, snapshot, pending, day, year],
+    () =>
+      snapshot &&
+      dashboard(
+        user,
+        data.students,
+        snapshot,
+        pending,
+        day,
+        year,
+        data.settings.term,
+        data.settings.termStartedOn,
+      ),
+    [
+      user,
+      data.students,
+      snapshot,
+      pending,
+      day,
+      year,
+      data.settings.term,
+      data.settings.termStartedOn,
+    ],
   );
   const tokens = useMemo(() => {
     const actions = result?.actions ?? [];
