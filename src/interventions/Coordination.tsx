@@ -48,14 +48,14 @@ type Target = {
   student: Student;
   subject: string;
   skillId: string;
-  purpose: 'Gap' | 'Baseline';
+  purpose: 'Gap' | 'Baseline' | 'Handover';
   previous?: Decision;
   current?: Decision;
   evidenceAt?: string;
   failed?: boolean;
   ownerId?: string;
 };
-function Schedule({
+export function Schedule({
   student,
   subject,
   skillId,
@@ -73,8 +73,9 @@ function Schedule({
   const [notice, say] = useState('');
   if (!user) return null;
   const staff = user;
+  const handover = purpose === 'Handover';
   const eligible = [
-    staff,
+    ...(handover ? [] : [staff]),
     ...(staff.role === 'Administrator'
       ? data.users.filter((u) => u.role === 'Teacher' && profileAccess(u, student.classId, subject))
       : []),
@@ -103,7 +104,7 @@ function Schedule({
       year: settings.year,
       term: settings.term,
       ownerId: get('owner'),
-      route: baseline ? 'Baseline check' : get('route'),
+      route: handover ? 'Transfer support' : baseline ? 'Baseline check' : get('route'),
       start: get('start'),
       review: get('review'),
       reason: get('reason'),
@@ -139,7 +140,14 @@ function Schedule({
       {failed && !d && (
         <p>Consider another approach. {suggestion} Review the plan or refer to the headteacher.</p>
       )}
+      {handover && !eligible.length && (
+        <small>
+          Assign an active teacher to this class and subject in Users & access before approving the
+          handover.
+        </small>
+      )}
       <button
+        disabled={!eligible.length}
         className="coord-toggle"
         aria-expanded={open}
         onClick={() => {
@@ -149,11 +157,15 @@ function Schedule({
       >
         {open
           ? 'Cancel'
-          : d
-            ? 'Revise decision'
-            : baseline
-              ? 'Schedule baseline'
-              : 'Record decision'}
+          : handover
+            ? d
+              ? 'Change handover'
+              : 'Assign new teacher'
+            : d
+              ? 'Revise decision'
+              : baseline
+                ? 'Schedule baseline'
+                : 'Record decision'}
       </button>
       {open && (
         <form className="coord-fields" onSubmit={save}>
@@ -169,7 +181,7 @@ function Schedule({
               ))}
             </select>
           </Field>
-          {!baseline && (
+          {!baseline && !handover && (
             <Field label="Support route">
               <select
                 name="route"
@@ -208,7 +220,7 @@ function Schedule({
             />
           </Field>
           <Button type="submit" disabled={busy}>
-            Approve decision
+            {handover ? 'Approve handover' : 'Approve decision'}
           </Button>
         </form>
       )}

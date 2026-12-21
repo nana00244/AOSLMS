@@ -1,3 +1,4 @@
+import { PackEditor, PictureSteps, Reminder, packs, type Template } from './homePacks';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { Printer, MessageSquareReply, Lightbulb } from 'lucide-react';
@@ -74,6 +75,17 @@ function Slip({
       <p>
         {student.name} · {activity.classId} · {activity.date} · {activity.language}
       </p>
+      {activity.pack && (
+        <>
+          <PictureSteps template={activity.pack.template} />
+          {activity.language.toLowerCase() !== 'english' && (
+            <p>
+              <b>English</b> · {activity.pack.english}
+            </p>
+          )}
+          <b>{activity.language}</b>
+        </>
+      )}
       <p className="lp-home-prompt">{activity.message}</p>
       <p>
         Talk together in the language you use at home. Your child can tell the teacher what you
@@ -116,11 +128,15 @@ function FamilyRecord({
   activityId,
   contactRecord,
 }: Props) {
-  const pref = [contactRecord, ...entries.filter((e) => e.classId === student.classId)]
-    .filter((e) => e?.preference)
-    .sort((a, b) => b!.preference!.at.localeCompare(a!.preference!.at))[0];
+  const preferences = entries
+    .filter((e) => e.classId === student.classId && e.preference && !e.originClass)
+    .sort((a, b) => b.preference!.at.localeCompare(a.preference!.at));
+  const pref = preferences.find((e) => e.pending) ?? contactRecord ?? preferences[0];
   const phoneAllowed = pref?.preference?.permission && pref.preference.access !== 'No phone';
-  const safe = channels.filter((c) => phoneAllowed || !['SMS', 'Phone'].includes(c));
+  const smsAllowed = phoneAllowed && pref?.preference?.access !== 'Shared phone';
+  const safe = channels.filter((c) =>
+    c === 'SMS' ? smsAllowed : c === 'Phone' ? phoneAllowed : true,
+  );
   const now = today();
   const target = skillById.get(focus);
   const skill = target && subjects.includes(target.subject) ? target : undefined;
@@ -137,14 +153,16 @@ function FamilyRecord({
   const [channel, contact] = useState<FamilyEntry['channel']>(
     original?.channel ?? pref?.channel ?? 'Paper',
   );
+  const [template, setTemplate] = useState<Template | ''>('');
   const [language, speak] = useState(original?.language ?? 'English');
   useEffect(() => {
     if (pref && kind === 'Activity') {
-      contact(pref.channel);
+      contact(safe.includes(pref.channel) ? pref.channel : 'Paper');
       speak(pref.language);
     }
   }, [pref?.id, original?.id]);
   const [date, record] = useState(now);
+  const [telephone, scheduleCall] = useState('');
   const [due, follow] = useState(() => addDays(now, 7));
   const [planId, connect] = useState('');
   const [replyId, answer] = useState(original?.id ?? '');
@@ -182,7 +200,13 @@ function FamilyRecord({
   const slot = JSON.stringify([kind, subject, reply?.id, linked?.id, plan?.id]);
   const text = drafts[slot] ?? '';
   const edit = (value: string) => write((old) => ({ ...old, [slot]: value }));
+  function resetPack() {
+    setTemplate('');
+    if (template) edit('');
+  }
   function start(kind: FamilyEntry['kind'], activity?: FamilyEntry) {
+    scheduleCall('');
+    resetPack();
     choose(kind);
     answer(activity?.id ?? '');
     record(today());
@@ -222,6 +246,25 @@ function FamilyRecord({
       return fail('Check the date against the original activity and today.');
     if (kind === 'Activity' && (!due || due < date))
       return fail('Choose a return date on or after the activity.');
+    const fields = new FormData(form.current!);
+    const callOn = kind === 'Activity' && phoneAllowed ? telephone : '';
+    const pack =
+      kind === 'Activity' && template
+        ? {
+            template,
+            reviewer: String(fields.get('reviewer') ?? '').trim(),
+            english: packs[template][1],
+          }
+        : undefined;
+    if (
+      pack &&
+      (pack.reviewer.length < 2 ||
+        !fields.has('approved') ||
+        (language.trim().toLowerCase() !== 'english' && text.trim() === pack.english))
+    )
+      return fail('Confirm the language and local review before saving.');
+    if (callOn && (!phoneAllowed || callOn < date || callOn > due))
+      return fail('Check consent and choose a call date within the activity period.');
     lock(true);
     try {
       const skillId = reply?.skillId ?? linked?.id;
@@ -241,8 +284,12 @@ function FamilyRecord({
         ...(intervention ? { planId: intervention } : {}),
         ...(kind === 'Activity' ? { due } : {}),
         ...(reply ? { replyTo: reply.id } : {}),
+        ...(callOn ? { callOn } : {}),
+        ...(pack ? { pack } : {}),
       });
+      setTemplate('');
       edit('');
+      scheduleCall('');
       announce(kind + ' recorded. Check the family history for sync status.');
     } catch (e) {
       fail(
@@ -307,6 +354,7 @@ function FamilyRecord({
                 <select
                   value={course}
                   onChange={(e) => {
+                    resetPack();
                     select(e.target.value);
                     connect('');
                   }}
@@ -320,13 +368,26 @@ function FamilyRecord({
           </div>
           {kind !== 'Response' && skill?.subject === course && (
             <label className="lp-home-link">
-              <input type="checkbox" checked={link} onChange={(e) => toggle(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={link}
+                onChange={(e) => {
+                  resetPack();
+                  toggle(e.target.checked);
+                }}
+              />
               Link to {title(skill)}
             </label>
           )}
           {interventions.length > 0 && (
             <Field label="Related intervention">
-              <select value={plan?.id ?? ''} onChange={(e) => connect(e.target.value)}>
+              <select
+                value={plan?.id ?? ''}
+                onChange={(e) => {
+                  resetPack();
+                  connect(e.target.value);
+                }}
+              >
                 <option value="">Skill only</option>
                 {interventions.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -356,12 +417,21 @@ function FamilyRecord({
                 ))}
               </select>
             </Field>
+            <datalist id="family-languages">
+              {['English', 'Twi', 'Ewe', 'Dagbani'].map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
             <Field label="Language">
               <input
                 required
                 value={language}
                 maxLength={60}
-                onChange={(e) => speak(e.target.value)}
+                list="family-languages"
+                onChange={(e) => {
+                  resetPack();
+                  speak(e.target.value);
+                }}
               />
             </Field>
             <Field label="Date">
@@ -386,11 +456,44 @@ function FamilyRecord({
               </Field>
             )}
           </div>
+          {kind === 'Activity' && (
+            <>
+              {phoneAllowed && (
+                <Field
+                  label="Telephone follow-up (optional)"
+                  hint="Adds a reminder to the intervention dashboard."
+                >
+                  <input
+                    type="date"
+                    name="callOn"
+                    value={telephone}
+                    onChange={(e) => scheduleCall(e.target.value)}
+                    min={date > now ? date : now}
+                    max={due}
+                  />
+                </Field>
+              )}
+              <PackEditor
+                key={slot + language + template}
+                language={language}
+                history={history}
+                template={template}
+                select={(t, content) => {
+                  setTemplate(t);
+                  edit(content);
+                  const box = form.current?.elements.namedItem(
+                    'approved',
+                  ) as HTMLInputElement | null;
+                  if (box) box.checked = false;
+                }}
+              />
+            </>
+          )}
           <Field
             label={labels[kind]}
             hint={
               kind === 'Activity'
-                ? 'Only this activity text appears on the slip. Write in the family’s language and leave out marks, private notes and contact details.'
+                ? 'Write in the family’s language. Leave out marks, private notes and contact details. Picture packs include the English instructions.'
                 : 'Record a brief summary for staff. Avoid private contact details.'
             }
           >
@@ -400,7 +503,11 @@ function FamilyRecord({
               maxLength={1200}
               required
               value={text}
-              onChange={(e) => edit(e.target.value)}
+              onChange={(e) => {
+                edit(e.target.value);
+                const box = form.current?.elements.namedItem('approved') as HTMLInputElement | null;
+                if (box) box.checked = false;
+              }}
             />
           </Field>
           <div className="lp-home-row">
@@ -412,8 +519,11 @@ function FamilyRecord({
                   if (
                     !text.trim() ||
                     confirm('Replace this activity with an editable suggestion in English?')
-                  )
+                  ) {
+                    setTemplate('');
+                    speak('English');
                     edit(suggestion(subject, linked));
+                  }
                 }}
               >
                 <Lightbulb size={16} />
@@ -449,7 +559,7 @@ function FamilyRecord({
               </span>
             </div>
             <small>
-              {e.year} · {e.classId}
+              {e.year} · {e.originClass ?? e.classId}
               {linkedSkill && ' · ' + title(linkedSkill)}
               {e.planId && ' · Linked intervention'}
             </small>
@@ -459,6 +569,31 @@ function FamilyRecord({
               </p>
             )}
             <p>{e.message}</p>
+            {e.pack && (
+              <small>
+                {packs[e.pack.template][0]} · Reviewed by {e.pack.reviewer}
+              </small>
+            )}
+            {e.callOn &&
+              !e.originClass &&
+              !answered.has(e.id) &&
+              !history.some(
+                (r) =>
+                  r.delivery?.activity === e.id && r.channel === 'Phone' && r.date >= e.callOn!,
+              ) && (
+                <small>
+                  Telephone follow-up · {e.callOn}{' '}
+                  {phoneAllowed ? '' : ' · Confirm permission before calling'}
+                </small>
+              )}
+            {e.kind === 'Activity' &&
+              smsAllowed &&
+              pref?.channel === 'SMS' &&
+              !preferences.some((p) => p.pending) &&
+              !e.originClass &&
+              !e.pending &&
+              !answered.has(e.id) &&
+              e.year === year && <Reminder due={e.due!} />}
             {e.kind === 'Activity' && (
               <>
                 <small>
@@ -470,9 +605,12 @@ function FamilyRecord({
                   · Return by {e.due}
                 </small>
                 <div className="lp-home-row">
-                  {!answered.has(e.id) && e.year === year && e.classId === student.classId && (
-                    <Delivery activity={e} methods={safe} save={save} history={history} />
-                  )}
+                  {!e.originClass &&
+                    !answered.has(e.id) &&
+                    e.year === year &&
+                    e.classId === student.classId && (
+                      <Delivery activity={e} methods={safe} save={save} history={history} />
+                    )}
                   <Button type="button" variant="secondary" onClick={() => printSlip(e)}>
                     <Printer size={16} />
                     Print activity
@@ -594,7 +732,13 @@ function Preferences({
         <Field label="Safe contact method">
           <select name="method" defaultValue={pref?.channel ?? 'Paper'}>
             {channels
-              .filter((c) => !['Phone', 'SMS'].includes(c) || (access !== 'No phone' && permission))
+              .filter(
+                (c) =>
+                  !['Phone', 'SMS'].includes(c) ||
+                  (access !== 'No phone' &&
+                    permission &&
+                    !(access === 'Shared phone' && c === 'SMS')),
+              )
               .map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -626,6 +770,13 @@ function Delivery({
   methods: FamilyEntry['channel'][];
   save: Props['save'];
 }) {
+  const waitingForCall =
+    activity.callOn &&
+    methods.includes('Phone') &&
+    !history.some(
+      (e) =>
+        e.delivery?.activity === activity.id && e.channel === 'Phone' && e.date >= activity.callOn!,
+    );
   const last = history
     .filter((e) => e.delivery?.activity === activity.id)
     .sort((a, b) => b.delivery!.at.localeCompare(a.delivery!.at))[0]?.delivery;
@@ -668,7 +819,7 @@ function Delivery({
         Only an actual family response closes the activity. Oral feedback is welcome. Participation
         has no effect on marks.
       </p>
-      {last?.status !== 'Receipt confirmed' && (
+      {(last?.status !== 'Receipt confirmed' || waitingForCall) && (
         <form className="coord-row" onSubmit={submit}>
           <Field label="Contact method used">
             <select
@@ -683,7 +834,10 @@ function Delivery({
           <Field label="Delivery status">
             <select name="status">
               {statuses
-                .filter((s) => last?.status !== 'Delivered' || s === 'Receipt confirmed')
+                .filter(
+                  (s) =>
+                    waitingForCall || last?.status !== 'Delivered' || s === 'Receipt confirmed',
+                )
                 .map((s) => (
                   <option key={s}>{s}</option>
                 ))}

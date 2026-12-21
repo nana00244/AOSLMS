@@ -238,6 +238,15 @@ export function dashboard(
             a.missedStart = choice.document.start < day;
           }
         }
+        const handover = choices(scopedPlans, row.skill.id, year, 'Handover', term)[0];
+        if (
+          handover &&
+          (!choice || !a.decision || (handover.updatedAt ?? '') > (choice.updatedAt ?? ''))
+        ) {
+          a.ownerId = handover.document.ownerId;
+          a.event = (a.event ?? '') + '|' + handover.id;
+          a.evidence += ' · Handover approved';
+        }
         if (a.stage === 'Teach' && a.due && a.due < day) a.missedStart = true;
         a.needsDecision =
           a.categories.includes('gap') &&
@@ -255,6 +264,13 @@ export function dashboard(
     }
     for (const e of entries) {
       if (e.kind !== 'Activity' || answered.has(e.id)) continue;
+      const call =
+        e.callOn &&
+        e.year === year &&
+        !entries.some(
+          (row) =>
+            row.delivery?.activity === e.id && row.channel === 'Phone' && row.date >= e.callOn!,
+        );
       const skill = e.skillId && skillById.get(e.skillId);
       const params = new URLSearchParams({ student: id, tab: 'family', activity: e.id });
       if (skill && skill.subject === e.subject) params.set('skill', skill.id);
@@ -264,8 +280,8 @@ export function dashboard(
         subject: e.subject,
         topic: skill && skill.subject === e.subject ? title(skill) : 'Home activity',
         categories: ['all', 'family'],
-        stage: 'Family reply',
-        due: e.due,
+        stage: call ? 'Telephone follow-up' : 'Family reply',
+        due: call ? e.callOn : e.due,
         evidence: [
           'Home activity',
           e.date,
@@ -276,7 +292,7 @@ export function dashboard(
         ]
           .filter(Boolean)
           .join(' · '),
-        action: 'Record reply',
+        action: call ? 'Check consent and log call' : 'Record reply',
         href: '/learner-profile?' + params,
         profile: '/learner-profile?' + new URLSearchParams({ student: id }),
       });

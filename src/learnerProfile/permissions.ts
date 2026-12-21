@@ -4,6 +4,15 @@ import { emptyState } from '../emptyState.ts';
 export function profileAccess(user: User, room: string, subject?: string) {
   return user.active && (user.role === 'Administrator' || canTeach(user, room, subject));
 }
+// Only the server's recorded class transitions authorise historical continuity.
+export type Enrolment = Pick<import('../data.ts').Student, 'classId' | 'classHistory'>;
+export function handoverRoom(pupil: Enrolment | undefined, origin: string) {
+  if (
+    pupil &&
+    (pupil.classId === origin || pupil.classHistory?.some((move) => move.from === origin))
+  )
+    return pupil.classId;
+}
 export function visibleRecord(
   user: User,
   studentId: string,

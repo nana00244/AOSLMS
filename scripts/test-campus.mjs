@@ -222,6 +222,50 @@ try {
     assert.equal(moved.document.moves[0].reason, 'Learner absent');
     assert.equal(moved.document.reassessment, undefined);
     await assert.rejects(decide(update), { code: 'PT409' });
+    const relocate = async (room, history) =>
+      sql(
+        'update ' +
+          ns +
+          ".workspace_entries set value=value||jsonb_build_object('classId',$1::text,'classHistory',$2::jsonb) where section='students' and value->>'id'=$3",
+        [room, JSON.stringify(history), pupil],
+      );
+    const carried = {
+      ...update,
+      updatedAt: moved.updated_at,
+      classId: 'JHS 2',
+      document: { ...update.document, deliveredOn: move.to },
+    };
+    await assert.rejects(decide(carried), { code: 'PT409' });
+    await relocate('JHS 2', [{ from: 'JHS 1', date: '2026-01-06', year: setup.year, term: 1 }]);
+    await assert.rejects(decide({ ...carried, classId: 'JHS 1' }), { code: 'PT409' });
+    const continuing = await decide(carried);
+    assert.equal(continuing.class_id, 'JHS 1');
+    assert.equal(continuing.document.deliveredOn, move.to);
+    const assigned = await decide({
+      ...schedule,
+      id: crypto.randomUUID(),
+      classId: 'JHS 2',
+      document: {
+        ...schedule.document,
+        purpose: 'Handover',
+        route: 'Transfer support',
+        evidenceAt: result.recordedAt,
+      },
+    });
+    assert.equal(assigned.document.purpose, 'Handover');
+    await assert.rejects(
+      decide({
+        ...carried,
+        updatedAt: continuing.updated_at,
+        document: {
+          ...continuing.document,
+          lesson: 'Replace archived lesson',
+          reassessment: { ...result, date: '2026-01-15' },
+        },
+      }),
+      { code: 'PT409' },
+    );
+    await relocate('JHS 1', []);
     await assert.rejects(
       decide({
         ...update,

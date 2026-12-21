@@ -80,10 +80,15 @@ serveApi(async (request) => {
       return await plannerRequest(client, user, raw, recoveryIndicators);
     // The hub only needs enrolment. Reconstructing the entire workspace also loads every
     // grade and attachment and can time out before a learner can open an assignment.
-    const roster: { id: string; classId: string; status: string }[] = await rows(() =>
+    const roster: (import('../../../src/learnerProfile/permissions.ts').Enrolment & {
+      id: string;
+      status: string;
+    })[] = await rows(() =>
       client
         .from('workspace_entries')
-        .select('id:value->>id,classId:value->>classId,status:value->>status')
+        .select(
+          'id:value->>id,classId:value->>classId,status:value->>status,classHistory:value->classHistory',
+        )
         .eq('section', 'students')
         .order('entry_key'),
     );

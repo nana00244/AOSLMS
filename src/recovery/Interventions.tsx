@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { Approaches } from './Approaches';
+import type { Review as MethodReview } from './review';
 import { Download, Check } from 'lucide-react';
 import { Button, Field } from '../components/ui';
 import { Link } from 'react-router-dom';
@@ -32,6 +34,7 @@ type Shared = {
   classId: string;
 };
 type GroupProps = Shared & {
+  plans: Intervention[];
   focusGroup?: Group;
   groups: Group[];
   reviewer: string;
@@ -72,6 +75,7 @@ export function Groups(props: GroupProps) {
 }
 
 function Review({
+  plans,
   focusGroup,
   group,
   name,
@@ -100,6 +104,8 @@ function Review({
     ),
   );
   const earlier = prerequisite(skill);
+  const [review, setReview] = useState<MethodReview>();
+  const [activity, setActivity] = useState('');
   return (
     <details className="lr-details" open={focusGroup === group || undefined}>
       <summary>
@@ -126,7 +132,8 @@ function Review({
                   ownerId: user!.id,
                   teachOn,
                   skillId: skill.id,
-                  lesson: lesson.trim(),
+                  lesson: [lesson.trim(), activity].filter(Boolean).join('\n\n'),
+                  ...(review ? { review } : {}),
                   baseline,
                   reviewedOn: today(),
                   reviewedBy: reviewer,
@@ -179,6 +186,40 @@ function Review({
             </div>
           );
         })}
+        <Approaches
+          skill={skill}
+          plans={plans}
+          use={(r, a) => {
+            setReview(r);
+            setActivity(a);
+          }}
+        />
+        {review && (
+          <div className="lr-stack">
+            <p>
+              {review.probe} · {review.finding} · {review.note}
+            </p>
+            <Field label="Selected demonstration">
+              <textarea
+                rows={3}
+                maxLength={1000}
+                required
+                value={activity}
+                onChange={(e) => setActivity(e.target.value)}
+              />
+            </Field>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setReview(undefined);
+                setActivity('');
+              }}
+            >
+              Remove recommendation
+            </Button>
+          </div>
+        )}
         <Field label="Review and adapt the 20-minute lesson">
           <textarea
             required
@@ -270,6 +311,11 @@ function exportReport({ plans, name, classId, subject, provisional }: FollowProp
       'Next step',
       'Evidence confidence',
       'Evidence status',
+      'Method',
+      'Prerequisite',
+      'Finding',
+      'Reassessment feedback',
+      'Retention feedback',
     ],
     ...plans.map(({ document: d, studentId }) => {
       const skill = skillById.get(d.skillId)!;
@@ -299,6 +345,11 @@ function exportReport({ plans, name, classId, subject, provisional }: FollowProp
         nextStep(d).stage,
         evidenceQuality(d).label,
         provisional ? 'Local draft — awaiting confirmation' : 'School copy',
+        d.review?.method ?? '',
+        d.review?.probe ?? '',
+        d.review?.finding ?? '',
+        d.reassessment?.feedback ?? '',
+        d.retention?.feedback ?? '',
       ];
     }),
   ]);
@@ -459,7 +510,23 @@ function Plan({
         <h3>
           Approved by {d.reviewedBy} · {d.reviewedOn}
         </h3>
+        {plan.originClass && (
+          <small>Continued from {plan.originClass} · original approval preserved</small>
+        )}
+        {d.review && (
+          <p>
+            {d.review.probe} · {d.review.finding} · {d.review.note}
+          </p>
+        )}
         <p className="lr-lesson">{d.lesson}</p>
+        {[d.reassessment, d.retention].map(
+          (r, i) =>
+            r?.feedback && (
+              <small key={i}>
+                {i ? 'Retention' : 'Reassessment'} feedback · {r.feedback}
+              </small>
+            ),
+        )}
         <small>
           Evidence confidence · {evidenceQuality(d).label} · {evidenceQuality(d).detail}
         </small>

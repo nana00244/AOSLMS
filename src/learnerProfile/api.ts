@@ -11,6 +11,14 @@ export interface EvidenceSet {
   studentId: string;
   classId: string;
   plans: PlanRecord[];
+  recommendations?: {
+    subject: string;
+    skillId: string;
+    from: string;
+    reason: string;
+    route: string;
+    year: string;
+  }[];
   bece: Attempt[];
   attempts: HubAttempt[];
   years: GradeRow[];
@@ -74,7 +82,10 @@ export function syncFamily(owner: string): Promise<void> {
     const queue = await pendingFamily(owner);
     let sent = false;
     for (const item of queue.sort(
-      (a, b) => Number(!!(a.replyTo || a.delivery)) - Number(!!(b.replyTo || b.delivery)),
+      (a, b) =>
+        Number(!a.preference) - Number(!b.preference) ||
+        Number(!!(a.replyTo || a.delivery)) - Number(!!(b.replyTo || b.delivery)) ||
+        (a.preference?.at ?? '').localeCompare(b.preference?.at ?? ''),
     )) {
       try {
         await send(owner, familySchema.parse(item));

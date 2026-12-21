@@ -16,12 +16,12 @@ export const routes = [
 ] as const;
 export const decisionSchema = z.strictObject({
   kind: z.literal('decision'),
-  purpose: z.enum(['Gap', 'Baseline', 'Mastery']),
+  purpose: z.enum(['Gap', 'Baseline', 'Mastery', 'Handover']),
   year: z.string().min(1).max(30),
   term: z.number().int().min(1).max(3),
   skillId: z.string().min(1).max(200),
   ownerId: z.string().min(1).max(200),
-  route: z.enum([...routes, 'Mastery confirmed', 'More evidence needed']),
+  route: z.enum([...routes, 'Mastery confirmed', 'More evidence needed', 'Transfer support']),
   start: z.iso.date(),
   review: z.iso.date(),
   reason: z.string().trim().min(3).max(500),
@@ -33,7 +33,7 @@ export function choices(
   plans: PlanRecord[],
   skillId: string,
   year: string,
-  purpose: 'Baseline' | 'Gap' | 'Mastery',
+  purpose: 'Baseline' | 'Gap' | 'Mastery' | 'Handover',
   term?: number,
 ) {
   return plans
@@ -43,7 +43,7 @@ export function choices(
         p.document.purpose === purpose &&
         p.document.skillId === skillId &&
         p.document.year === year &&
-        (purpose === 'Gap' || !term || p.document.term === term),
+        (purpose === 'Gap' || purpose === 'Handover' || !term || p.document.term === term),
     )
     .sort((a, b) => (b.updatedAt ?? 'z').localeCompare(a.updatedAt ?? 'z'));
 }

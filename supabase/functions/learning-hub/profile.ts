@@ -4,11 +4,12 @@ import { json } from '../_shared/http.ts';
 import { classSubjects, type User } from '../../../src/data.ts';
 import { familySchema, validReply } from '../../../src/learnerProfile/familyModel.ts';
 import {
+  handoverRoom,
   archivedMarks,
   profileAccess,
   visibleRecord,
 } from '../../../src/learnerProfile/permissions.ts';
-import { planView, attemptView } from './study.ts';
+import { carriedPlan, planView, attemptView } from './study.ts';
 
 const text = z.string().trim().min(1).max(200);
 const request = z.discriminatedUnion('action', [
@@ -35,6 +36,8 @@ export async function profileRequest(
     .maybeSingle();
   if (roster.error) throw roster.error;
   if (!roster.data || roster.data.value.classId !== classId) return denied();
+  const pupil = roster.data.value;
+  const previous = (room: string) => room !== classId && !!handoverRoom(pupil, room);
   const journal = () => client.from('learner_family_entries');
   if (input.action === 'family-entry') {
     const e = input.entry;
@@ -48,6 +51,21 @@ export async function profileRequest(
     if (settings.error) throw settings.error;
     if (settings.data.value !== e.year)
       return json({ error: 'This entry belongs to another school year.' }, 409);
+    if (
+      e.callOn ||
+      ((e.kind === 'Activity' || e.delivery) && ['Phone', 'SMS'].includes(e.channel))
+    ) {
+      const latest = (await history('learner_family_entries', 'created_at')).find(
+        (r) => r.class_id === classId && r.document?.preference,
+      );
+      const consent = latest?.document.preference;
+      if (
+        !consent?.permission ||
+        consent.access === 'No phone' ||
+        (e.channel === 'SMS' && consent.access === 'Shared phone')
+      )
+        return denied();
+    }
     if (e.replyTo || e.delivery) {
       const other = await journal()
         .select('document')
@@ -58,7 +76,12 @@ export async function profileRequest(
       const original = other.data?.document;
       if (
         !original ||
-        !visibleRecord(user, studentId, classId, original) ||
+        (!visibleRecord(user, studentId, classId, original) &&
+          !(
+            previous(original.classId) &&
+            original.studentId === studentId &&
+            profileAccess(user, classId, original.subject)
+          )) ||
         (e.delivery && (original.year !== e.year || original.classId !== e.classId)) ||
         !validReply({ ...e, replyTo: e.replyTo ?? e.delivery?.activity }, original)
       )
@@ -74,14 +97,17 @@ export async function profileRequest(
       if (e.planId) {
         const plan = await client
           .from('learning_support_plans')
-          .select('document')
+          .select('document,class_id')
           .eq('id', e.planId)
           .eq('student_id', studentId)
-          .eq('class_id', classId)
           .eq('subject', e.subject)
           .maybeSingle();
         if (plan.error) throw plan.error;
-        if (plan.data?.document?.kind !== 'support' || plan.data.document.skillId !== e.skillId)
+        if (
+          !handoverRoom(pupil, plan.data?.class_id) ||
+          plan.data?.document?.kind !== 'support' ||
+          plan.data.document.skillId !== e.skillId
+        )
           return denied();
       }
     }
@@ -143,14 +169,57 @@ export async function profileRequest(
   return json({
     studentId,
     classId,
-    plans: plans.filter(visible).map(planView),
+    plans: plans.flatMap((r) => {
+      if (
+        previous(r.class_id) &&
+        r.student_id === studentId &&
+        profileAccess(user, classId, r.subject)
+      ) {
+        if (r.document?.kind === 'decision') return [];
+        return [carriedPlan(r, classId)];
+      }
+      return visible(r) ? [planView(r)] : [];
+    }),
+    recommendations: plans
+      .filter(
+        (r) =>
+          r.student_id === studentId &&
+          previous(r.class_id) &&
+          profileAccess(user, classId, r.subject) &&
+          r.document?.kind === 'decision',
+      )
+      .map((r) => ({
+        subject: r.subject,
+        skillId: r.document.skillId,
+        from: r.class_id,
+        reason: r.document.reason,
+        route: r.document.route,
+        year: r.document.year,
+      })),
     bece: bece.filter(visible).map(attemptView),
     contact: family
       .filter((r) => r.class_id === classId && r.document?.preference)
       .map((r) => r.document)
-      .sort((a, b) => b.preference.at.localeCompare(a.preference.at))
+
       .map(({ preference, language, channel, id }) => ({ preference, language, channel, id }))[0],
-    family: family.filter(visible).map((r) => r.document),
+    family: family.flatMap((r) => {
+      if (
+        previous(r.class_id) &&
+        r.student_id === studentId &&
+        profileAccess(user, classId, r.subject)
+      ) {
+        const d = r.document;
+        if (
+          d?.studentId !== studentId ||
+          d.classId !== r.class_id ||
+          d.subject !== r.subject ||
+          d.kind === 'Conversation'
+        )
+          return [];
+        return [{ ...d, originClass: r.class_id, classId }];
+      }
+      return visible(r) ? [r.document] : [];
+    }),
     years: archivedMarks(studentId, archives.data ?? []),
     attempts: practice
       .filter((r) => {

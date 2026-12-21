@@ -302,3 +302,27 @@ it('preserves open gaps for the learners left out of an approved group', () => {
   expect(rows.actions.find((a) => a.student === peer)?.needsDecision).toBe(true);
   expect(rows.actions.find((a) => a.student === learner)?.ownerId).toBe(user.id);
 });
+
+it('only the scheduled call or an actual reply clears the telephone reminder', () => {
+  const activity = { ...home, callOn: '2026-09-08' };
+  const contact = {
+    ...base,
+    kind: 'Conversation',
+    id: 'log',
+    date: '2026-09-08',
+    delivery: { activity: home.id, status: 'Delivered' },
+  };
+  const step = (channel) => view([], { family: [activity, { ...contact, channel }] }).actions[0];
+  expect(step('Paper')).toMatchObject({ stage: 'Telephone follow-up', due: '2026-09-08' });
+  expect(step('Phone')).toMatchObject({ stage: 'Family reply', due: '2026-09-10' });
+});
+it('uses the approved handover owner on a pending reassessment without changing its due date', () => {
+  const assignment = {
+    ...base,
+    id: 'new',
+    updatedAt: '2026-09-10T08:00:00Z',
+    document: { kind: 'decision', purpose: 'Handover', year, term: 1, skillId, ownerId: 'next' },
+  };
+  const step = view([check, plan({ ownerId: 'old' }), assignment]).actions[0];
+  expect(step).toMatchObject({ stage: 'Reassessment', due: '2026-09-10', ownerId: 'next' });
+});

@@ -25,7 +25,7 @@ const activity = {
   date: '2026-10-05',
   due: '2026-10-10',
 };
-function service() {
+function service(history = [], prior = [], contacts = []) {
   const records = [
     {
       student_id: 'one',
@@ -34,10 +34,12 @@ function service() {
       document: { message: 'Restricted' },
     },
   ];
+  records.push(...contacts);
   const rows = {
     learner_family_entries: records,
+    learning_support_plans: prior,
     workspace_entries: [
-      { section: 'students', value: { id: 'one', classId: 'JHS 1' } },
+      { section: 'students', value: { id: 'one', classId: 'JHS 1', classHistory: history } },
       { section: 'settings', entry_key: 'o:year', value: '2026/2027' },
     ],
     learning_hub_attempts: [
@@ -148,4 +150,56 @@ it('shares only contact preferences across assigned subjects and validates deliv
   };
   expect((await write({ ...evidence, skillId: 'sc1' })).status).toBe(403);
   expect((await write(evidence)).status).toBe(200);
+});
+
+it('rejects outbound phone activities and scheduled calls without recorded consent', async () => {
+  const call = service();
+  for (const entry of [
+    { ...activity, channel: 'SMS' },
+    { ...activity, callOn: '2026-10-07' },
+  ]) {
+    expect((await call({ action: 'family-entry', entry })).status).toBe(403);
+  }
+});
+
+it('carries open support, replies and recommendations only for verified prior rooms in the assigned subject', async () => {
+  const base = {
+    id: crypto.randomUUID(),
+    student_id: 'one',
+    class_id: 'B6',
+    subject: 'Mathematics',
+  };
+  const support = {
+    ...base,
+    document: { kind: 'support', skillId: 'm1', lesson: 'Share counters' },
+  };
+  const decision = {
+    ...base,
+    id: crypto.randomUUID(),
+    document: { kind: 'decision', skillId: 'm1', reason: 'Check with strips' },
+  };
+  const contact = { ...base, id: activity.id, document: { ...activity, classId: 'B6' } };
+  const call = service(
+    [{ from: 'B6' }],
+    [support, decision, { ...support, subject: 'Science' }, { ...support, class_id: 'B5' }],
+    [
+      contact,
+      { ...contact, document: { ...contact.document, kind: 'Conversation', message: 'private' } },
+    ],
+  );
+  const profile = await (await call({ action: 'learner-profile', ...learner })).json();
+  expect(profile.plans).toHaveLength(1);
+  expect(profile.plans[0]).toMatchObject({ originClass: 'B6', classId: 'JHS 1' });
+  expect(profile.recommendations[0].reason).toBe('Check with strips');
+  expect(profile.family).toHaveLength(1);
+  expect(profile.family[0].originClass).toBe('B6');
+  const { due, ...reply } = activity;
+  expect(
+    (
+      await call({
+        action: 'family-entry',
+        entry: { ...reply, id: crypto.randomUUID(), kind: 'Response', replyTo: activity.id },
+      })
+    ).status,
+  ).toBe(200);
 });

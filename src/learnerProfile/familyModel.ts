@@ -12,6 +12,14 @@ export const familySchema = z
     skillId: key.optional(),
     planId: z.uuid().optional(),
     replyTo: z.uuid().optional(),
+    callOn: z.iso.date().optional(),
+    pack: z
+      .strictObject({
+        template: z.enum(['count', 'share', 'story', 'sort', 'explain']),
+        reviewer: z.string().trim().min(2).max(100),
+        english: z.string().trim().min(3).max(800),
+      })
+      .optional(),
     preference: z
       .strictObject({
         access: z.enum(['No phone', 'Basic phone', 'Smartphone', 'Shared phone']),
@@ -38,9 +46,15 @@ export const familySchema = z
   .refine(
     (e) =>
       e.date <= today() &&
+      (!e.callOn ||
+        (e.kind === 'Activity' && e.callOn >= e.date && !!e.due && e.callOn <= e.due)) &&
+      (!e.pack ||
+        (e.kind === 'Activity' &&
+          (e.language.toLowerCase() === 'english' || e.pack.english !== e.message))) &&
       (!e.preference ||
         (e.kind === 'Conversation' &&
           (e.preference.access !== 'No phone' || !e.preference.permission) &&
+          !(e.preference.access === 'Shared phone' && e.channel === 'SMS') &&
           !e.delivery &&
           !e.skillId &&
           (!['SMS', 'Phone'].includes(e.channel) ||
@@ -50,7 +64,10 @@ export const familySchema = z
       (e.kind === 'Activity' ? !!e.due && e.due >= e.date : !e.due) &&
       (e.kind === 'Response') === !!e.replyTo,
   );
-export type FamilyEntry = z.infer<typeof familySchema> & { pending?: boolean };
+export type FamilyEntry = z.infer<typeof familySchema> & {
+  pending?: boolean;
+  originClass?: string;
+};
 export type FamilyLink = Pick<
   FamilyEntry,
   | 'id'
@@ -65,8 +82,9 @@ export type FamilyLink = Pick<
   | 'due'
   | 'kind'
   | 'pending'
+  | 'callOn'
   | 'delivery'
->;
+> & { channel?: FamilyEntry['channel'] };
 export function validReply(response: FamilyLink, activity?: FamilyLink) {
   return (
     !!activity &&

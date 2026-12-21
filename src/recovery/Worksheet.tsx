@@ -179,9 +179,12 @@ export function ScoreForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (count === '') return;
-        const date = String(new FormData(e.currentTarget).get('date'));
+        const form = new FormData(e.currentTarget);
+        const date = String(form.get('date'));
+        const feedback = form.get('feedback') as Result['feedback'];
         onSave({
           correct: Number(count),
+          ...(feedback ? { feedback } : {}),
           total,
           date,
           recordedAt: new Date().toISOString(),
@@ -208,6 +211,16 @@ export function ScoreForm({
           }}
         />
       </Field>
+      {stage !== 'Diagnostic' && (
+        <Field label="How well did the method work?">
+          <select name="feedback">
+            <option value="">No feedback</option>
+            <option>Helpful</option>
+            <option>Needs adapting</option>
+            <option>Try a different method</option>
+          </select>
+        </Field>
+      )}
       <details className="lr-details lr-missed">
         <summary>Mark missed questions (optional)</summary>
         <div className="lr-stack">

@@ -1,3 +1,5 @@
+import { handoverRoom, type Enrolment } from '../../../src/learnerProfile/permissions.ts';
+import { review, feedback } from '../../../src/recovery/review.ts';
 import { mappingSchema, beceSubject, evidenceSource } from '../../../src/recovery/mapping.ts';
 import { decisionSchema } from '../../../src/interventions/decisions.ts';
 import { validResult, reasons, schoolDay } from '../../../src/recovery/outcomes.ts';
@@ -47,6 +49,7 @@ const result = z
     total: z.number().int().positive().max(1000000),
     itemIds: z.array(text).min(1).max(5).optional(),
     mapping: mappingSchema.optional(),
+    feedback: feedback.optional(),
     formVersion: z.literal(1).optional(),
     missedIds: z.array(text).max(5).optional(),
   })
@@ -59,6 +62,7 @@ const document = z
     z
       .object({
         kind: z.literal('support'),
+        review: review.optional(),
         skillId: text,
         ownerId: id.optional(),
         teachOn: z.iso.date().optional(),
@@ -143,6 +147,12 @@ const schema = z.discriminatedUnion('action', [
     })
     .strict(),
 ]);
+export const carriedPlan = (row: any, room: string) => {
+  const plan = planView(row);
+  return row.class_id === room
+    ? plan
+    : { ...plan, originClass: row.class_id, classId: room, corrections: [] };
+};
 export const planView = (row: any) => ({
   id: row.id,
   classId: row.class_id,
@@ -168,7 +178,7 @@ const conflict = () => json({ error: 'This record has changed. Reload before try
 export async function studyRequest(
   client: SupabaseClient,
   user: User,
-  roster: Map<string, { classId: string; status?: string }>,
+  roster: Map<string, Enrolment & { status?: string }>,
   raw: unknown,
   skills: Map<string, { subject: string }>,
 ) {
@@ -191,13 +201,28 @@ export async function studyRequest(
       if (student) query = query.eq('student_id', user.studentId!);
       else if (user.role === 'Teacher') {
         if (!user.classes.length) return json([]);
-        query = query.in('class_id', user.classes);
+        const rooms = new Set(user.classes);
+        if (plans)
+          for (const pupil of roster.values())
+            if (user.classes.includes(pupil.classId))
+              for (const move of pupil.classHistory ?? []) rooms.add(move.from);
+        query = query.in('class_id', [...rooms]);
       }
       const { data, error } = await query.range(i, i + 499);
       if (error) throw error;
-      for (const row of data)
-        if (student ? row.student_id === user.studentId : allowed(row))
-          output.push(plans ? planView(row) : attemptView(row));
+      for (const row of data) {
+        if (plans) {
+          const pupil = roster.get(row.student_id),
+            room = handoverRoom(pupil, row.class_id);
+          if (
+            room &&
+            manages(user, room, row.subject) &&
+            (room === row.class_id || row.document.kind !== 'decision')
+          )
+            output.push(carriedPlan(row, room));
+        } else if (student ? row.student_id === user.studentId : allowed(row))
+          output.push(attemptView(row));
+      }
       if (data.length < 500) return json(output);
     }
   }
@@ -248,6 +273,13 @@ export async function studyRequest(
         400,
       );
     const today = new Date().toISOString().slice(0, 10);
+    if (
+      d.kind === 'support' &&
+      d.review?.priorId &&
+      (d.review.priorId === d.skillId || skills.get(d.review.priorId)?.subject !== p.subject)
+    )
+      return forbidden();
+    if (d.kind === 'check' && d.result.feedback) return forbidden();
     if (d.kind === 'check' && d.result.mapping) {
       const m = d.result.mapping;
       if (m.assignmentId || m.slot || m.year || d.result.itemIds || d.result.missedIds)
@@ -292,6 +324,8 @@ export async function studyRequest(
         (d.purpose !== 'Baseline' && !d.evidenceAt) ||
         (d.purpose === 'Mastery') !==
           ['Mastery confirmed', 'More evidence needed'].includes(d.route) ||
+        (d.purpose === 'Handover') !== (d.route === 'Transfer support') ||
+        (d.purpose === 'Handover' && (user.role !== 'Administrator' || user.id === d.ownerId)) ||
         (d.purpose === 'Mastery' && d.ownerId !== user.id) ||
         (d.purpose === 'Baseline') !== (d.route === 'Baseline check')
       )
@@ -360,7 +394,7 @@ export async function studyRequest(
     });
     if (error?.code === '23505' || error?.code === 'PT409') return conflict();
     if (error) throw error;
-    return json(planView(data));
+    return json(carriedPlan(data, p.classId));
   }
   const record = await client.from('bece_attempts').select('*').eq('id', input.id).maybeSingle();
   if (record.error) throw record.error;

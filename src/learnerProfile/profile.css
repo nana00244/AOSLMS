@@ -104,3 +104,19 @@
     font-size: 12px;
   }
 }
+
+.lp-handover article {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  border-top: 1px solid var(--school-blue-rule);
+  padding-block: 14px;
+}
+.lp-handover a {
+  text-decoration: underline;
+  color: var(--school-blue);
+}
+.lp-handover summary {
+  cursor: pointer;
+  font-weight: 600;
+}

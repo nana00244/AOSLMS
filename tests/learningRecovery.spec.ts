@@ -60,6 +60,13 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await button(/^Groups/).click();
   await page.context().setOffline(true);
   await recovery.locator('summary').filter({ hasText: 'Reteach' }).click();
+  await recovery.getByText('Prerequisite checks and practical activities').click();
+  await recovery.getByLabel('Quick prerequisite check').selectOption('2');
+  await recovery.getByLabel('Teacher finding').selectOption('Needs practice');
+  await recovery.getByLabel('What did learners show?').fill('Halves and sixths need matching.');
+  await recovery.getByLabel('Available materials').selectOption('Paper');
+  await button(/Use draw and show/).click();
+  await expect(recovery.getByLabel('Selected demonstration')).toHaveValue(/identical strips/);
   await recovery.getByLabel(/I have reviewed/).check();
   await button(/Approve and schedule/).click();
   await expect(recovery.getByText('Intervention effectiveness')).toBeVisible();
@@ -95,7 +102,9 @@ test('recovery links a paper result to individual teaching, practice and paired 
   await button(/^Follow-up/).click();
   await plan.click();
   await recovery.getByLabel(/Correct out of/).fill('3');
+  await recovery.getByLabel(/How well did/).selectOption('Helpful');
   await button(/Save reassessment/).click();
+  await expect(recovery.getByText('Reassessment feedback · Helpful')).toBeVisible();
   await expect(plan).toContainText('Retention');
   await expect(recovery.locator('.lr-sync')).toContainText('All local changes synced');
   await page.clock.setFixedTime(day(1));

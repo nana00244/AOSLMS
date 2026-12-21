@@ -88,7 +88,9 @@ export function EvidenceHistory({
                     {new Date(a.at).toLocaleString()} · {a.reason}
                   </p>
                 ))}
-              {result.mapping?.assignmentId ? (
+              {plan.originClass ? (
+                <small>Historical mark from {plan.originClass} · read only</small>
+              ) : result.mapping?.assignmentId ? (
                 <small>Correct this mark in the class score grid.</small>
               ) : result.mapping?.attemptId ? (
                 <small>Verified against the submitted mock.</small>

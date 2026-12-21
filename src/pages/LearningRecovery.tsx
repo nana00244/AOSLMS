@@ -534,7 +534,7 @@ function Workspace({
       {tab === 'Groups' && (
         <Groups
           focusGroup={focusGroup}
-          {...{ groups, name, run, persist, classId, reviewer, latest, check }}
+          {...{ plans, groups, name, run, persist, classId, reviewer, latest, check }}
           onSaved={() => setTab('Follow-up')}
         />
       )}

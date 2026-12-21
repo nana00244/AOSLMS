@@ -150,3 +150,21 @@ it('derives gap starts before compacting practice and drops earlier, unrelated a
   const cleared = await dashboardRequest(client, teacher, roster, bank, readRows);
   expect((await cleared.json()).gapStarts).toEqual([]);
 });
+
+it('projects a documented transfer to the assigned teacher and excludes the previous class teacher', async () => {
+  const pupils = [
+    {
+      ...person,
+      classHistory: [{ from: 'JHS 2', year: '2025/2026', term: 3, date: '2026-01-01' }],
+    },
+  ];
+  const get = async (classes) =>
+    (await dashboardRequest(client, { ...teacher, classes }, pupils, skills, read)).json();
+  const current = await get(['JHS 1']);
+  expect(current.plans.find((p) => p.id === 'prior')).toMatchObject({
+    classId: 'JHS 1',
+    originClass: 'JHS 2',
+    document: { lesson: '', reviewedBy: '' },
+  });
+  expect((await get(['JHS 2'])).plans).toEqual([]);
+});

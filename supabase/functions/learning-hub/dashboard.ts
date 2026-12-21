@@ -1,12 +1,16 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { User } from '../../../src/data.ts';
-import { profileAccess } from '../../../src/learnerProfile/permissions.ts';
+import {
+  handoverRoom,
+  type Enrolment,
+  profileAccess,
+} from '../../../src/learnerProfile/permissions.ts';
 import { json } from '../_shared/http.ts';
-import { planView } from './study.ts';
+import { carriedPlan, planView } from './study.ts';
 import { learnerSkills, openSince } from '../../../src/learnerProfile/skillsModel.ts';
 import type { HubAttempt } from '../../../src/learningHub/types.ts';
 
-type Pupil = { id: string; classId: string; status: string };
+type Pupil = Enrolment & { id: string; classId: string; status: string };
 
 // Reuse the profile's subject permissions, but only schedule work for the current class.
 // The caller cannot choose the roster or supply a list of pupils.
@@ -24,10 +28,11 @@ export async function dashboardRequest(
     .filter((s) => s.status === 'Active' && profileAccess(user, s.classId))
     .map(({ id, classId }) => ({ id, classId }));
   const rooms = new Map(pupils.map((p) => [p.id, p.classId]));
-  const allowed = (r: any) =>
-    rooms.get(r.student_id) === r.class_id &&
-    !!r.subject &&
-    profileAccess(user, r.class_id, r.subject);
+  const members = new Map(roster.filter((s) => rooms.has(s.id)).map((s) => [s.id, s]));
+  const allowed = (r: any) => {
+    const room = handoverRoom(members.get(r.student_id), r.class_id);
+    return !!room && !!r.subject && profileAccess(user, room, r.subject);
+  };
   const plans = [],
     family = [],
     attempts = [],
@@ -49,7 +54,13 @@ export async function dashboardRequest(
       const d = r.document;
       if (skills.get(d?.skillId)?.subject !== r.subject) return [];
       // Refresh reminder identity after a correction, without downloading private reasons.
-      const plan = { ...planView(r), corrections: [], correctedAt: r.corrections?.at(-1)?.at };
+      const room = rooms.get(r.student_id)!;
+      if (room !== r.class_id && d.kind === 'decision') return [];
+      const plan = {
+        ...carriedPlan(r, room),
+        corrections: [],
+        correctedAt: r.corrections?.at(-1)?.at,
+      };
       if (d.kind === 'withdrawn')
         return [{ ...plan, document: { kind: d.kind, skillId: d.skillId, previous: d.previous } }];
       if (d.kind === 'decision') return [plan];
@@ -82,7 +93,7 @@ export async function dashboardRequest(
             deliveredOn,
             reassessment,
             retention,
-            ownerId: d.ownerId,
+            ownerId: room === r.class_id ? d.ownerId : undefined,
             teachOn: d.teachOn,
             lesson: '',
             reviewedBy: '',
@@ -107,7 +118,7 @@ export async function dashboardRequest(
         {
           id,
           studentId,
-          classId,
+          classId: rooms.get(studentId)!,
           year,
           subject,
           skillId,
@@ -116,7 +127,8 @@ export async function dashboardRequest(
           date,
           due,
           replyTo,
-          ...(d.delivery ? { delivery: d.delivery } : {}),
+          ...(d.callOn && r.class_id === rooms.get(studentId) ? { callOn: d.callOn } : {}),
+          ...(d.delivery ? { delivery: d.delivery, channel: d.channel } : {}),
         },
       ];
     });

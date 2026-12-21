@@ -12,6 +12,7 @@ export interface Correction {
   actor: string;
 }
 export interface PlanRecord {
+  originClass?: string;
   id: string;
   studentId: string;
   classId: string;

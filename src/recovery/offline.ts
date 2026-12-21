@@ -155,7 +155,7 @@ export async function resolveChange(u: Owner, blocked: Change, replacement?: Cha
 async function send(u: Owner, c: Change) {
   const operationId = c.op;
   if (c.plan) {
-    const { corrections: _, correctedAt: __, ...plan } = c.plan;
+    const { originClass: _origin, corrections: _, correctedAt: __, ...plan } = c.plan;
     const saved: PlanRecord = await invokeBackend(
       'learning-hub',
       { action: 'save-plan', operationId, plan, reason: c.reason },

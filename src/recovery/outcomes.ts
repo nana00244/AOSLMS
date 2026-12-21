@@ -8,6 +8,7 @@ export const skillLabels = new Map(
   index.map(([id, subject, code, sub_strand]) => [id, { id, subject, code, sub_strand }]),
 );
 export type Result = {
+  feedback?: 'Helpful' | 'Needs adapting' | 'Try a different method';
   date: string;
   correct: number;
   total: number;
@@ -39,6 +40,7 @@ export type Move = {
   by: string;
 };
 export type Support = {
+  review?: import('./review.ts').Review;
   moves?: Move[];
   teachOn?: string;
   ownerId?: string;

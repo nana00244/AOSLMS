@@ -126,7 +126,7 @@ test('Learner profile joins skill progress, assessments, historical marks and BE
   await expect(root.getByText(/3\/5 · 60%/).first()).toBeVisible();
   await expect(root.getByText(/40 percentage points/)).toBeVisible();
   await root.getByText('Approved lesson').click();
-  await expect(root.getByText(/Use folded paper/)).toBeVisible();
+  await expect(root.locator('.uls-plan').getByText(/Use folded paper/)).toBeVisible();
   await click(/Assessments/);
   await root.getByLabel('Reporting period').selectOption('2025/2026 · Term 3');
   await expect(root.getByRole('cell', { name: '80', exact: true })).toBeVisible();
@@ -234,4 +234,72 @@ test('no-phone preferences and receipt survive offline sync without recording a 
     family.find((e) => e.kind === 'Activity')?.id,
   );
   expect(family.some((e) => e.kind === 'Response')).toBe(false);
+});
+
+test('Learner profile handover and reviewed local pack work offline and sync without private notes on paper', async ({
+  page,
+}) => {
+  const { root, click, family } = await school(page);
+  await root.getByText(/Start-of-year handover/).click();
+  await expect(root.locator('.lp-handover')).toContainText('Retention by 2026-10-26');
+  await click(/Assign new teacher/);
+  await expect(root.getByLabel('Responsible staff')).toBeVisible();
+  await click(/Family/);
+  await page.context().setOffline(true);
+  await root.getByLabel('Language', { exact: true }).fill('Twi');
+  await root.getByLabel('Picture and oral home pack').selectOption('share');
+  await click(/Load Twi draft/);
+  await expect(root.locator('.lp-home textarea').last()).toHaveValue(/krataa/);
+  await root
+    .getByLabel('Home activity', { exact: false })
+    .last()
+    .fill('Local wording supplied by school');
+  await root.getByLabel('Local language reviewer').fill('School reviewer');
+  await click(/Save activity/);
+  expect(family).toHaveLength(0);
+  await root.getByLabel(/I confirm that the named/).check();
+  await click(/Save activity/);
+  await expect(root.getByText(/Pending sync/).last()).toBeVisible();
+  await page.evaluate(() => {
+    window.print = () => {
+      const slip = document.querySelector('.lp-home-slip')!;
+      document.body.dataset.slip = slip.textContent ?? '';
+      document.body.dataset.pictures = String(slip.querySelectorAll('svg').length);
+    };
+  });
+  await click(/Print activity/);
+  const slip = await page.locator('body').getAttribute('data-slip');
+  expect(slip).toContain('Fold one piece');
+  expect(slip).toContain('Local wording');
+  expect(slip).not.toContain('School reviewer');
+  expect(await page.locator('body').getAttribute('data-pictures')).toBe('3');
+  await page.context().setOffline(false);
+  await click(/Refresh profile/);
+  await expect.poll(() => family.length).toBe(1);
+  expect(family[0].pack?.reviewer).toBe('School reviewer');
+});
+
+test('private-phone reminder and scheduled call use a consented family activity', async ({
+  page,
+}) => {
+  const { root, click, family } = await school(page);
+  await click(/Family/);
+  await root.getByText(/Family contact preferences/).click();
+  await root.getByLabel('Preferred home language').fill('English');
+  await root.getByLabel('Phone access').selectOption('Basic phone');
+  await root.getByLabel('Family permits calls or SMS').check();
+  await root.getByLabel('Safe contact method').selectOption('SMS');
+  await click(/Save preferences/);
+  const date = await root.getByLabel('Date', { exact: true }).inputValue();
+  expect(date).toMatch(/^20/);
+  await root.getByLabel(/Telephone follow-up/).fill(date);
+  await expect(root.getByLabel(/Telephone follow-up/)).toHaveValue(date);
+  await click(/Suggest activity/);
+  await click(/Save activity/);
+  await expect.poll(() => family.some((e) => e.callOn === date)).toBe(true);
+  await root.getByText('Optional SMS reminder').click();
+  await root.getByLabel(/checked the family/).check();
+  const link = root.getByRole('link', { name: 'Open SMS draft' });
+  await expect(link).toHaveAttribute('href', /^sms:\?body=/);
+  expect(await link.getAttribute('href')).not.toContain('Mathematics');
 });

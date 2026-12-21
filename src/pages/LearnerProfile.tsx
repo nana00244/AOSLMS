@@ -1,3 +1,4 @@
+import { Handover } from '../learnerProfile/Handover';
 import { DecisionHistory } from '../interventions/Coordination';
 import type { Decision } from '../interventions/decisions';
 import { PendingEvidence } from '../recovery/PendingEvidence';
@@ -318,6 +319,10 @@ function Profile({ student, user }: { student: Student; user: User }) {
                       </Button>
                     )}
                   </div>
+                  <Handover
+                    {...{ student, plans, attempts, waiting }}
+                    recommendations={snapshot?.recommendations?.filter((r) => allowed(r.subject))}
+                  />
                   <Skills {...{ student, plans, attempts, focus }} onFocus={select} />
                 </>
               ) : (
