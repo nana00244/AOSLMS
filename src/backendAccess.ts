@@ -1,4 +1,5 @@
 import { classOnDate, preserveTransfer } from './registerRoster.ts';
+import { buildReportMetrics, type ReportMetrics } from './reportMetrics.ts';
 import {
   courseworkAssessment,
   gradeKey,
@@ -138,12 +139,18 @@ function materialize(key: string, rows: Map<string, any>): any {
   if (key === 'settings' || key === 'classes' || key === 'version') return rows.get('singleton');
   return maps.has(key) ? Object.fromEntries(rows) : [...rows.values()];
 }
+const derivedFields = new Set([
+  'reportCoursework',
+  'formerRegisterStudents',
+  'verifiedReportMetrics',
+]);
+
 export function projectWorkspace(state: State, user: User): State {
   assertActiveUser(user);
   const result: any = emptyState();
   for (const [key, value] of Object.entries(state)) {
     if (key === 'version') continue;
-    if (key === 'reportCoursework' || key === 'formerRegisterStudents') continue;
+    if (derivedFields.has(key)) continue;
     result[key] = materialize(
       key,
       new Map(entries(key, value).filter(([id, row]) => readable(state, user, key, id, row))),
@@ -199,7 +206,30 @@ export function projectWorkspace(state: State, user: User): State {
     }
     if (Object.keys(totals).length) result.reportCoursework = totals;
   }
-  if (user.role === 'Student')
+  if (user.role === 'Student') {
+    // Compute ranks before filtering out classmates, returning only this pupil's results.
+    const pupil = state.students.find((student) => student.id === user.studentId);
+    if (pupil && result.verified.length) {
+      const reports: Record<string, ReportMetrics> = {};
+      const students = state.students.filter((s) => s.classId === pupil.classId);
+      const assignments = state.assignments.filter((a) => a.classId === pupil.classId);
+      const ids = new Set(assignments.map((a) => a.id));
+      const submissions = state.submissions.filter((s) => ids.has(s.assignmentId));
+      for (const term of [1, 2, 3]) {
+        const key = `${pupil.id}|${term}`;
+        if (!result.verified.includes(key)) continue;
+        const view = {
+          ...state,
+          students,
+          assignments,
+          submissions,
+          settings: { ...state.settings, term },
+        };
+        const metrics = buildReportMetrics(view, [pupil.classId]).get(pupil.id);
+        if (metrics) reports[key] = metrics;
+      }
+      result.verifiedReportMetrics = reports;
+    }
     result.assignments = result.assignments.map((a: any) => ({
       ...a,
       skillLinks: undefined,
@@ -210,6 +240,7 @@ export function projectWorkspace(state: State, user: User): State {
         ? Object.fromEntries(Object.entries(a.slotScores).filter(([id]) => id === user.studentId))
         : undefined,
     }));
+  }
   return result;
 }
 
@@ -222,7 +253,7 @@ export interface Change {
 export function changesBetween(before: State, after: State): Change[] {
   const changes: Change[] = [];
   for (const key of Object.keys(after)) {
-    if (key === 'logs' || key === 'reportCoursework' || key === 'formerRegisterStudents') continue; // Server-derived fields.
+    if (key === 'logs' || derivedFields.has(key)) continue;
     const oldRows = new Map(entries(key, (before as any)[key]));
     const newRows = new Map(entries(key, (after as any)[key]));
     for (const id of new Set([...oldRows.keys(), ...newRows.keys()])) {
@@ -250,13 +281,8 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
     let after = change.after;
     if (
       !Object.hasOwn(state, key) ||
-      [
-        'logs',
-        'version',
-        'teacherAssignments',
-        'reportCoursework',
-        'formerRegisterStudents',
-      ].includes(key)
+      derivedFields.has(key) ||
+      ['logs', 'version', 'teacherAssignments'].includes(key)
     )
       throw new Error('This record requires the account administration endpoint');
     const rows = new Map(entries(key, (next as any)[key]));

@@ -1,4 +1,5 @@
 import type { ReportConduct } from './reportAttitudes.ts';
+import type { ReportMetrics } from './reportMetrics.ts';
 import { previousSchoolDay } from './schoolDays.ts';
 export type Role = 'Administrator' | 'Teacher' | 'Student' | 'Accountant';
 export type AttendanceStatus = 'Present' | 'Late' | 'Absent' | 'Excused';
@@ -312,6 +313,8 @@ export interface State {
   grades: Record<string, Grade>;
   // Read-only totals for subjects whose individual assignments are private.
   reportCoursework?: Record<string, Pick<CourseworkAssessment, 'hasSba' | 'sba' | 'exam'>>;
+  /** Read-only class calculations for the signed-in pupil's verified reports. */
+  verifiedReportMetrics?: Record<string, ReportMetrics>;
   remarks: Record<string, string>;
   conduct: Record<string, ReportConduct>;
   verified: string[];
@@ -699,11 +702,18 @@ export function paid(state: State, id: string) {
     )
     .reduce((a, p) => a + p.amount, 0);
 }
-export function studentGrades(state: State, s: Student) {
+export function studentGrades(
+  state: State,
+  s: Student,
+  classCounts?: Map<string, Map<CourseworkCategory, number>>,
+) {
   return classSubjects(s.classId).map((subject) => {
     const key = gradeKey(s.id, state.settings.term, subject);
+    const counts = classCounts?.get(subject) ?? new Map<CourseworkCategory, number>();
+    classCounts?.set(subject, counts);
     const assessment =
-      state.reportCoursework?.[key] ?? courseworkAssessment(state, s.id, s.classId, subject);
+      state.reportCoursework?.[key] ??
+      courseworkAssessment(state, s.id, s.classId, subject, state.settings.term, counts);
     const saved = state.grades[key];
     const sba = assessment.hasSba && !saved?.reportSbaOverride ? assessment.sba : saved?.sba;
     const exam = saved ? saved.exam : assessment.exam;

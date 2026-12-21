@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seed, studentGrades, gradeKey, type User } from './data';
 import { applyChanges, changesBetween, projectWorkspace } from './backendAccess';
 import { workspaceSchema } from './validation';
+import { buildReportMetrics } from './reportMetrics';
 
 const base = seed();
 const first = base.students[0];
@@ -117,6 +118,41 @@ describe('server-side workspace access', () => {
     expect(
       view.assignments.every((a) => Object.keys(a.scores || {}).every((id) => id === first.id)),
     ).toBe(true);
+  });
+  it('returns only the pupil’s verified report with staff ranks and historical coursework', () => {
+    const state = structuredClone(base);
+    const peer = state.students.find((s) => s.classId === first.classId && s.id !== first.id)!;
+    const key = `${first.id}|2`;
+    state.settings.term = 1;
+    state.verified = [key, `${peer.id}|1`];
+    state.assignments = [first, peer].map((pupil, i) => ({
+      ...base.assignments[0],
+      id: `exercise-${i}`,
+      classId: first.classId,
+      subject: 'Mathematics',
+      term: 'Term 2',
+      category: 'Exercise',
+      points: 15,
+      scores: { [peer.id]: { score: 15 }, [pupil.id]: { score: 15 } },
+      slots: undefined,
+      slotScores: undefined,
+    }));
+    state.grades[gradeKey(first.id, 2, 'Mathematics')] = { sba: 45, exam: 30, remark: '' };
+    const view = projectWorkspace(state, student);
+    const staff = { ...state, settings: { ...state.settings, term: 2 } };
+    const expected = buildReportMetrics(staff, [first.classId]).get(first.id);
+    expect(view.assignments).toEqual([]);
+    expect(view.verifiedReportMetrics).toEqual({ [key]: expected });
+    expect(expected?.grades.find((g) => g.subject === 'Mathematics')).toMatchObject({
+      sba: 5,
+      exam: 30,
+    });
+    expect(changesBetween(view, { ...view, verifiedReportMetrics: {} })).toEqual([]);
+    expect(() =>
+      applyChanges(view, student, [{ collection: 'verifiedReportMetrics', id: key, after: {} }]),
+    ).toThrow();
+    state.verified = [`${peer.id}|1`];
+    expect(projectWorkspace(state, student).verifiedReportMetrics).toBeUndefined();
   });
   it('does not expose financial records to teachers', () => {
     const view = projectWorkspace(base, teacher);

@@ -6609,6 +6609,33 @@ td .person {
   display: grid;
   gap: 24px;
 }
+.student-report-view .report-zoom {
+  display: none;
+}
+@media screen {
+  @supports (zoom: calc(100cqi / 820px)) {
+    .student-report-view {
+      container-type: inline-size;
+    }
+    @container (width < 820px) {
+      .report-verification {
+        align-items: center;
+        padding: 8px 12px;
+      }
+      .student-report-view .report-zoom {
+        display: inline-flex;
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      .student-report-view .assessment-card-sheet {
+        width: 820px;
+      }
+      .report-print-stack[data-enlarged='false'] .assessment-card-sheet {
+        zoom: calc(100cqi / 820px);
+      }
+    }
+  }
+}
 .report-filters {
   flex-wrap: wrap;
 }

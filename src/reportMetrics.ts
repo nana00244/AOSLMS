@@ -1,4 +1,4 @@
-import { rank, studentGrades, type State } from './data';
+import { rank, studentGrades, type CourseworkCategory, type State } from './data.ts';
 
 export interface ReportMetrics {
   grades: ReturnType<typeof studentGrades>;
@@ -10,13 +10,17 @@ export interface ReportMetrics {
 /** One grade calculation per class member, reused across every report and rank. */
 export function buildReportMetrics(state: State, classIds: readonly string[]) {
   const included = new Set(classIds);
+  // Reuse the class-wide coursework denominators for each subject in this term.
+  const counts = new Map<string, Map<string, Map<CourseworkCategory, number>>>();
   const classes = new Map<
     string,
     { id: string; grades: ReportMetrics['grades']; average: number }[]
   >();
   for (const student of state.students) {
     if (!included.has(student.classId)) continue;
-    const grades = studentGrades(state, student);
+    const classCounts = counts.get(student.classId) ?? new Map();
+    counts.set(student.classId, classCounts);
+    const grades = studentGrades(state, student, classCounts);
     const complete = grades.filter((grade) => grade.complete);
     const average = complete.length
       ? complete.reduce((sum, grade) => sum + grade.sba + grade.exam, 0) / complete.length

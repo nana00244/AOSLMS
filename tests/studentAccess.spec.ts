@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { emptyState } from '../src/emptyState';
+import { classSubjects, gradeKey } from '../src/data';
 import { applyChanges, projectWorkspace } from '../src/backendAccess';
 import { workspaceSchema } from '../src/validation';
 
@@ -93,9 +94,23 @@ test('admin saves a name correction with blank dates and can clear all previousl
 
 test('student views drafts but only verified reports can print or save PDF', async ({ page }) => {
   const backend = await fixture(page, 'Student');
+  const state = backend.state();
+  state.settings.year = '2026/2027';
+  state.settings.reportStamps = { '2026/2027|2': './crest.svg' };
+  state.students.push({ ...state.students[0], id: 'S2', name: 'Private Classmate' });
+  for (const subject of classSubjects('BS 1')) {
+    state.grades[gradeKey('S1', 2, subject)] ??= { sba: 25, exam: 35, remark: '' };
+    state.grades[gradeKey('S2', 2, subject)] = { sba: 50, exam: 50, remark: '' };
+  }
+  state.remarks['S1|2'] = 'Great progress this term.';
+  state.conduct['S1|2'] = { attitudes: { conduct: 'EXEMPLARY' }, promotedTo: 'BS 2' };
+  state.attendance['2026-10-19|2|S1'] = 'Present';
   await page.goto('/#/student/report-cards');
   const print = page.getByRole('button', { name: 'Print / Save PDF', exact: true });
   const report = page.locator('.student-report-view');
+  const sheet = report.locator('.assessment-card-sheet');
+  await expect(report.locator('.student-report-heading')).toContainText('Unverified');
+  await expect(sheet).toHaveCount(0);
   await expect(report).toContainText('Draft feedback');
   await expect(report).toContainText('Unverified · View only');
   await expect(print).toBeDisabled();
@@ -105,6 +120,20 @@ test('student views drafts but only verified reports can print or save PDF', asy
   await page.emulateMedia({ media: 'screen' });
   await expect(report).toBeVisible();
   await page.getByLabel('Report term', { exact: true }).selectOption('2');
+  await expect(sheet).toContainText('BASIC SCHOOL ASSESSMENT CARD');
+  await expect(report.locator('.student-report-heading')).toHaveCount(0);
+  await expect(sheet).toContainText('Term 2 (2026/2027)');
+  await expect(sheet).toContainText('2nd of 2');
+  await expect(
+    sheet.locator('tr').filter({ hasText: 'English Language' }).locator('td'),
+  ).toHaveText(['English Language', '35', '45', '80', '2nd', 'Verified feedback']);
+  await expect(sheet).toContainText('TOTAL / AGGREGATE');
+  await expect(sheet).toContainText('EXEMPLARY');
+  await expect(sheet).toContainText('ATTENDANCE: 1 OUT OF 1 SESSIONS');
+  await expect(sheet).toContainText('PROMOTED TO: BS 2');
+  await expect(sheet).toContainText('Great progress this term.');
+  await expect(sheet.getByAltText('Official school stamp for 2026/2027, term 2')).toBeVisible();
+  await expect(report).not.toContainText('Private Classmate');
   await expect(report).toContainText('Verified feedback');
   await expect(report).toContainText('Verified by the school');
   await expect(print).toBeEnabled();
@@ -119,11 +148,21 @@ test('student views drafts but only verified reports can print or save PDF', asy
   await expect(report.locator('.print-area')).toBeVisible();
   await expect(report.getByText('Verified feedback')).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const preview = report.locator('.report-print-stack');
+  const overflow = () => preview.evaluate((el) => el.scrollWidth - el.clientWidth);
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
+  await report.getByRole('button', { name: 'Enlarge' }).click();
+  await expect.poll(overflow).toBeGreaterThan(0);
+  await report.getByRole('button', { name: 'Fit to screen' }).click();
+  await expect.poll(overflow).toBeLessThanOrEqual(1);
   // Revoking verification must restore view-only access after the next load.
   backend.state().verified = [];
   backend.state().settings.term = 2;
   await page.reload();
   await expect(report).toContainText('Verified feedback');
+  await expect(sheet).toHaveCount(0);
+  await expect(report.locator('.student-report-heading')).toContainText('Unverified');
   await expect(print).toBeDisabled();
   await page.emulateMedia({ media: 'print' });
   await expect(report.locator('.print-area')).toBeHidden();

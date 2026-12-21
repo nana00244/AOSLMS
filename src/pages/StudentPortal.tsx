@@ -34,6 +34,9 @@ import {
 import { CertificateStudio } from './CertificateStudio';
 import { financeService } from '../services/financeService';
 import { reportCardService } from '../services/reportCardService';
+import { ReportSheet, waitForReportImages } from '../components/ReportSheet';
+import { termRegister } from '../attendanceSummary';
+import { preparePhotoUrls } from '../photoUrls';
 import { downloadLearningFile, uploadLearningFile } from '../backend';
 import { isSupabaseConfigured } from '../supabase';
 
@@ -449,12 +452,13 @@ export function StudentFees() {
 }
 
 export function ReportCardView() {
-  const { data, ownId } = useStore();
+  const { data, ownId, notify } = useStore();
   const reports = reportCardService.getReportCardsForStudent(data, ownId);
+  const [enlarged, setEnlarged] = useState(false);
   const [term, setTerm] = useState(data.settings.term);
   const report = reports.find((item) => item.term === term) || reports[0];
-  if (!data.students.some((student) => student.id === ownId))
-    return <Empty title="Student profile unavailable" />;
+  const student = data.students.find((student) => student.id === ownId);
+  if (!student) return <Empty title="Student profile unavailable" />;
   if (!report)
     return (
       <>
@@ -496,8 +500,18 @@ export function ReportCardView() {
             </select>
             <Button
               disabled={!report.certified}
-              onClick={() => {
-                if (report.certified) window.print();
+              onClick={async () => {
+                if (!report.certified) return;
+                const sheet = document.querySelector('.student-report-view .assessment-card-sheet');
+                try {
+                  await preparePhotoUrls([student.photo]);
+                  await waitForReportImages();
+                  if (sheet?.isConnected) window.print();
+                } catch {
+                  notify(
+                    'Your photo could not be loaded. Check your connection and try printing again.',
+                  );
+                }
               }}
             >
               <Printer size={16} /> Print / Save PDF
@@ -505,76 +519,88 @@ export function ReportCardView() {
           </>
         }
       />
-      {!report.certified && (
-        <p role="status" className="notice">
-          This report is unverified and may change. You can view it now. Printing and downloading
-          will be available after the school verifies it.
-        </p>
+      {report.certified ? (
+        <>
+          <div className="notice report-verification">
+            <CheckCircle2 size={16} /> Verified by the school
+            <Button
+              variant="secondary"
+              className="report-zoom"
+              onClick={() => setEnlarged(!enlarged)}
+            >
+              {enlarged ? 'Fit to screen' : 'Enlarge'}
+            </Button>
+          </div>
+          <div className="report-print-stack print-area" data-enlarged={enlarged}>
+            <ReportSheet
+              key={report.id}
+              data={{ ...data, settings: { ...data.settings, term: report.term } }}
+              student={student}
+              metrics={data.verifiedReportMetrics?.[report.id]}
+              attendance={termRegister(data, report.term).summary(student, data.conduct[report.id])}
+            />
+          </div>
+        </>
+      ) : (
+        <>
+          <p role="status" className="notice">
+            This report is unverified and may change. You can view it now. Printing and downloading
+            will be available after the school verifies it.
+          </p>
+          <Card className="student-print-area print-area">
+            <div className="student-report-heading">
+              <img src={data.settings.crest || './crest.svg'} alt="School crest" width="50" />
+              <div>
+                <h2>{data.settings.name}</h2>
+                <p>Unverified Terminal Report Card · Academic year {report.year}</p>
+              </div>
+            </div>
+            <div className="student-report-summary">
+              <Person name={report.studentName} sub={`${ownId} · ${report.classId}`} />
+              <strong>
+                {report.overall === null
+                  ? 'Overall pending'
+                  : `Overall: ${report.overall.toFixed(1)}% · Grade ${report.overallGrade}`}
+              </strong>
+            </div>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>SBA / 50</th>
+                    <th>Terminal exam / 50</th>
+                    <th>Total / 100</th>
+                    <th>Grade</th>
+                    <th>Teacher remark</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.subjects.map((g) => (
+                    <tr key={g.subject}>
+                      <td>{g.subject}</td>
+                      <td>{g.sba ?? '—'}</td>
+                      <td>{g.exam ?? '—'}</td>
+                      <td>
+                        <strong>{g.total ?? '—'}</strong>
+                      </td>
+                      <td>{g.grade}</td>
+                      <td>{g.remark || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {report.teacherRemark && (
+              <div className="student-teacher-remark">
+                <strong>Teacher’s remark</strong>
+                <p>{report.teacherRemark}</p>
+              </div>
+            )}
+            <p className="student-certified">Unverified · View only</p>
+          </Card>
+        </>
       )}
-      <Card className="student-print-area print-area">
-        <div className="student-report-heading">
-          <img src={data.settings.crest || './crest.svg'} alt="School crest" width="50" />
-          <div>
-            <h2>{data.settings.name}</h2>
-            <p>
-              {report.certified ? 'Official' : 'Unverified'} Terminal Report Card · Academic year{' '}
-              {report.year}
-            </p>
-          </div>
-          {report.certified && <ShieldCheck size={28} />}
-        </div>
-        <div className="student-report-summary">
-          <Person name={report.studentName} sub={`${ownId} · ${report.classId}`} />
-          <strong>
-            {report.overall === null
-              ? 'Overall pending'
-              : `Overall: ${report.overall.toFixed(1)}% · Grade ${report.overallGrade}`}
-          </strong>
-        </div>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Subject</th>
-                <th>SBA / 50</th>
-                <th>Terminal exam / 50</th>
-                <th>Total / 100</th>
-                <th>Grade</th>
-                <th>Teacher remark</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.subjects.map((g) => (
-                <tr key={g.subject}>
-                  <td>{g.subject}</td>
-                  <td>{g.sba ?? '—'}</td>
-                  <td>{g.exam ?? '—'}</td>
-                  <td>
-                    <strong>{g.total ?? '—'}</strong>
-                  </td>
-                  <td>{g.grade}</td>
-                  <td>{g.remark || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {report.teacherRemark && (
-          <div className="student-teacher-remark">
-            <strong>Teacher’s remark</strong>
-            <p>{report.teacherRemark}</p>
-          </div>
-        )}
-        <p className="student-certified">
-          {report.certified ? (
-            <>
-              <CheckCircle2 size={16} /> Verified by the school
-            </>
-          ) : (
-            'Unverified · View only'
-          )}
-        </p>
-      </Card>
     </div>
   );
 }
