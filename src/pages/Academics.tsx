@@ -4,6 +4,7 @@ import { termRegister } from '../attendanceSummary';
 import { OfficialStamp, ReportSheet, waitForReportImages } from '../components/ReportSheet';
 import { ClassSignatureEditor } from '../components/ClassSignatureEditor';
 import { useEffect, useMemo, useState } from 'react';
+import { classTotals } from '../classTotals';
 import { courseworkCellChanged } from '../courseworkGrid';
 import { buildReportMetrics } from '../reportMetrics';
 import { flushSync } from 'react-dom';
@@ -69,9 +70,21 @@ import {
   Tabs,
 } from '../components/ui';
 import { MappingGrid } from '../recovery/MappingGrid';
+const subjectLabels: Record<string, string> = {
+  sub_math: 'Math',
+  sub_eng: 'Eng',
+  sub_sci: 'Sci',
+  sub_rme: 'RME',
+  sub_hist: 'Hist',
+  sub_soc: 'Soc',
+  sub_twi: 'Twi',
+  sub_cad: 'CAD',
+  sub_ict: 'ICT',
+};
+
 export function Coursework() {
   const [importOpen, setImportOpen] = useState(false);
-  const { data, role, ownId, allowedClasses, me, update, notify } = useStore();
+  const { data, role, ownId, allowedClasses, user, update, notify } = useStore();
   const [cls, setCls] = useState(allowedClasses[0] || ''),
     [create, setCreate] = useState(false),
     [active, setActive] = useState(''),
@@ -89,9 +102,8 @@ export function Coursework() {
     [submit, setSubmit] = useState<Assignment | null>(null);
   const student = role === 'Student';
   const canManageCoursework = role === 'Administrator' || role === 'Teacher';
-  const viewerUser = data.users.find((user) => user.name === me);
   const isAdministrator = role === 'Administrator';
-  const classAllowedSubjectsMap = viewerUser?.classAllowedSubjects || {};
+  const classAllowedSubjectsMap = user?.classAllowedSubjects || {};
   const hasClassAccess = (classId: string) => isAdministrator || allowedClasses.includes(classId);
   const hasSubjectAccess = (classId: string, subject: string) => {
     if (!classSubjects(classId).includes(subject)) return false;
@@ -234,10 +246,19 @@ export function Coursework() {
   const scoreSubject = scoreSubjects.includes(scoreSubjectSelection)
     ? scoreSubjectSelection
     : scoreSubjects[0];
+  const canViewTotals =
+    canManageCoursework &&
+    allowedClasses.includes(cls) &&
+    classSubjects(cls).every((subject) => hasSubjectAccess(cls, subject));
+  const showTotals = canViewTotals && scoreSubjectSelection === 'class-totals';
+  const matrix = useMemo(
+    () => (showTotals ? classTotals(data, cls) : null),
+    [showTotals, data, cls],
+  );
   const scorebookRows = useMemo(
     () =>
       data.students
-        .filter((pupil) => pupil.classId === cls && (!student || pupil.id === ownId))
+        .filter((pupil) => !showTotals && pupil.classId === cls && (!student || pupil.id === ownId))
         .map((pupil) => {
           const assessment = courseworkAssessment(data, pupil.id, cls, scoreSubject);
           return { pupil, assessment, score: assessment.total ?? 0 };
@@ -251,10 +272,23 @@ export function Coursework() {
       student,
       ownId,
       scoreSubject,
+      showTotals,
     ],
   );
   const rankedScores = scorebookRows.map((row) => row.score);
-  const scorebookExport = () =>
+  const scorebookExport = () => {
+    if (matrix) {
+      csv(`class-totals-${cls}-term-${data.settings.term}.csv`, [
+        ['Student', ...matrix.subjects, 'Total', 'Position'],
+        ...matrix.rows.map(({ pupil, scores, total, position }) => [
+          pupil.name,
+          ...scores.map((score) => score ?? ''),
+          total ?? '',
+          position ?? '',
+        ]),
+      ]);
+      return;
+    }
     csv(
       `coursework-scorebook-${cls.toLowerCase().replace(/\s+/g, '-')}-${scoreSubject.toLowerCase().replace(/\s+/g, '-')}.csv`,
       [
@@ -290,6 +324,7 @@ export function Coursework() {
         ]),
       ],
     );
+  };
   const selected = assignments.find((a) => a.id === active) || assignments[0];
   const submissions = data.submissions.filter(
     (s) => s.assignmentId === selected?.id && (!student || s.studentId === ownId),
@@ -1008,15 +1043,26 @@ export function Coursework() {
       <Card className="coursework-scorebook-card">
         <div className="section-heading">
           <CardTitle
-            title={student ? 'My SBA scorebook' : 'SBA consolidated scorebook'}
-            description="Graded work is grouped into five SBA categories, scaled to 15 points each, then combined with the terminal exam on a 50/50 basis."
+            title={
+              matrix
+                ? `${cls} · Term ${data.settings.term} · Class totals`
+                : student
+                  ? 'My SBA scorebook'
+                  : 'SBA consolidated scorebook'
+            }
+            description={
+              matrix
+                ? 'Each subject combines SBA /50 and exam /50. Totals and positions include only subjects with both marks.'
+                : 'Graded work is grouped into five SBA categories, scaled to 15 points each, then combined with the terminal exam on a 50/50 basis.'
+            }
           />
           <div className="row-actions">
             <select
               aria-label="Scorebook subject"
-              value={scoreSubject}
+              value={matrix ? 'class-totals' : scoreSubject}
               onChange={(e) => setScoreSubjectSelection(e.target.value)}
             >
+              {canViewTotals && <option value="class-totals">Class totals · All subjects</option>}
               {scoreSubjects.map((subject) => (
                 <option key={subject}>{subject}</option>
               ))}
@@ -1029,55 +1075,104 @@ export function Coursework() {
             )}
           </div>
         </div>
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>EXE /15</th>
-                <th>HW /15</th>
-                <th>GW /15</th>
-                <th>Quiz /15</th>
-                <th>PW /15</th>
-                <th>Raw SBA /75</th>
-                <th>SBA /50</th>
-                <th>Exam /100</th>
-                <th>Exam /50</th>
-                <th>Total /100</th>
-                <th>Grade</th>
-                <th>Position</th>
-              </tr>
-            </thead>
-            <tbody>
-              {scorebookRows.map(({ pupil, assessment }) => (
-                <tr key={pupil.id}>
-                  <td>
-                    <Person name={pupil.name} />
-                  </td>
-                  {(['Exercise', 'Homework', 'Groupwork', 'Quiz', 'Project'] as const).map(
-                    (category) => (
-                      <td key={category}>
-                        {assessment.categories[category] === null
-                          ? '—'
-                          : Number(assessment.categories[category].toFixed(2))}
+        {matrix ? (
+          matrix.rows.length ? (
+            <div className="table-scroll coursework-grid-scroll">
+              <table
+                className="coursework-grid-table class-totals"
+                aria-label={`${cls} Term ${data.settings.term} class totals`}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col" className="coursework-grid-student">
+                      Student
+                    </th>
+                    {matrix.subjects.map((subject) => (
+                      <th scope="col" key={subject} title={subject} aria-label={subject}>
+                        {subjectLabels[courseworkSubjectId(subject)] ?? subject}
+                      </th>
+                    ))}
+                    <th scope="col">Total</th>
+                    <th scope="col">Position</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matrix.rows.map(({ pupil, scores, total, position }) => (
+                    <tr key={pupil.id}>
+                      <th scope="row" className="coursework-grid-student">
+                        {pupil.name}
+                      </th>
+                      {scores.map((score, index) => (
+                        <td key={matrix.subjects[index]}>{score ?? '—'}</td>
+                      ))}
+                      <td>
+                        <strong>{total ?? '—'}</strong>
                       </td>
-                    ),
-                  )}
-                  <td>{Number((assessment.rawSba ?? 0).toFixed(2))}</td>
-                  <td>{assessment.sba ?? 0}</td>
-                  <td>{assessment.examRaw ?? '—'}</td>
-                  <td>{assessment.exam ?? '—'}</td>
-                  <td>
-                    <strong>{assessment.total ?? 0}</strong>
-                  </td>
-                  <td>{assessment.grade}</td>
-                  <td>{ordinal(rank(assessment.total ?? 0, rankedScores))}</td>
+                      <td>
+                        <strong>{position ?? '—'}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <Empty
+              title="No students in this class"
+              text="Select another coursework class to see its totals."
+            />
+          )
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>EXE /15</th>
+                  <th>HW /15</th>
+                  <th>GW /15</th>
+                  <th>Quiz /15</th>
+                  <th>PW /15</th>
+                  <th>Raw SBA /75</th>
+                  <th>SBA /50</th>
+                  <th>Exam /100</th>
+                  <th>Exam /50</th>
+                  <th>Total /100</th>
+                  <th>Grade</th>
+                  <th>Position</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!scorebookRows.some(({ assessment }) => assessment.total !== null) && (
+              </thead>
+              <tbody>
+                {scorebookRows.map(({ pupil, assessment }) => (
+                  <tr key={pupil.id}>
+                    <td>
+                      <Person name={pupil.name} />
+                    </td>
+                    {(['Exercise', 'Homework', 'Groupwork', 'Quiz', 'Project'] as const).map(
+                      (category) => (
+                        <td key={category}>
+                          {assessment.categories[category] === null
+                            ? '—'
+                            : Number(assessment.categories[category].toFixed(2))}
+                        </td>
+                      ),
+                    )}
+                    <td>{Number((assessment.rawSba ?? 0).toFixed(2))}</td>
+                    <td>{assessment.sba ?? 0}</td>
+                    <td>{assessment.examRaw ?? '—'}</td>
+                    <td>{assessment.exam ?? '—'}</td>
+                    <td>
+                      <strong>{assessment.total ?? 0}</strong>
+                    </td>
+                    <td>{assessment.grade}</td>
+                    <td>{ordinal(rank(assessment.total ?? 0, rankedScores))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!matrix && !scorebookRows.some(({ assessment }) => assessment.total !== null) && (
           <p className="muted">Grade submissions for {scoreSubject} to populate this scorebook.</p>
         )}
       </Card>

@@ -45,6 +45,39 @@ body,
 .coursework-grid-table thead .coursework-grid-student {
   z-index: 4;
 }
+.coursework-scorebook-card > .section-heading {
+  padding: 16px 20px 0;
+  flex-wrap: wrap;
+}
+.coursework-scorebook-card .row-actions {
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 8px;
+}
+.coursework-scorebook-card select {
+  max-width: 100%;
+}
+.class-totals :is(th, td) {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.class-totals :is(th, td):not(:first-child) {
+  width: auto;
+  min-width: 58px;
+  text-align: center;
+}
+.class-totals tbody th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+  border-top: 0;
+}
+.class-totals td:nth-last-child(-n + 2) {
+  background: color-mix(in srgb, var(--navy) 7%, transparent);
+}
 .coursework-grid-table .person {
   gap: 10px;
 }

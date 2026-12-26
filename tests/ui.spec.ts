@@ -10,6 +10,65 @@ async function login(page: Page, role: Role = 'Administrator') {
   return backends.get(page)!;
 }
 
+test('class totals follow the coursework class and export the displayed ranking', async ({
+  page,
+}) => {
+  const state = seed();
+  await mockWorkspace(page, state);
+  await page.goto('/#/coursework');
+  const subject = page.getByLabel('Scorebook subject');
+  await subject.selectOption('class-totals');
+  const sheet = page.locator('.class-totals');
+  await expect(sheet.getByRole('columnheader', { name: 'History' })).toBeVisible();
+  const cls = state.classes[2];
+  await page.getByLabel('Coursework class', { exact: true }).selectOption(cls);
+  await expect(sheet.getByRole('columnheader', { name: 'Social Studies' })).toBeVisible();
+  const pupils = state.students.filter((pupil) => pupil.classId === cls);
+  const rows = sheet.locator('tbody tr');
+  await expect(rows).toHaveCount(pupils.length);
+  const first = await rows.first().locator('th, td').allTextContents();
+  expect(pupils.map((pupil) => pupil.name)).toContain(first[0]);
+  expect(first.at(-1)).toBe('1st');
+  expect(Number(first.at(-2))).toBe(first.slice(1, -2).reduce((sum, n) => sum + Number(n), 0));
+  const download = page.waitForEvent('download');
+  await page
+    .locator('.coursework-scorebook-card')
+    .getByRole('button', { name: 'Export CSV' })
+    .click();
+  const file = await download;
+  const { readFile } = await import('node:fs/promises');
+  const csv = await readFile(await file.path(), 'utf8');
+  expect(csv.split('\r\n')[1]).toBe(first.map((cell) => `"${cell}"`).join(','));
+  await page
+    .locator('.coursework-scorebook-card')
+    .screenshot({ path: 'test-results/class-totals.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.coursework-scorebook-card').screenshot({
+    path: 'test-results/class-totals-mobile.png',
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await subject.selectOption('Mathematics');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'SBA /50', exact: true })).toBeVisible();
+});
+
+test('class totals are hidden from students and subject-only teachers', async ({ page }) => {
+  const state = seed();
+  const teacher = state.users.find((user) => user.role === 'Teacher')!;
+  teacher.classAllowedSubjects = { [teacher.classes[0]]: ['sub_math'] };
+  const workspace = await mockWorkspace(page, state, 'Teacher');
+  await page.goto('/#/coursework');
+  const menu = page.getByLabel('Scorebook subject');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('option[value="class-totals"]')).toHaveCount(0);
+  await page.getByLabel('Coursework class', { exact: true }).selectOption(teacher.classes[1]);
+  await expect(menu.locator('option[value="class-totals"]')).toHaveCount(1);
+  await workspace.login('Student');
+  await page.goto('/#/coursework');
+  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
+  await expect(menu).toHaveCount(0);
+});
+
 test('compact grading grid preserves edits through search and contains horizontal scrolling', async ({
   page,
 }) => {
