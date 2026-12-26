@@ -5,10 +5,10 @@ import { start, aggregate, topics, revision } from './model';
 it('has complete, distinct, gradeable papers with marking guides across 11 subjects', () => {
   expect(new Set(papers.map((p) => p.subject)).size).toEqual(11);
   for (const p of papers) {
-    expect(p.objective.length).toBe(40);
+    expect(p.objective.length).toBe(200);
     expect(p.written.length).toBeGreaterThanOrEqual(6);
     expect(new Set([...p.objective, ...p.written].map((q) => q[1])).size).toBe(
-      40 + p.written.length,
+      200 + p.written.length,
     );
     for (const q of p.objective) {
       expect(q.every((s) => s.trim().length > 0)).toBe(true);
@@ -57,4 +57,33 @@ it('prioritises missed topics, counts repeated items once and requires six grade
   const grades = Object.fromEntries(papers.slice(0, 5).map((p) => [p.subject, 2]));
   expect(aggregate(grades)).toBeUndefined();
   expect(aggregate({ ...grades, French: 9, Arabic: 1 })?.total).toBe(11);
+});
+
+it('keeps form boundaries, canonical grading, and question exposure across all papers', async () => {
+  const { nextForm, level } = await import('./forms');
+  for (const p of papers) {
+    const used = new Set<number>();
+    const history: import('./types').Attempt[] = [];
+    for (let n = 0; n < 5; n++) {
+      const draft = start(p, 'mock', '', 0, false, n);
+      const a = draft.attempt;
+      expect(a.questions).toHaveLength(40);
+      expect(validSubmission(a)).toBe(true);
+      expect(a.questions.every((i) => !used.has(i))).toBe(true);
+      expect(new Set(a.questions.map((i) => level(p.objective[i]))).size).toBeGreaterThan(1);
+      expect(nextForm(p, history)).toBe(n);
+      history.push({
+        ...a,
+        studentId: 'one',
+        classId: 'room',
+        submittedAt: '2026-12-01',
+        correct: 0,
+      });
+      a.questions.forEach((i) => used.add(i));
+      const mixed = [...a.questions];
+      mixed[0] = (mixed[0] + 40) % 200;
+      expect(validSubmission({ ...a, questions: mixed })).toBe(false);
+    }
+    expect(used.size).toBe(200);
+  }
 });

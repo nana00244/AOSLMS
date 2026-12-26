@@ -81,6 +81,7 @@ export type Home = {
   id: string;
   campuses: Campus[];
   reports: NetworkReport[];
+  outcomes?: import('../interventions/impact.ts').TermImpact[];
   access: {
     new_group: boolean;
     id: string;

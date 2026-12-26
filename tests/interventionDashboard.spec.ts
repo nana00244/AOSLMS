@@ -86,6 +86,17 @@ async function load(
         cloud.records.set(key, states);
         return ok({ day: body.day, states });
       }
+      case 'save-impact':
+        return ok([
+          {
+            school: 'school',
+            year: body.year,
+            term: body.term,
+            metrics: body.expected,
+            shared: body.shared,
+            published_at: profile.asOf,
+          },
+        ]);
       case 'intervention-dashboard':
         return denied
           ? route.fulfill({ status: 403, json: { error: 'Denied' } })
@@ -371,4 +382,18 @@ test('teacher schedules a baseline and records a gap decision without closing th
   await item.getByRole('button', { name: 'Approve decision' }).click();
   await expect(board.locator('.coord-item').first()).toContainText('Baseline check · Start');
   await expect(board.getByText('Decision history · 1')).toBeVisible();
+});
+
+test('Headteachers review follow-up coverage and approve a school snapshot', async ({ page }) => {
+  const { board } = await load(page, 'Administrator');
+  const centre = board.locator('.impact');
+  await centre.locator('summary').click();
+  await expect(centre.getByText('Improved / reassessed')).toBeVisible();
+  await centre.getByLabel('Class scope').selectOption({ index: 1 });
+  await expect(centre.getByText('Clear both filters', { exact: false })).toBeVisible();
+  await centre.getByLabel('Class scope').selectOption({ index: 0 });
+  page.once('dialog', (d) => d.accept());
+  await centre.getByRole('button', { name: 'Approve school snapshot' }).click();
+  await expect(centre.getByText('Snapshot approved.')).toBeVisible();
+  await expect(centre.getByText(/Approved school snapshots/)).toBeVisible();
 });

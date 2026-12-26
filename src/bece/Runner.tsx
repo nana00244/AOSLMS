@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Flag, Volume2, Clock3 } from 'lucide-react';
 import { Button } from '../components/ui';
 import { paperFor, grade } from './bank';
-import { submitMock } from '../studyApi';
+import { retainMock, sendMock } from './offline';
+import { level, formNames, formOf } from './forms';
 import type { Attempt } from './types';
 import type { Draft } from './model';
 
@@ -41,12 +42,14 @@ export function Runner({
   initial,
   storageKey,
   owner,
+  studentId,
   preview,
   onClose,
 }: {
   initial: Draft;
   storageKey: string;
   owner: string;
+  studentId: string;
   preview: boolean;
   onClose: (result?: Attempt) => void;
 }) {
@@ -55,6 +58,9 @@ export function Runner({
   const [busy, saving] = useState(false);
   const [error, fail] = useState('');
   const [storageError, warn] = useState(false);
+  const [queued, stored] = useState(false);
+  const seen = useRef(Date.now());
+  const changed = useRef(!!initial.clockChanged);
   const attempted = useRef(false);
   const a = d.attempt;
   const p = paperFor(a.subject)!;
@@ -68,12 +74,20 @@ export function Runner({
   const listening = q?.[0] === 'Compréhension orale';
   useEffect(() => {
     if (!d.deadline) return;
-    const timer = setInterval(() => tick(Date.now()), 500);
+    const timer = setInterval(() => {
+      const time = Date.now();
+      if (time < seen.current - 2000) changed.current = true;
+      seen.current = Math.max(time, seen.current);
+      tick(time);
+    }, 500);
     return () => clearInterval(timer);
   }, [d.deadline]);
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(d));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ ...d, lastSeen: seen.current, clockChanged: changed.current }),
+      );
     } catch {
       warn(true);
     }
@@ -87,7 +101,8 @@ export function Runner({
   }
   function clear() {
     try {
-      localStorage.removeItem(storageKey);
+      if (JSON.parse(localStorage.getItem(storageKey) ?? 'null')?.attempt.id === a.id)
+        localStorage.removeItem(storageKey);
     } catch {
       /* Storage disabled. */
     }
@@ -95,10 +110,31 @@ export function Runner({
   async function finish() {
     if (attempted.current) return;
     attempted.current = true;
-    set({ ...d, locked: true });
+    const completed = Date.now();
+    const attempt = {
+      ...a,
+      conditions: a.conditions ?? {
+        started: d.started ?? completed,
+        completed,
+        deadline: d.deadline,
+        resumed: !!d.resumed,
+        offline: !navigator.onLine,
+        extra: !!d.extra,
+        clockChanged: changed.current || !d.started,
+      },
+    };
+    const frozen = { ...d, attempt, locked: true };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(frozen));
+    } catch {
+      warn(true);
+    }
+    set(frozen);
     saving(true);
     fail('');
     try {
+      const entry = preview ? undefined : await retainMock({ owner, studentId, attempt });
+      if (entry) stored(true);
       const result = preview
         ? {
             ...a,
@@ -107,7 +143,7 @@ export function Runner({
             correct: grade(a),
             submittedAt: new Date().toISOString(),
           }
-        : await submitMock(a, owner);
+        : await sendMock(entry!);
       clear();
       onClose(result);
     } catch (e) {
@@ -117,13 +153,13 @@ export function Runner({
     }
   }
   useEffect(() => {
-    if (remaining === 0 && !error && !busy) void finish();
+    if ((remaining === 0 || initial.locked) && !error && !busy) void finish();
   }, [remaining, error, busy]);
   return (
     <section className="bc-card bc-stack">
       <div className="bc-row">
         <h2>
-          {p.subject} ·{' '}
+          {p.subject} {a.mode === 'mock' ? '· Form ' + formNames[formOf(a.questions[0])] : ''} ·{' '}
           {task ? 'Written practice' : a.mode === 'mock' ? 'Timed mock' : 'Topic practice'}
         </h2>
         {remaining !== null && (
@@ -141,7 +177,7 @@ export function Runner({
         <>
           <div className="bc-row">
             <strong>
-              {pos + 1} of {a.questions.length} · {q[0]}
+              {pos + 1} of {a.questions.length} · {q[0]} · {level(q)}
             </strong>
             <Button
               variant="ghost"
@@ -245,15 +281,20 @@ export function Runner({
       <div className="bc-row">
         <Button
           variant="ghost"
-          disabled={busy}
+          disabled={busy || (!!d.locked && !queued)}
           onClick={() => {
+            if (d.locked && queued) {
+              clear();
+              onClose();
+              return;
+            }
             if (confirm('Discard this paper and your answers?')) {
               clear();
               onClose();
             }
           }}
         >
-          Discard paper
+          {d.locked && queued ? 'Keep on device and close' : 'Discard paper'}
         </Button>
         <Button
           disabled={

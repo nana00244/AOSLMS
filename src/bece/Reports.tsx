@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { formNames, formOf } from './forms';
+import { beceSubject } from '../recovery/mapping';
 import { useState } from 'react';
 import { Printer } from 'lucide-react';
 import { Button } from '../components/ui';
@@ -60,6 +63,7 @@ export function Review({
   owner: string;
   update: (a: Attempt) => void;
 }) {
+  const [moderate, second] = useState(false);
   const [marks, score] = useState(a.marks?.[0]?.toString() ?? '');
   const [feedback, comment] = useState(a.feedback ?? '');
   const [busy, setBusy] = useState(false);
@@ -80,6 +84,21 @@ export function Review({
         <Score a={a} />
         <span>{new Date(a.submittedAt).toLocaleString('en-GB')}</span>
       </div>
+      {a.reviewFlags?.length ? (
+        <p className="bc-hint">Conditions for teacher review · {a.reviewFlags.join(' · ')}</p>
+      ) : null}
+      {staff && a.studentId && a.mode === 'mock' && (
+        <Link
+          to={
+            '/learning-recovery?student=' +
+            encodeURIComponent(a.studentId) +
+            '&subject=' +
+            encodeURIComponent(beceSubject(a.subject))
+          }
+        >
+          Link answered items to a recovery skill
+        </Link>
+      )}
       {task ? (
         <>
           <h3 dir="auto">{task[1]}</h3>
@@ -93,7 +112,12 @@ export function Review({
             </div>
           )}
           {a.feedback && <p>Teacher feedback · {a.feedback}</p>}
-          {staff && a.studentId && (
+          {a.moderation && (
+            <p>
+              Second marking complete · First mark {a.moderation.prior[0]} · {a.moderation.feedback}
+            </p>
+          )}
+          {staff && a.studentId && !a.moderation && (
             <form
               className="bc-stack"
               onSubmit={async (e) => {
@@ -101,7 +125,9 @@ export function Review({
                 setBusy(true);
                 setError('');
                 try {
-                  update(await markMock(a.id, [Number(marks)], feedback, owner, a.markedAt));
+                  update(
+                    await markMock(a.id, [Number(marks)], feedback, owner, a.markedAt, moderate),
+                  );
                 } catch (err) {
                   setError(err instanceof Error ? err.message : 'Mark could not be saved.');
                 } finally {
@@ -120,16 +146,32 @@ export function Review({
                   onChange={(e) => score(e.target.value)}
                 />
               </label>
+              {a.marks && (
+                <label className="bc-check">
+                  <input
+                    type="checkbox"
+                    checked={moderate}
+                    onChange={(e) => {
+                      second(e.target.checked);
+                      comment(e.target.checked ? '' : (a.feedback ?? ''));
+                    }}
+                  />
+                  Moderate as a different teacher and finalise the mark
+                </label>
+              )}
               <label>
                 Feedback
                 <textarea
                   maxLength={1500}
+                  required={moderate}
                   value={feedback}
                   onChange={(e) => comment(e.target.value)}
                 />
               </label>
               {error && <p role="alert">{error}</p>}
-              <Button disabled={busy}>{a.marks ? 'Update mark' : 'Save mark'}</Button>
+              <Button disabled={busy}>
+                {moderate ? 'Finalise second mark' : a.marks ? 'Update mark' : 'Save mark'}
+              </Button>
             </form>
           )}
         </>
@@ -180,12 +222,14 @@ export function Report({
         <p>
           Latest full mock per subject. Topic details use the latest answer for each distinct
           question, including drills. Repeated papers measure familiarity too. These scores cannot
-          predict BECE grades.
+          predict BECE grades. School flags recorded at submission exclude a form from trends.
         </p>
         {papers.map((p) => {
           const records = rows.filter((r) => r.subject === p.subject);
           if (!records.length) return null;
-          const mocks = records.filter((r) => r.mode === 'mock');
+          const mocks = records.filter(
+            (r) => r.mode === 'mock' && !r.reviewFlags?.includes('Form flagged by school'),
+          );
           const written = records.filter((r) => r.mode === 'written');
           const best = mocks[0];
           const difference = best && mocks[1] ? best.correct - mocks[1].correct : null;
@@ -206,6 +250,19 @@ export function Report({
                     ? ' · ' + (difference > 0 ? '+' : '') + difference + ' correct vs previous mock'
                     : ''}
                 </p>
+              )}
+              {mocks.length > 0 && (
+                <ol aria-label="Last five mocks, earliest first">
+                  {mocks
+                    .slice(0, 5)
+                    .reverse()
+                    .map((a) => (
+                      <li key={a.id}>
+                        {a.submittedAt.slice(0, 10)} · Form {formNames[formOf(a.questions[0])]} ·{' '}
+                        {a.correct}/40 {a.reviewFlags?.join(' · ')}
+                      </li>
+                    ))}
+                </ol>
               )}
               <Breakdown attempts={records} />
               {written.map((a) => (

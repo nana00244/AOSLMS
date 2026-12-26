@@ -147,6 +147,22 @@ serveApi(async (request) => {
             .eq('founder', true)
             .in('school', ids);
           if (list.error) throw list.error;
+          if (['Owner', 'Proprietor'].includes(home.role)) {
+            const active = home.campuses
+              .filter((c: any) => c.kind === 'hosted' && c.active)
+              .map((c: any) => c.id);
+            if (active.length) {
+              const reports = await client
+                .from('aos_learning_outcomes')
+                .select('school,year,term,published_at,metrics')
+                .in('school', active)
+                .eq('shared', true)
+                .order('published_at', { ascending: false })
+                .limit(500);
+              if (reports.error) throw reports.error;
+              home.outcomes = reports.data.filter((r) => r.metrics.learners >= 10);
+            }
+          }
           const ready = new Set(list.data.map((row) => row.school));
           for (const c of home.campuses) if (c.kind === 'hosted') c.adminReady = ready.has(c.id);
         }

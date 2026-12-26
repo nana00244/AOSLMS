@@ -34,5 +34,10 @@ export const markMock = (
   feedback: string,
   owner: string,
   markedAt?: string,
+  moderate?: boolean,
 ): Promise<Attempt> =>
-  invokeBackend('learning-hub', { action: 'bece-mark', id, marks, feedback, markedAt }, owner);
+  invokeBackend(
+    'learning-hub',
+    { action: 'bece-mark', id, marks, feedback, markedAt, moderate },
+    owner,
+  );

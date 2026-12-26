@@ -1,3 +1,6 @@
+import { pendingMocks, syncMocks } from '../bece/offline';
+import { invokeBackend } from '../backend';
+import { edition, exposures, level, nextForm, formOf, formNames } from '../bece/forms';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -120,11 +123,50 @@ function Centre({ user }: { user: User }) {
       );
     show(a);
   }
+  const [waiting, wait] = useState(0);
+  const [retrying, retry] = useState(false);
+  async function retryAll() {
+    retry(true);
+    try {
+      await syncMocks(user.id, user.studentId!);
+      wait((await pendingMocks(user.id, user.studentId!)).length);
+    } finally {
+      retry(false);
+    }
+  }
+  useEffect(() => {
+    if (staff || !user.studentId) return;
+    const student = user.studentId;
+    let active = true;
+    const read = () =>
+      pendingMocks(user.id, student)
+        .then((r) => {
+          if (active) wait(r.length);
+        })
+        .catch(() => {});
+    void read();
+    function synced(e: Event) {
+      const { owner, result } = (e as CustomEvent<{ owner: string; result: Attempt }>).detail;
+      if (user.id !== owner || result.studentId !== student) return;
+      void read();
+      if (draft?.attempt.id === result.id) {
+        setDraft(undefined);
+        change('Results');
+        record(result);
+      } else reload((n) => n + 1);
+    }
+    window.addEventListener('aos-bece-synced', synced);
+    return () => {
+      active = false;
+      window.removeEventListener('aos-bece-synced', synced);
+    };
+  }, [draft, staff, user.id, user.studentId]);
   if (draft)
     return (
       <main className="bc bc-stack">
         <Runner
           initial={draft}
+          studentId={user.studentId ?? ''}
           storageKey={key}
           owner={user.id}
           preview={staff}
@@ -161,6 +203,14 @@ function Centre({ user }: { user: User }) {
           </Button>
         }
       />
+      {waiting > 0 && (
+        <div className="bc-card bc-row">
+          <strong>{waiting} completed paper(s) on this device awaiting confirmation</strong>
+          <Button disabled={retrying} onClick={retryAll}>
+            Retry upload
+          </Button>
+        </div>
+      )}
       <nav className="bc-tabs" aria-label="BECE preparation">
         {tabs.map(([title, Icon]) => (
           <button key={title} aria-pressed={title === tab} onClick={() => change(title)}>
@@ -188,7 +238,14 @@ function Centre({ user }: { user: User }) {
               ))}
             </div>
           </div>
-          <Launch key={paper.subject} p={paper} staff={staff} begin={setDraft} />
+          <Launch
+            key={paper.subject}
+            p={paper}
+            staff={staff}
+            owner={user.id}
+            history={staff ? [] : history}
+            begin={setDraft}
+          />
         </div>
       )}
       {tab === 'School choices' && <Pathways />}
@@ -222,7 +279,7 @@ function Centre({ user }: { user: User }) {
               <Report
                 rows={history}
                 name={name(learner)}
-                practice={(s, t) => setDraft(start(paperFor(s)!, 'drill', t))}
+                practice={(s, t) => setDraft(start(paperFor(s)!, 'drill', t, 0, false, 0, history))}
               />
             )
           )}
@@ -259,7 +316,10 @@ function Centre({ user }: { user: User }) {
                       {name(a.studentId)} · {a.subject}
                     </strong>
                     <p>
-                      {a.submittedAt.slice(0, 10)} · {a.mode}
+                      {a.submittedAt.slice(0, 10)} · {a.mode}{' '}
+                      {a.mode === 'mock' && '· Form ' + formNames[formOf(a.questions[0])]}{' '}
+                      {a.reviewFlags?.length ? '· Check conditions' : ''}{' '}
+                      {a.moderation ? '· Moderated' : ''}
                     </p>
                   </div>
                   <Score a={a} />
@@ -299,15 +359,63 @@ function Launch({
   p,
   staff,
   begin,
+  history,
+  owner,
 }: {
   p: SubjectBank;
   staff: boolean;
+  owner: string;
+  history: Attempt[];
   begin: (d: Draft) => void;
 }) {
   const topics = [...new Set(p.objective.map((q) => q[0]))];
   const [topic, choose] = useState(topics[0]);
   const [task, select] = useState(0);
   const [extra, setExtra] = useState(false);
+  const [picked, pick] = useState<number>();
+  const form = picked ?? nextForm(p, history);
+  const counts = exposures(p, history);
+  type Status = { approvals: number; flagged: boolean };
+  const [reviews, setReviews] = useState<Status[]>([]);
+  const [saving, lock] = useState(false);
+  const [message, say] = useState('');
+  const review = (approved?: boolean) =>
+    invokeBackend(
+      'learning-hub',
+      {
+        action: 'exam-forms',
+        edition,
+        subject: p.subject,
+        ...(approved === undefined ? {} : { approved, form }),
+      },
+      owner,
+    );
+  useEffect(() => {
+    let active = true;
+    review()
+      .then((list) => {
+        if (active) setReviews(list);
+      })
+      .catch(() => {
+        if (active) say('Review status unavailable. Use for informal practice only.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [owner, p.subject]);
+  async function sign(approved: boolean) {
+    lock(true);
+    try {
+      setReviews(await review(approved));
+      say('Review saved for Form ' + formNames[form] + '.');
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Review could not be saved.');
+    } finally {
+      lock(false);
+    }
+  }
+  const status = reviews[form];
+
   return (
     <>
       <section className="bc-card bc-stack">
@@ -319,18 +427,47 @@ function Launch({
               questions score zero.
             </p>
           </div>
-          <Button onClick={() => begin(start(p, 'mock', '', 0, extra))}>
+          <Button
+            disabled={!staff && !!status?.flagged}
+            onClick={() => begin(start(p, 'mock', '', 0, extra, form))}
+          >
             <Play size={16} />
             {staff ? 'Preview timed mock' : 'Start timed mock'}
           </Button>
         </div>
+        <label>
+          Practice form
+          <select disabled={saving} value={form} onChange={(e) => pick(Number(e.target.value))}>
+            {formNames.map((n, i) => (
+              <option key={n} value={i}>
+                Form {n} · {counts.slice(i * 40, i * 40 + 40).filter(Boolean).length}/40 seen{' '}
+                {reviews[i]?.flagged
+                  ? '· flagged'
+                  : reviews[i]?.approvals >= 2
+                    ? '· reviewed'
+                    : '· provisional'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>
+          {status?.flagged
+            ? 'Flagged for teacher review.'
+            : status?.approvals >= 2
+              ? 'Reviewed by two or more school staff.'
+              : 'Provisional practice · awaiting two school reviewers.'}{' '}
+          Forms B–E reuse contexts. Difficulty estimates and scores across forms have not been
+          calibrated.
+        </p>
+        {message && <p role="status">{message}</p>}
         <label className="bc-row bc-check">
           <input type="checkbox" checked={extra} onChange={(e) => setExtra(e.target.checked)} />
           Allow 50% extra time for accessibility
         </label>
         <p>
           The timer continues if you leave. This browser holds your draft until submission or
-          discard. Return here to finish. An internet connection is required to save results.
+          discard. Return here to finish. Finish offline on this device. Keep its browser data until
+          your upload is confirmed.
         </p>
         {staff && <strong>Preview mode · Your practice will stay out of learner records.</strong>}
       </section>
@@ -347,8 +484,11 @@ function Launch({
               ))}
             </select>
           </label>
-          <p>Untimed questions from the mock, with explanations after submission.</p>
-          <Button variant="secondary" onClick={() => begin(start(p, 'drill', topic))}>
+          <p>Up to 40 questions, least practised first. Explanations follow submission.</p>
+          <Button
+            variant="secondary"
+            onClick={() => begin(start(p, 'drill', topic, 0, false, 0, history))}
+          >
             Practise topic
           </Button>
         </section>
@@ -374,10 +514,17 @@ function Launch({
         <details className="bc-card">
           <summary>Teacher review and marking guides · {p.subject}</summary>
           <Print />
-          {p.objective.map(([t, q, a, b, c, d, why], i) => (
+          <h3>
+            Form {formNames[form]} · {status?.approvals ?? 0} approvals
+          </h3>
+          <p>
+            Check the wording, answer options, marking key and subject format before signing. Each
+            reviewer can change their own decision.
+          </p>
+          {p.objective.slice(form * 40, form * 40 + 40).map(([t, q, a, b, c, d, why], i) => (
             <article key={q} className="bc-line">
               <b>
-                {i + 1}. {t}
+                {i + 1}. {t} · {level(p.objective[form * 40 + i])}
               </b>
               <p dir="auto" className="bc-text">
                 {q}
@@ -387,6 +534,14 @@ function Launch({
               <p>{why}</p>
             </article>
           ))}
+          <div className="bc-row">
+            <Button disabled={!status || saving} onClick={() => sign(true)}>
+              Approve Form {formNames[form]}
+            </Button>
+            <Button disabled={!status || saving} variant="secondary" onClick={() => sign(false)}>
+              Flag Form {formNames[form]}
+            </Button>
+          </div>
           {p.written.map(([t, q, m, r], i) => (
             <article className="bc-line" key={q}>
               <b>
@@ -399,7 +554,7 @@ function Launch({
         </details>
       )}
       <small>
-        Original practice material for school review. One objective paper per subject, with shuffled
+        Original practice material for school review. Five practice forms per subject, with shuffled
         options. Ghanaian Language covers Twi. French listening uses device audio or a transcript.
         These are unofficial practice scores. See the{' '}
         <a href="https://waecgh.org/wp-content/uploads/2024/05/2024-BECE-GUIDELINES-SCHEME-AND-STRUCTURE.pdf">

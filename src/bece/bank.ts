@@ -1,10 +1,12 @@
+import { formOf } from './forms.ts';
+import { expand } from './variants.ts';
 import { core } from './core.ts';
 import { applied } from './applied.ts';
 import { languages } from './languages.ts';
 import type { Submission } from './types.ts';
 
 export const version = '2026.1';
-export const papers = [...core, ...applied, ...languages];
+export const papers = [...core, ...applied, ...languages].map(expand);
 export const paperFor = (subject: string) => papers.find((p) => p.subject === subject);
 export function validSubmission(s: Submission) {
   const p = paperFor(s.subject);
@@ -22,8 +24,8 @@ export function validSubmission(s: Submission) {
     s.questions.length === s.answers.length &&
     s.questions.length > 0 &&
     (s.mode === 'mock'
-      ? s.questions.length === 40
-      : s.mode === 'drill' && s.answers.some((a) => a !== null)) &&
+      ? s.questions.length === 40 && s.questions.every((i) => formOf(i) === formOf(s.questions[0]))
+      : s.mode === 'drill' && s.questions.length <= 40 && s.answers.some((a) => a !== null)) &&
     new Set(s.questions).size === s.questions.length &&
     s.questions.every((i) => !!p.objective[i]) &&
     s.answers.every((a) => a === null || (Number.isInteger(a) && a >= 0 && a < 4))

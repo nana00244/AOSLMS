@@ -1,3 +1,5 @@
+import { reviews } from './outcomes.ts';
+import { formOf } from '../../../src/bece/forms.ts';
 import { handoverRoom, type Enrolment } from '../../../src/learnerProfile/permissions.ts';
 import { review, feedback } from '../../../src/recovery/review.ts';
 import { mappingSchema, beceSubject, evidenceSource } from '../../../src/recovery/mapping.ts';
@@ -17,7 +19,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { json } from '../_shared/http.ts';
 import { manages, profileUser } from './rules.ts';
 import type { User } from '../../../src/data.ts';
-import { grade, validMarks, validSubmission, version } from '../../../src/bece/bank.ts';
+import { paperFor, grade, validMarks, validSubmission, version } from '../../../src/bece/bank.ts';
 
 export const studyActions = new Set([
   'plans',
@@ -121,7 +123,18 @@ const schema = z.discriminatedUnion('action', [
           subject: text,
           version: text,
           mode: z.enum(['mock', 'drill', 'written']),
-          questions: z.array(z.number().int().min(0).max(39)).max(40),
+          conditions: z
+            .strictObject({
+              started: z.number().int().positive(),
+              completed: z.number().int().positive(),
+              deadline: z.number().int().positive().optional(),
+              extra: z.boolean(),
+              resumed: z.boolean(),
+              offline: z.boolean(),
+              clockChanged: z.boolean(),
+            })
+            .optional(),
+          questions: z.array(z.number().int().min(0).max(199)).max(40),
           answers: z.array(z.number().int().min(0).max(3).nullable()).max(40),
           written: z
             .array(
@@ -144,6 +157,7 @@ const schema = z.discriminatedUnion('action', [
       marks: z.array(z.number().int().nonnegative()).length(1),
       feedback: z.string().trim().max(1500),
       markedAt: instant.optional(),
+      moderate: z.boolean().optional(),
     })
     .strict(),
 ]);
@@ -181,6 +195,7 @@ export async function studyRequest(
   roster: Map<string, Enrolment & { status?: string }>,
   raw: unknown,
   skills: Map<string, { subject: string }>,
+  school?: string,
 ) {
   const input = schema.parse(raw);
   const student = user.role === 'Student';
@@ -233,13 +248,38 @@ export async function studyRequest(
     if (!validSubmission(s))
       return json({ error: 'Invalid practice paper or version. Start a new paper.' }, 400);
     const { id, subject, ...responses } = s;
+    const reviewFlags: string[] = [];
+    if (s.mode === 'mock') {
+      const status = (await reviews(school, subject))[formOf(s.questions[0])];
+      if (status.flagged) reviewFlags.push('Form flagged by school');
+      else if (status.approvals < 2) reviewFlags.push('Provisional form');
+    }
+    const c = s.conditions;
+    if (!c) reviewFlags.push('Time unverified');
+    else {
+      if (c.resumed) reviewFlags.push('Resumed');
+      if (c.offline) reviewFlags.push('Offline finish');
+      if (c.clockChanged || c.completed < c.started || c.completed > Date.now() + 60000)
+        reviewFlags.push('Check device clock');
+      if (Date.now() - c.completed > 120000) reviewFlags.push('Delayed upload');
+      if (s.mode === 'mock') {
+        if (c.extra) reviewFlags.push('Extra time');
+        const duration = paperFor(subject)!.minutes * 60000 * (c.extra ? 1.5 : 1);
+        if (
+          !c.deadline ||
+          Math.abs(c.deadline - c.started - duration) > 2000 ||
+          c.completed > c.deadline + 2000
+        )
+          reviewFlags.push('Check time limit');
+      }
+    }
     const { error } = await client.from('bece_attempts').upsert(
       {
         id,
         student_id: user.studentId,
         class_id: pupil.classId,
         subject,
-        document: { ...responses, correct: grade(s) },
+        document: { ...responses, reviewFlags, correct: grade(s) },
       },
       { onConflict: 'id', ignoreDuplicates: true },
     );
@@ -300,6 +340,7 @@ export async function studyRequest(
           beceSubject(a.subject) !== p.subject ||
           !manages(user, p.classId, a.subject) ||
           a.mode !== 'mock' ||
+          a.reviewFlags?.includes('Form flagged by school') ||
           a.version !== version ||
           a.submittedAt.slice(0, 10) !== d.result.date ||
           new Set(m.questions).size !== m.questions.length ||
@@ -402,9 +443,26 @@ export async function studyRequest(
   if (!r || !allowed(r)) return forbidden();
   if (r.document.version !== version || !validMarks(r.subject, r.document.written, input.marks))
     return json({ error: 'Check the marking scheme and maximum score.' }, 400);
+  if (r.document.moderation) return conflict();
+  if (input.moderate) {
+    if (!r.marks || !r.marked_by || r.marked_by === user.id || !input.feedback || !input.markedAt)
+      return json(
+        { error: 'Moderation needs a different teacher, an existing mark and written feedback.' },
+        403,
+      );
+  } else if (r.marks && r.marked_by && r.marked_by !== user.id)
+    return json({ error: 'Use second marking to review another teacher’s mark.' }, 403);
   let query = client
     .from('bece_attempts')
     .update({
+      ...(input.moderate
+        ? {
+            document: {
+              ...r.document,
+              moderation: { prior: r.marks, feedback: r.feedback ?? '', markedAt: r.marked_at },
+            },
+          }
+        : {}),
       marks: input.marks,
       feedback: input.feedback,
       marked_at: new Date().toISOString(),

@@ -719,6 +719,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const profile = dataRef.current.users.find((u) => u.id === owner.current);
         if (profile?.active && (profile.role === 'Teacher' || profile.role === 'Administrator'))
           syncStaffChanges(profile);
+        if (profile?.active && profile.studentId)
+          void import('./bece/offline')
+            .then(({ syncMocks }) => syncMocks(profile.id, profile.studentId!))
+            .catch(() => {});
         if (profile?.studentId)
           void import('./learningHub/api')
             .then(({ syncHubOffline }) => syncHubOffline(profile.id, profile.studentId))
@@ -742,6 +746,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const profile = dataRef.current.users.find((u) => u.id === owner.current);
         if (profile?.active && (profile.role === 'Teacher' || profile.role === 'Administrator'))
           syncStaffChanges(profile);
+        if (profile?.active && profile.studentId)
+          void import('./bece/offline')
+            .then(({ syncMocks }) => syncMocks(profile.id, profile.studentId!))
+            .catch(() => {});
         if (profile?.studentId)
           void import('./learningHub/api')
             .then(({ syncHubOffline }) => syncHubOffline(profile.id, profile.studentId))

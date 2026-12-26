@@ -3,6 +3,7 @@ import { Button, Field } from '../components/ui';
 import { today, type Student } from '../data';
 import { useStore } from '../store';
 import { attemptsFor, type PlanRecord } from '../studyApi';
+import { formNames, formOf } from '../bece/forms';
 import type { Attempt } from '../bece/types';
 import { paperFor, version } from '../bece/bank';
 import { activities, beceSubject, type Mapping } from './mapping';
@@ -50,6 +51,7 @@ export function Criteria({
           a.studentId === student.id &&
           a.classId === student.classId &&
           a.mode === 'mock' &&
+          !a.reviewFlags?.includes('Form flagged by school') &&
           a.version === version &&
           beceSubject(a.subject) === skill.subject,
       );
@@ -155,7 +157,8 @@ export function Criteria({
                   >
                     {attempts.map((a) => (
                       <option value={a.id} key={a.id}>
-                        {a.submittedAt.slice(0, 16)} · {a.correct}/40
+                        {a.submittedAt.slice(0, 16)} · {a.correct}/40 · Form{' '}
+                        {formNames[formOf(a.questions[0])]} {a.reviewFlags?.join(' · ')}
                       </option>
                     ))}
                   </select>

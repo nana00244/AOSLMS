@@ -18,7 +18,7 @@ export const mappingSchema = z.strictObject({
   assignmentId: text.optional(),
   slot: text.optional(),
   attemptId: z.uuid().optional(),
-  questions: z.array(z.number().int().min(0).max(39)).min(1).max(40).optional(),
+  questions: z.array(z.number().int().min(0).max(199)).min(1).max(40).optional(),
 });
 export type Mapping = z.infer<typeof mappingSchema>;
 export function evidenceSource(r: { mapping?: Mapping }) {

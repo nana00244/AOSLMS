@@ -1,3 +1,4 @@
+import { ImpactCentre } from '../interventions/ImpactCentre';
 import { CoveragePanel, GapDecision } from '../interventions/Coordination';
 import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useState } from 'react';
@@ -143,6 +144,15 @@ function Board({
         }
       />
       <PendingEvidence />
+      {head && snapshot && (
+        <ImpactCentre
+          snapshot={snapshot}
+          refresh={refresh}
+          connected={connected}
+          busy={busy}
+          pending={result?.pending ?? 0}
+        />
+      )}
       <div className="iv-status" role="status">
         {reviewStatus && <strong>{reviewStatus}</strong>}
         {busy && <span>Checking records…</span>}

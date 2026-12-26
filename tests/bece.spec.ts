@@ -17,6 +17,10 @@ test('learner resumes a timed mock, submits at deadline, reviews and receives a 
   let hold = false;
   await page.route('**/functions/v1/learning-hub', async (route) => {
     const data = route.request().postDataJSON();
+    if (data.action === 'exam-forms')
+      return route.fulfill({
+        json: Array.from({ length: 5 }, () => ({ approvals: 0, flagged: false })),
+      });
     if (hold && data.action === 'bece-history') {
       await delayed;
       return route.fulfill({ json: [] });
@@ -103,4 +107,36 @@ test('learner resumes a timed mock, submits at deadline, reviews and receives a 
     .getByRole('button', { name: 'Review' })
     .click();
   await expect(root.getByText(/Show each step/)).toBeVisible();
+});
+
+test('Form E stays locked offline and uploads on reconnection', async ({ page, context }) => {
+  const state = seed();
+  await mockWorkspace(page, state, 'Student');
+  const studentId = state.users.find((u) => u.role === 'Student')!.studentId;
+  const rows: Attempt[] = [];
+  await page.route('**/functions/v1/learning-hub', async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === 'bece-submit') {
+      const row = { ...body.attempt, correct: 0, submittedAt: new Date().toISOString(), studentId };
+      rows.push(row);
+      return route.fulfill({ json: row });
+    }
+    return route.fulfill({ json: body.action === 'bece-history' ? rows : [] });
+  });
+  await page.goto('/#/bece-preparation');
+  const root = page.locator('.bc');
+  await root.getByLabel('Practice form').selectOption('4');
+  await root.getByRole('button', { name: 'Start timed mock' }).click();
+  await root.locator('.bc-options button').first().click();
+  await context.setOffline(true);
+  page.once('dialog', (d) => d.accept());
+  await root.getByRole('button', { name: 'Submit answers' }).click();
+  await expect(root.getByText(/Your submission is locked/)).toBeVisible();
+  await root.getByRole('button', { name: 'Keep on device and close' }).click();
+  await expect(root.getByText(/awaiting confirmation/)).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(() => rows.length, { timeout: 40000 }).toBe(1);
+  expect(rows[0].questions[0]).toBe(160);
+  expect(rows[0].conditions?.offline).toBe(true);
+  await expect(root.getByText(/awaiting confirmation/)).toHaveCount(0);
 });

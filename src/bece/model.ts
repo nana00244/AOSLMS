@@ -1,3 +1,4 @@
+import { exposures, formOf } from './forms';
 import { papers, paperFor, version } from './bank';
 import { shuffled } from '../nacca/attemptOrder';
 import type { Attempt, Submission, SubjectBank } from './types';
@@ -8,6 +9,11 @@ export interface Draft {
   position: number;
   flags: number[];
   locked?: boolean;
+  started?: number;
+  extra?: boolean;
+  lastSeen?: number;
+  resumed?: boolean;
+  clockChanged?: boolean;
 }
 export function start(
   p: SubjectBank,
@@ -15,11 +21,18 @@ export function start(
   topic = '',
   task = 0,
   extra = false,
+  form = 0,
+  history: Attempt[] = [],
 ): Draft {
+  const counts = exposures(p, history);
   const questions =
     mode === 'written'
       ? []
-      : p.objective.map((_, i) => i).filter((i) => mode === 'mock' || p.objective[i][0] === topic);
+      : p.objective
+          .map((_, i) => i)
+          .filter((i) => (mode === 'mock' ? formOf(i) === form : p.objective[i][0] === topic))
+          .sort((i, j) => (mode === 'mock' ? 0 : counts[i] - counts[j]))
+          .slice(0, 40);
   return {
     attempt: {
       id: crypto.randomUUID(),
@@ -31,6 +44,8 @@ export function start(
       written: mode === 'written' ? [{ index: task, response: '' }] : [],
     },
     position: 0,
+    started: Date.now(),
+    extra,
     flags: [],
     orders: questions.map(() => shuffled([0, 1, 2, 3])),
     deadline: mode === 'mock' ? Date.now() + p.minutes * 60000 * (extra ? 1.5 : 1) : undefined,
@@ -39,6 +54,10 @@ export function start(
 export function restore(key: string): Draft | undefined {
   try {
     const d: Draft = JSON.parse(localStorage.getItem(key) ?? 'null');
+    if (!d.locked) {
+      d.resumed = true;
+      if (d.lastSeen && Date.now() < d.lastSeen - 2000) d.clockChanged = true;
+    }
     const a = d.attempt;
     const p = paperFor(a.subject);
     if (
@@ -78,7 +97,7 @@ export function topics(attempts: Attempt[]) {
   const seen = new Set<string>();
   for (const a of attempts) {
     const p = paperFor(a.subject);
-    if (!p || a.version !== version) continue;
+    if (!p || a.version !== version || a.reviewFlags?.includes('Form flagged by school')) continue;
     a.questions.forEach((q, i) => {
       const id = a.subject + ':' + q;
       if (seen.has(id) || !p.objective[q]) return;
@@ -96,7 +115,9 @@ export function topics(attempts: Attempt[]) {
   );
 }
 export function revision(attempts: Attempt[], start: string) {
-  const priority = topics(attempts).slice(0, 4);
+  const priority = topics(attempts)
+    .filter((r) => r.correct < r.total)
+    .slice(0, 4);
   if (!priority.length || !Number.isFinite(Date.parse(start))) return [];
   return Array.from({ length: 7 }, (_, i) => ({
     date: new Date(Date.parse(start) + i * 86400000).toISOString().slice(0, 10),

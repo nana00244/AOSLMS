@@ -1,0 +1,68 @@
+.impact {
+  min-width: 0;
+  max-width: 100%;
+  background: white;
+  color: #173450;
+  border: 1px solid #d6e0e9;
+  border-radius: 14px;
+  padding: 1rem;
+  margin-block: 1rem;
+  overflow: hidden;
+}
+.impact summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.impact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 0.7rem;
+  margin-block: 1rem;
+}
+.impact-grid div {
+  display: grid;
+  gap: 0.45rem;
+  background: #edf7f6;
+  padding: 1rem;
+  border-radius: 10px;
+}
+.impact-grid strong {
+  font-size: 1.55rem;
+  color: #09645b;
+}
+.impact-scroll {
+  overflow: auto;
+  max-height: 25rem;
+  margin-block: 1rem;
+}
+.impact-scroll caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0.6rem;
+}
+.impact-scroll td,
+.impact-scroll th {
+  padding: 0.65rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid #d6e0e9;
+}
+.impact-scroll th {
+  background: #eef3f9;
+  position: sticky;
+  left: 0;
+}
+.impact-scroll thead th {
+  top: 0;
+  left: auto;
+  z-index: 1;
+}
+.impact .bc-row {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.impact input[type='checkbox'] {
+  width: auto;
+}

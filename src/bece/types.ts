@@ -30,8 +30,19 @@ export interface Attempt {
   marks?: number[];
   feedback?: string;
   markedAt?: string;
+  conditions?: {
+    started: number;
+    completed: number;
+    resumed: boolean;
+    offline: boolean;
+    clockChanged: boolean;
+    deadline?: number;
+    extra: boolean;
+  };
+  reviewFlags?: string[];
+  moderation?: { prior: number[]; feedback: string; markedAt: string };
 }
 export type Submission = Pick<
   Attempt,
-  'id' | 'subject' | 'version' | 'mode' | 'answers' | 'questions' | 'written'
+  'id' | 'subject' | 'version' | 'mode' | 'answers' | 'questions' | 'written' | 'conditions'
 >;

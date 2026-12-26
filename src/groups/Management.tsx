@@ -1,3 +1,4 @@
+import { SchoolComparison } from '../interventions/ImpactTable';
 import { useState } from 'react';
 import { Field, Button } from '../components/ui';
 import { download } from '../store';
@@ -55,6 +56,7 @@ export function Reports({ home }: { home: Home }) {
   return (
     <section className="gp-box">
       <h2>Reviewed school reports</h2>
+      {home.role !== 'Campus lead' && <SchoolComparison home={home} />}
       {!periods.size ? (
         <p>Open a hosted school and choose Report, or connect a school network report.</p>
       ) : (

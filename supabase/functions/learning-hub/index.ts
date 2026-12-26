@@ -3,6 +3,7 @@ import type { HubLesson } from '../../../src/learningHub/types.ts';
 import catalog from './lesson-catalog.json' with { type: 'json' };
 import { gradePractice, learnerLesson, manages, profileUser, requestSchema } from './rules.ts';
 
+import { examReview, outcomes } from './outcomes.ts';
 import { studyRequest, studyActions } from './study.ts';
 import { profileRequest } from './profile.ts';
 import { dashboardRequest } from './dashboard.ts';
@@ -63,11 +64,16 @@ serveApi(async (request) => {
   if (request.method === 'OPTIONS') return json({});
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
-    const { client, profile } = await authenticate(request, 'learning-hub');
+    const { client, profile, authUser } = await authenticate(request, 'learning-hub');
     const user = profileUser(profile);
     if (!['Administrator', 'Teacher', 'Student'].includes(user.role))
       return json({ error: 'Learning Hub access is unavailable for this role' }, 403);
     const raw = await readJson(request, 1024 * 1024);
+    const school = authUser?.app_metadata?.aos_school;
+    if (raw?.action === 'exam-forms') return await examReview(user, school, raw);
+    if (raw?.action === 'impact-history') return await outcomes(user, school, raw, client);
+    if (raw?.action === 'save-impact' && user.role !== 'Administrator')
+      return json({ error: 'Administrator required.' }, 403);
     if (raw?.action === 'intervention-reviews') return await reviewRequest(client, user, raw);
     if (raw?.action === 'learner-profile' || raw?.action === 'family-entry')
       return await profileRequest(client, user, raw, recoveryIndicators);
@@ -92,7 +98,7 @@ serveApi(async (request) => {
         .eq('section', 'students')
         .order('entry_key'),
     );
-    if (raw?.action === 'intervention-dashboard') {
+    if (raw?.action === 'intervention-dashboard' || raw?.action === 'save-impact') {
       if (!user.active || !['Teacher', 'Administrator'].includes(user.role))
         return json({ error: 'Teaching staff access required.' }, 403);
       const lessons = await rows(() =>
@@ -117,14 +123,17 @@ serveApi(async (request) => {
           date: r.taught_on,
           skillId: r.document.skillId,
         }));
-      return await dashboardRequest(client, user, roster, recoveryIndicators, rows, taught);
+      const result = await dashboardRequest(client, user, roster, recoveryIndicators, rows, taught);
+      return raw.action === 'save-impact'
+        ? await outcomes(user, school, raw, client, result)
+        : result;
     }
     const rosterById = new Map(roster.map((s) => [s.id, s]));
     const student = roster.find((s) => s.id === user.studentId);
     if (user.role === 'Student' && !student)
       return json({ error: 'Your account must be linked to an existing student record' }, 403);
     if (raw && typeof raw === 'object' && 'action' in raw && studyActions.has(String(raw.action)))
-      return await studyRequest(client, user, rosterById, raw, recoveryIndicators);
+      return await studyRequest(client, user, rosterById, raw, recoveryIndicators, school);
     const input = requestSchema.parse(raw);
     const [custom, assignments] = await Promise.all([
       rows(() => client.from('learning_hub_lessons').select('*').order('id')),

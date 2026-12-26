@@ -1,7 +1,7 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { indicatorLessonId } from './learningHub/indicatorLessonId';
 
-const mocks = vi.hoisted(() => ({ authenticate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), serviceClient: vi.fn() }));
 let handler: (request: Request) => Promise<Response>;
 vi.mock('../supabase/functions/_shared/http.ts', async () => ({
   ...(await import('../supabase/functions/_shared/security')),
@@ -9,6 +9,7 @@ vi.mock('../supabase/functions/_shared/http.ts', async () => ({
     handler = fn;
   },
   authenticate: mocks.authenticate,
+  serviceClient: mocks.serviceClient,
 }));
 beforeAll(async () => {
   const endpoint = '../supabase/functions/learning-hub/index.ts';
@@ -218,6 +219,20 @@ it('enforces teacher subjects, valid rubrics and conflicts on a second marker', 
   expect((await send({ ...body, marks: [1000] })).status).toBe(400);
   expect((await send(body)).status).toBe(200);
   expect((await send(body)).status).toBe(409);
+  const reviewed = saved.get(id);
+  const moderate = {
+    ...body,
+    moderate: true,
+    markedAt: reviewed.marked_at,
+    marks: [1],
+    feedback: 'Part credit for the method.',
+  };
+  expect((await send(moderate)).status).toBe(403);
+  reviewed.marked_by = 'other';
+  expect((await send({ ...moderate, moderate: false })).status).toBe(403);
+  expect((await send(moderate)).status).toBe(200);
+  expect(reviewed.document.moderation.prior).toEqual([0]);
+  expect((await send({ ...body, markedAt: reviewed.marked_at })).status).toBe(409);
 });
 it('saves only recognised skills for a teacher’s actual class and rejects premature follow-up', async () => {
   const { rpc } = school('Teacher', 'b7-math-fractions');
@@ -348,4 +363,111 @@ it('only links verified answered mock questions to the matching curriculum subje
   expect((await link([0, 0], 2)).status).toBe(403);
   expect(rpc).not.toHaveBeenCalled();
   expect((await link([0, 2], 1)).status).toBe(200);
+});
+
+it('scopes review decisions and preserves the timing and flags of an offline last-form mock', async () => {
+  school('Student', 'b7-math-fractions');
+  const eq = vi.fn(() => query);
+  const query: any = { select: () => query, eq, data: [{ form: 4, approved: false }] };
+  mocks.serviceClient.mockReturnValue({ from: () => query });
+  const review = {
+    action: 'exam-forms',
+    subject: 'Mathematics',
+    edition: '2026.2',
+    form: 4,
+    approved: true,
+  };
+  expect((await send(review)).status).toBe(403);
+  expect((await send({ action: 'impact-history' })).status).toBe(403);
+  expect((await send({ action: 'save-impact' })).status).toBe(403);
+  const started = Date.now() - 500000;
+  const attempt = {
+    id: crypto.randomUUID(),
+    version: '2026.1',
+    subject: review.subject,
+    mode: 'mock',
+    questions: Array.from({ length: 40 }, (_, i) => 160 + i),
+    answers: Array(40).fill(0),
+    written: [],
+    conditions: {
+      started,
+      completed: started + 5000,
+      offline: true,
+      resumed: true,
+      deadline: started + 1000,
+      extra: false,
+      clockChanged: false,
+    },
+  };
+  const response = await send({ action: 'bece-submit', attempt });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    correct: 40,
+    reviewFlags: expect.arrayContaining([
+      'Form flagged by school',
+      'Resumed',
+      'Delayed upload',
+      'Offline finish',
+      'Check time limit',
+    ]),
+  });
+  expect(eq).toHaveBeenCalledWith('subject', 'Mathematics');
+  school('Teacher', 'b7-math-fractions');
+  expect((await send({ ...review, subject: 'Science' })).status).toBe(403);
+  expect((await send({ action: 'impact-history' })).status).toBe(403);
+});
+
+it('recalculates reviewed totals and enforces period, cohort and campus boundaries', async () => {
+  const file = '../supabase/functions/learning-hub/outcomes.ts';
+  const { outcomes } = await import(/* @vite-ignore */ file);
+  const { schoolImpact } = await import('./interventions/impact');
+  const report = {
+    asOf: '2026-12-15T09:00:00Z',
+    pupils: [{ id: 'learner', classId: 'B4' }],
+    attempts: [],
+    plans: [],
+    family: [],
+  };
+  const expected = schoolImpact(report);
+  const user = { role: 'Administrator', id: 'head', active: true };
+  const school = crypto.randomUUID();
+  const year = '2026/2027';
+  const db: any = {
+    select: () => db,
+    eq: vi.fn(() => db),
+    order: () => db,
+    limit: () => ({ data: [] }),
+    upsert: vi.fn(() => ({ error: null })),
+    in: () => ({
+      data: [
+        { entry_key: 'o:year', value: year },
+        { entry_key: 'o:term', value: 1 },
+      ],
+    }),
+  };
+  const client = { from: () => db };
+  mocks.serviceClient.mockReturnValue(client);
+  const save = (patch = {}) =>
+    outcomes(
+      user,
+      school,
+      { action: 'save-impact', year, term: 1, expected, shared: false, ...patch },
+      client,
+      Response.json(report),
+    );
+  expect((await save({ expected: { ...expected, improved: 10 } })).status).toBe(409);
+  expect((await save({ term: 2 })).status).toBe(409);
+  expect((await save({ shared: true })).status).toBe(400);
+  expect(db.upsert).not.toHaveBeenCalled();
+  expect((await save()).status).toBe(200);
+  expect(db.upsert.mock.calls[0][0]).toEqual({
+    school,
+    approved_by: user.id,
+    published_at: report.asOf,
+    metrics: expected,
+    shared: false,
+    year,
+    term: 1,
+  });
+  expect(db.eq).toHaveBeenCalledWith('school', school);
 });
