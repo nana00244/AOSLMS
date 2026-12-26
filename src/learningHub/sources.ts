@@ -16,6 +16,32 @@ const mirroredJhs = (subject: string, file: string): CurriculumSource => ({
   levels: jhs,
   subjects: [subject],
 });
+const commonCore = [
+  ['Mathematics', 'https://nacca.gov.gh/wp-content/uploads/2023/06/MATHEMATICS.pdf'],
+  ['Social Studies', 'https://nacca.gov.gh/wp-content/uploads/2026/09/Social-Studies.pdf'],
+  ['Computing', 'https://nacca.gov.gh/wp-content/uploads/2023/06/COMPUTING.pdf'],
+  ['Science', 'https://nacca.gov.gh/wp-content/uploads/2023/06/SCIENCE.pdf'],
+  [
+    'Career Technology',
+    'https://nacca.gov.gh/wp-content/uploads/2023/06/Career-Technology-k-9-3rd-Aug.08.2021.pdf',
+  ],
+  [
+    'Creative Arts and Design',
+    'https://nacca.gov.gh/wp-content/uploads/2023/06/CREATIVE-ARTS-AND-DESIGN.pdf',
+  ],
+  [
+    'Religious and Moral Education',
+    'https://nacca.gov.gh/wp-content/uploads/2023/06/Religious-and-Moral-Education.pdf',
+  ],
+  ['Ghanaian Language', 'https://nacca.gov.gh/wp-content/uploads/2023/06/GHANAIAN-LANGUAGE.pdf'],
+  ['French', 'https://nacca.gov.gh/wp-content/uploads/2023/06/FRENCH-LANGUAGE.pdf'],
+  ['English Language', 'https://nacca.gov.gh/wp-content/uploads/2023/06/ENGLISH-LANGUAGE.pdf'],
+  ['Arabic', 'https://nacca.gov.gh/wp-content/uploads/2023/06/ARABIC.pdf'],
+  [
+    'Physical Education and Health',
+    'https://nacca.gov.gh/wp-content/uploads/2023/06/PHYSICAL-EDUCATION-AND-HEALTH.pdf',
+  ],
+];
 export const curriculumSources: CurriculumSource[] = [
   {
     title: 'NaCCA standards-based curriculum (2019)',
@@ -48,6 +74,14 @@ export const curriculumSources: CurriculumSource[] = [
     levels: jhs,
     subjects: ['All subjects'],
   },
+  ...commonCore.map(([subject, url]) => ({
+    title: subject + ' · NaCCA Common Core Programme B7–B9',
+    url,
+    description:
+      'NaCCA curriculum with content standards, indicators and classroom examples. Lesson references use PDF viewer pages.',
+    levels: jhs,
+    subjects: [subject],
+  })),
   mirroredJhs('Mathematics', 'mathematics-1'),
   mirroredJhs('Science', 'science'),
   mirroredJhs('English Language', 'english-language'),

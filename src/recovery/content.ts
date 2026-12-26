@@ -39,28 +39,30 @@ const fingerprint = (q: NaccaQuestion) =>
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .replace(/[?.!]+$/, '');
-export const skills: Skill[] = [...naccaIndicators, ...paperIndicators].flatMap<Skill>(
-  (indicator) => {
-    const id = indicatorLessonId(indicator.subject, indicator.code);
-    const paper = paperQuestions(indicator);
-    if (paper.length) return [{ ...indicator, id, items: paper, paperOnly: true, formSize: 3 }];
-    const originals = [...(bank.get(id) ?? []), ...supplementalChecks(indicator)];
-    if (!originals.length) return [];
-    const formSize = Math.min(5, Math.max(3, Math.floor(originals.length / 3)));
-    const used = new Set<string>(),
-      ids = new Set<string>();
-    const items = originals.filter((q) => {
-      const k = fingerprint(q);
-      if (used.has(k) || ids.has(q.id)) return false;
-      used.add(k);
-      ids.add(q.id);
-      return true;
-    });
-    if (items.length < 4 * formSize)
-      items.push(...transfers(indicator).slice(0, 4 * formSize - items.length));
-    return [{ ...indicator, id, items, formSize, paperOnly: false }];
-  },
-);
+// Keep the original teacher-only forms when the Hub also teaches the same indicator.
+export const skills: Skill[] = [
+  ...naccaIndicators.filter((i) => !unitFor.has(indicatorLessonId(i.subject, i.code))),
+  ...paperIndicators,
+].flatMap<Skill>((indicator) => {
+  const id = indicatorLessonId(indicator.subject, indicator.code);
+  const paper = paperQuestions(indicator);
+  if (paper.length) return [{ ...indicator, id, items: paper, paperOnly: true, formSize: 3 }];
+  const originals = [...(bank.get(id) ?? []), ...supplementalChecks(indicator)];
+  if (!originals.length) return [];
+  const formSize = Math.min(5, Math.max(3, Math.floor(originals.length / 3)));
+  const used = new Set<string>(),
+    ids = new Set<string>();
+  const items = originals.filter((q) => {
+    const k = fingerprint(q);
+    if (used.has(k) || ids.has(q.id)) return false;
+    used.add(k);
+    ids.add(q.id);
+    return true;
+  });
+  if (items.length < 4 * formSize)
+    items.push(...transfers(indicator).slice(0, 4 * formSize - items.length));
+  return [{ ...indicator, id, items, formSize, paperOnly: false }];
+});
 export const skillById = new Map(skills.map((s) => [s.id, s]));
 
 export function worksheet(

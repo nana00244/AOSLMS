@@ -11,7 +11,12 @@ import {
   basicTwoEnglishLessons,
 } from './learningHub/englishBank';
 import { getLessonPracticeIndicator } from './learningHub/practiceNavigation';
-import { naccaQuestions, naccaIndicators, naccaLevels } from './learningHub/naccaBank';
+import {
+  naccaQuestions,
+  naccaIndicators,
+  naccaLevels,
+  naccaSubjects,
+} from './learningHub/naccaBank';
 import { summarizeQuestionBank } from './learningHub/questionBankSummary';
 import englishB3Bank from './learningHub/englishB3Bank.json';
 import englishB4Bank from './learningHub/englishB4Bank.json';
@@ -28,23 +33,46 @@ describe('Learning Hub curriculum integrity', () => {
   it('includes catalog JHS lessons in the question bank and displays all represented levels', () => {
     const jhsIndicators = naccaIndicators.filter((indicator) => /^B[789]$/.test(indicator.level));
     const jhsQuestions = naccaQuestions.filter((question) => /^B[789]$/.test(question.level));
-    expect(jhsIndicators).toHaveLength(18);
-    expect(jhsQuestions).toHaveLength(54);
+    expect(jhsIndicators).toHaveLength(162);
+    expect(jhsQuestions).toHaveLength(1206);
     expect(naccaLevels.filter((level) => /^B[789]$/.test(level.name))).toHaveLength(3);
-    expect(new Set(jhsIndicators.map((indicator) => indicator.subject))).toEqual(
-      new Set(['Mathematics', 'Science']),
-    );
+    const subjects = new Set(jhsIndicators.map((i) => i.subject));
+    expect(subjects.size).toBe(12);
+    for (const subject of subjects) {
+      expect(naccaSubjects.filter((s) => s.name === subject)).toHaveLength(1);
+      for (const level of ['B7', 'B8', 'B9']) {
+        const lessons = hubLessons.filter(
+          (l) => l.subject === subject && l.level === level && l.sourcePage,
+        );
+        expect(lessons, subject + level).toHaveLength(4);
+        for (const lesson of lessons) {
+          const items = jhsQuestions.filter(
+            (q) => q.subject === subject && q.indicator_code === lesson.standard,
+          );
+          expect(new Set(items.map((q) => q.stem)).size).toBe(8);
+          expect(new Set(items.map((q) => q.difficulty))).toEqual(new Set([1, 2]));
+          expect(getLessonPracticeIndicator(lesson)?.source_page).toBe(lesson.sourcePage);
+        }
+      }
+    }
     const summary = summarizeQuestionBank(naccaQuestions, naccaIndicators);
-    expect(summary.questionCount).toBe(27062);
-    expect(summary.indicatorCount).toBe(1451);
+    expect(summary.questionCount).toBe(28214);
+    expect(summary.indicatorCount).toBe(1595);
     expect(summary.subjects).toEqual([
       'English Language',
       'Mathematics',
       'Science',
+      'Arabic',
+      'Career Technology',
       'Computing',
       'Creative Arts',
+      'Creative Arts and Design',
+      'French',
+      'Ghanaian Language',
       'History',
+      'Physical Education and Health',
       'Religious and Moral Education',
+      'Social Studies',
     ]);
     expect(summary.levels).toEqual([
       'Basic 1',

@@ -437,6 +437,23 @@ async function expectIndicatorQuestion(page: Page, subject: string, code: string
   ).toContain(await stem.innerText());
 }
 
+test('JHS course opens its cited curriculum page and subject-specific practice', async ({
+  page,
+}) => {
+  await setup(page, 'Student');
+  await page.goto('/#/learning-hub?tab=Courses&lesson=nacca-french-b8-2-4-1-3');
+  await expect(page.getByRole('heading', { name: 'La météo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /French.*PDF page 107/ })).toHaveAttribute(
+    'href',
+    /FRENCH-LANGUAGE.pdf#page=107$/,
+  );
+  await page.getByRole('button', { name: 'Start practice', exact: true }).click();
+  await expect(page.locator('.practice-arena-stem-text')).toContainText(
+    'Which condition is reported?',
+  );
+  await expect(page).toHaveURL(/subject=French/);
+});
+
 for (const subject of ['Mathematics', 'Science']) {
   for (const level of ['Basic 1', 'Basic 4', 'Basic 6']) {
     test(`indicator practice opens ${subject} ${level} from its lesson`, async ({ page }) => {

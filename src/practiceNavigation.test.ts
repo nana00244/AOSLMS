@@ -27,7 +27,9 @@ describe('indicator practice navigation', () => {
         expect(question.level).toBe(lesson.level);
       }
     }
-    expect(naccaHubLessons).toHaveLength(naccaIndicators.length - 18);
+    const imported = naccaIndicators.filter((i) => !/^B[789]$/.test(i.level));
+    expect(naccaHubLessons).toHaveLength(imported.length);
+    expect(naccaHubLessons.some((l) => /^B[789]$/.test(l.level))).toBe(false);
   });
 
   it('keeps custom Basic 1 lessons in their own lesson player', () => {

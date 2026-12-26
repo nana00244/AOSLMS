@@ -7,6 +7,9 @@ import {
 } from './englishBank.ts';
 
 import type { HubLesson, HubQuestion } from './types.ts';
+import { curriculumSources } from './sources.ts';
+import { indicatorLessonId } from './indicatorLessonId.ts';
+import jhsBank from './jhsBank.json' with { type: 'json' };
 export type { HubLesson, HubQuestion } from './types.ts';
 export { curriculumSources, type CurriculumSource } from './sources.ts';
 const mathSource =
@@ -766,4 +769,18 @@ export const hubLessons: HubLesson[] = [
       ),
     ],
   ),
+  ...jhsBank.map(({ options, questions, ...lesson }) => {
+    const level = lesson.standard.split('.')[0];
+    const source = curriculumSources.find(
+      (s) => s.subjects.includes(lesson.subject) && s.levels.includes(level),
+    )!;
+    return {
+      ...lesson,
+      id: indicatorLessonId(lesson.subject, lesson.standard),
+      level,
+      sourceUrl: source.url,
+      sourceTitle: source.title + ' · PDF page ' + lesson.sourcePage,
+      questions: questions.map((question, i) => ({ ...question, options, id: 'q' + (i + 1) })),
+    };
+  }),
 ];

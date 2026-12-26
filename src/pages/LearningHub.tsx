@@ -852,7 +852,15 @@ function LessonView({
           <div className="lh-standard">
             <strong>Curriculum standard</strong>
             <p>{lesson.standard}</p>
-            <a href={lesson.sourceUrl} target="_blank" rel="noreferrer">
+            <a
+              href={
+                lesson.sourcePage
+                  ? lesson.sourceUrl + '#page=' + lesson.sourcePage
+                  : lesson.sourceUrl
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
               {lesson.sourceTitle} <ExternalLink size={13} />
             </a>
           </div>
@@ -1591,9 +1599,11 @@ function CreateLessonDialog({
                 'Creative Arts and Design',
                 'Ghanaian Language',
                 'French',
+                'Arabic',
                 'History',
                 'Our World Our People',
                 'Physical Education',
+                'Physical Education and Health',
               ].map((s) => (
                 <option key={s}>{s}</option>
               ))}

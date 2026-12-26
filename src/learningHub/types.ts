@@ -6,6 +6,7 @@ export interface HubQuestion {
   /** Zero-based correct option. Only trusted grading code should accept scores. */
   answer: number;
   explanation: string;
+  difficulty?: number;
 }
 export interface HubLesson {
   id: string;
@@ -18,6 +19,7 @@ export interface HubLesson {
   body: string[];
   sourceUrl: string;
   sourceTitle: string;
+  sourcePage?: number;
   questions: HubQuestion[];
   /** Includes typed responses and rubric activities opened in indicator practice. */
   practiceQuestionCount?: number;

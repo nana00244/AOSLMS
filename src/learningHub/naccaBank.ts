@@ -88,7 +88,10 @@ const rawIndicators = [
     level: lesson.level,
     strand: lesson.strand,
     sub_strand: lesson.title,
-    content_standard: lesson.standard,
+    content_standard: lesson.sourcePage
+      ? lesson.standard.slice(0, lesson.standard.lastIndexOf('.'))
+      : lesson.standard,
+    source_page: lesson.sourcePage,
     objective: lesson.description,
   })),
 ] as unknown as NaccaIndicator[];
@@ -242,7 +245,7 @@ const rawQuestions = [
       objective: lesson.description,
       skill_tag: 'curriculum-practice',
       type: 'mcq',
-      difficulty: 1,
+      difficulty: question.difficulty ?? 1,
       stem: question.prompt,
       options: question.options,
       answer: question.answer,
@@ -254,13 +257,18 @@ const rawQuestions = [
 ] as unknown as NaccaQuestion[];
 export const naccaQuestions: NaccaQuestion[] = sortQuestions(rawQuestions, naccaIndicators);
 
-export const naccaSubjects: NaccaSubject[] = [
+const primarySubjects: NaccaSubject[] = [
   ...((bankData.subjects || []) as unknown as NaccaSubject[]),
   ...((basic1EnglishData.subjects || []) as unknown as NaccaSubject[]),
-  ...(basic2EnglishData.length ? [{ id: 'english-language', name: 'English Language' }] : []),
   { id: 'computing', name: 'Computing' },
   { id: 'history', name: 'History' },
   ...primaryCurriculumSubjects,
+];
+export const naccaSubjects = [
+  ...primarySubjects,
+  ...[...new Set(jhsLessons.map((l) => l.subject))]
+    .filter((name) => !primarySubjects.some((s) => s.name === name))
+    .map((name) => ({ id: name.toLowerCase().replaceAll(' ', '-'), name })),
 ];
 const availableLevels: NaccaLevel[] = [
   { id: 'basic-6', name: 'Basic 6', sequence: 6 },

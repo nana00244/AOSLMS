@@ -1,6 +1,14 @@
 # Learning Hub curriculum source ledger
 
-Researched 28 October 2026. The built-in catalog contains **18 original lessons and 54 multiple-choice questions**, with three Mathematics and three Science lessons at each of B7, B8 and B9. It is a starter catalog covering selected standards, not the full Ghanaian curriculum, a replacement textbook, or a NaCCA-endorsed product. Science coverage currently concentrates on Diversity of Matter. No the external learning platform teaching content is included.
+## JHS coverage, December 2026
+
+The Hub contains **162 JHS lessons and 1,206 multiple-choice questions**. Each year has 54 lessons and 402 questions. Each of the twelve subjects has four new lessons per year, with four introductory questions and four applications per lesson. Mathematics and Science also retain their original three lessons per year and their saved assignment IDs.
+
+The [JHS bank](../src/learningHub/jhsBank.json) records the subject, strand, indicator and one-based PDF page for each new lesson. The [source directory](../src/learningHub/sources.ts) links the supplied NaCCA Common Core Programme PDFs for Mathematics, Science, Computing, English Language, Ghanaian Language, French, Arabic, Social Studies, Religious and Moral Education, Career Technology, Creative Arts and Design, and Physical Education and Health. Ghanaian Language examples use Twi. Codes use B7, B8 and B9, normalising spacing and the parallel JHS labels found in Social Studies.
+
+The activities invite learners to write, discuss, draw or demonstrate. Only the multiple-choice checks are automatically marked. These lessons sample selected outcomes in each subject. Teachers still assess practical performance and decide how lessons fit the school scheme.
+
+## Original Mathematics and Science lessons, October 2026
 
 ## Source identity and access
 
@@ -40,12 +48,8 @@ Page numbers below are **one-based PDF viewer pages**, not the curriculum's prin
 
 The prose, examples, numerical values and questions were independently written for this LMS. The references provide curriculum alignment; they are not reproduced as a textbook. Financial percentages are explicitly hypothetical exercises. Science activities use teacher supervision where heating or chemicals are involved. The short readings also contain prerequisite explanations that support the cited outcome.
 
-Every built-in lesson has a stable ID, a linked source, four reading paragraphs, and three questions with a zero-based correct option and an explanation. The source catalog includes official directories and clearly labelled mirrored PDFs. External reference documents open separately; opening one cannot establish that a learner read, understood, or completed it.
-
-Three questions provide a small practice sample. A high score does not certify mastery of a complete NaCCA content standard. Repeat attempts use the same question set, so improvement may partly reflect recall. Recommendations should identify areas for review using observed scores and attempted content; they should not diagnose ability, invent activity, or count an unattempted lesson as a zero score.
-
-Coverage gaps include primary scored lessons, other JHS learning areas, most Science strands, videos, practical assessment, open-ended marking, and a full year-by-year scheme of learning. Teachers should use the linked documents and their school scheme to select appropriate content and add reviewed lessons. The research does not establish that the mirrored editions are the latest revisions of every subject, nor that every external link will remain available.
+The original lessons each have three questions. The Hub preserves the teacher-only recovery worksheets for indicators that also have student practice. A practice score measures the questions attempted and cannot certify mastery of a whole standard.
 
 ## Verification
 
-A structural check validates unique lesson/question IDs, non-empty readings and questions, valid answer indexes, distinct answer options, HTTPS source links, and six lessons per B7/B8/B9. Question calculations and explanations were manually checked against their keyed options. The catalog is formatted with the repository's Prettier configuration. Application-level access and scoring tests are maintained by the implementation workstream.
+Run `npm run grading:generate` after changing the bank. The build checks the compressed grading keys and catalogue. The curriculum tests cover subject and level combinations, unique lesson and question references, distinct choices, source links, practice navigation and agreement with server grading.
