@@ -139,6 +139,15 @@ export const workspaceSchema = z
       }),
     ),
     remarks: z.record(z.string(), text),
+    classSignatures: z
+      .record(
+        classId,
+        z
+          .string()
+          .max(320000)
+          .regex(/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/),
+      )
+      .optional(),
     conduct: z.record(
       z.string(),
       z.object({ attitudes: attitudesSchema.optional() }).catchall(text),

@@ -11,6 +11,7 @@ export function emptyState(): State {
     attendance: {},
     grades: {},
     remarks: {},
+    classSignatures: {},
     conduct: {},
     verified: [],
     resources: [],

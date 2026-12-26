@@ -2,6 +2,7 @@ import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../
 import { reportPeriod } from '../registerRoster';
 import { termRegister } from '../attendanceSummary';
 import { OfficialStamp, ReportSheet, waitForReportImages } from '../components/ReportSheet';
+import { ClassSignatureEditor } from '../components/ClassSignatureEditor';
 import { useEffect, useMemo, useState } from 'react';
 import { courseworkCellChanged } from '../courseworkGrid';
 import { buildReportMetrics } from '../reportMetrics';
@@ -1783,6 +1784,7 @@ function ReportCardEditor({
   const { data, update, notify, role } = useStore();
   const rk = `${student.id}|${reportTerm}`;
   const conductData = data.conduct[rk] || {};
+  const [reportChanged, setReportChanged] = useState(false);
 
   // Form states for Pupil & School Info
   const [name, setName] = useState(student.name);
@@ -1893,6 +1895,9 @@ function ReportCardEditor({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // The shared signature saves separately. Closing an untouched report must
+    // not rewrite its marks or clear the pupil's verification.
+    if (!reportChanged) return onClose();
     const error = attitudeError(attitudes);
     if (error) {
       notify(error);
@@ -2004,7 +2009,17 @@ function ReportCardEditor({
 
   return (
     <Modal title={`Edit Report Card · ${student.name}`} onClose={onClose} wide>
-      <form onSubmit={handleSubmit} className="report-card-editor-form">
+      <div className="report-card-editor-form">
+        <ClassSignatureEditor key={classId} classId={classId} />
+      </div>
+      <form
+        onSubmit={handleSubmit}
+        className="report-card-editor-form"
+        onChange={() => setReportChanged(true)}
+        onClick={(event) => {
+          if ((event.target as Element).closest('button[type="button"]')) setReportChanged(true);
+        }}
+      >
         <fieldset className="editor-fieldset" disabled={role !== 'Administrator'}>
           <legend>Global School Logo</legend>
           <p className="muted">

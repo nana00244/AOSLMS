@@ -190,6 +190,39 @@ test('recovery preview checks authenticated ownership and never invokes a write 
   expect(rejected.status).toBe(400);
   expect((await rejected.json()).error).toContain('another account');
 });
+test('a teacher signature updates only the archived settings entry and returns a scoped map', async () => {
+  const { rpc, state, profile } = setup();
+  const classId = state.students[0].classId;
+  const other = state.students.find((s) => s.classId !== classId)!.classId;
+  Object.assign(profile, { role: 'Teacher', classes: [classId] });
+  const image =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  Object.assign(state.settings, { reportSignatures: { images: { [other]: image } } });
+  const response = await handler(
+    new Request('http://localhost/workspace', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'save-pending',
+        operationId: op1,
+        changes: [{ collection: 'classSignatures', id: classId, after: image }],
+      }),
+    }),
+  );
+  const result = await response.json();
+  expect(response.status).toBe(200);
+  expect(result.state.classSignatures).toEqual({ [classId]: image });
+  expect(result.state.settings).not.toHaveProperty('reportSignatures');
+  const delta = rpc.mock.calls.find(([name]) => name === 'commit_workspace_delta')?.[1].delta;
+  expect(delta.upserts).toEqual([
+    expect.objectContaining({
+      section: 'settings',
+      entry_key: 'o:reportSignatures',
+      value: { images: { [classId]: image, [other]: image } },
+    }),
+  ]);
+  expect(delta.removals).toEqual([]);
+});
 test('student saves use record deltas and read back database-derived report fields', async () => {
   const { rpc, state } = setup();
   const student = state.students[0];

@@ -4,7 +4,7 @@ import { classSubjects, gradeKey } from '../src/data';
 import { applyChanges, projectWorkspace } from '../src/backendAccess';
 import { workspaceSchema } from '../src/validation';
 
-async function fixture(page: Page, role: 'Administrator' | 'Student') {
+async function fixture(page: Page, role: 'Administrator' | 'Student' | 'Teacher') {
   let state = emptyState();
   state.classes = ['BS 1'];
   state.students = [
@@ -26,7 +26,8 @@ async function fixture(page: Page, role: 'Administrator' | 'Student') {
     email: 'test@example.test',
     role,
     active: true,
-    classes: [],
+    classes: role === 'Teacher' ? ['BS 1', 'BS 2'] : [],
+    classAllowedSubjects: role === 'Teacher' ? { 'BS 2': ['Mathematics'] } : undefined,
     studentId: 'S1',
   };
   state.users = [user];
@@ -92,11 +93,104 @@ test('admin saves a name correction with blank dates and can clear all previousl
   expect(backend.state().students[0]).toMatchObject({ name: '', dob: '', enrolled: '' });
 });
 
+test('a class teacher can sign a class once, print every pupil and remove the signature', async ({
+  page,
+}, testInfo) => {
+  const backend = await fixture(page, 'Teacher');
+  const state = backend.state();
+  state.classes.push('BS 2');
+  state.students.push(
+    { ...state.students[0], id: 'S2', name: 'Second pupil' },
+    { ...state.students[0], id: 'S3', name: 'Another class', classId: 'BS 2' },
+  );
+  state.settings.term = 2;
+  await page.goto('/#/reports?student=S1');
+  const edit = page.getByRole('button', { name: 'Edit report card', exact: true });
+  await edit.click();
+  const dialog = page.getByRole('dialog');
+  const upload = dialog.getByLabel('Upload signature');
+  await upload.setInputFiles({
+    name: 'invalid.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('invalid'),
+  });
+  await expect(dialog.getByRole('alert')).toContainText('could not be read');
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d')!;
+    ctx.font = 'italic 48px serif';
+    ctx.fillText('Sample', 200, 180);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await upload.setInputFiles({
+    name: 'sample.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await expect(dialog.getByAltText('Class teacher’s signature')).toBeVisible();
+  await expect.poll(() => backend.saves()).toBe(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const editor = dialog.locator('.report-signature-editor');
+  await expect(editor).toBeVisible();
+  expect(await editor.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await editor.screenshot({ path: testInfo.outputPath('signature-editor.png') });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(backend.state().verified).toContain('S1|2');
+  await page.reload();
+  const images = page.locator('.assessment-signature-line img');
+  await expect(images).toHaveCount(1);
+  await page.evaluate(() => {
+    window.print = () => {};
+  });
+  await page.getByRole('button', { name: /Print selected class/ }).click();
+  await page.emulateMedia({ media: 'print' });
+  await expect(images).toHaveCount(2);
+  for (const img of await images.all()) {
+    expect(
+      await img.evaluate((el) => {
+        const image = el as HTMLImageElement;
+        const line = el.parentElement!;
+        return (
+          image.naturalWidth > 0 &&
+          getComputedStyle(line).borderBottomStyle === 'dotted' &&
+          Math.abs(line.getBoundingClientRect().bottom - image.getBoundingClientRect().bottom) <= 2
+        );
+      }),
+    ).toBe(true);
+  }
+  await page
+    .locator('.assessment-remarks-container')
+    .first()
+    .screenshot({ path: testInfo.outputPath('signature-print.png') });
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByLabel('Report class').selectOption('BS 2');
+  await expect(images).toHaveCount(0);
+  await edit.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.report-signature-editor')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Report class').selectOption('BS 1');
+  await edit.click();
+  page.once('dialog', (d) => d.accept());
+  await dialog.getByRole('button', { name: 'Remove signature' }).click();
+  await expect.poll(() => backend.saves()).toBe(2);
+  await page.reload();
+  await expect(page.locator('.assessment-signature-line')).toBeVisible();
+  await expect(images).toHaveCount(0);
+});
+
 test('student views drafts but only verified reports can print or save PDF', async ({ page }) => {
   const backend = await fixture(page, 'Student');
   const state = backend.state();
   state.settings.year = '2026/2027';
   state.settings.reportStamps = { '2026/2027|2': './crest.svg' };
+  state.classSignatures = { 'BS 1': './crest.svg' };
   state.students.push({ ...state.students[0], id: 'S2', name: 'Private Classmate' });
   for (const subject of classSubjects('BS 1')) {
     state.grades[gradeKey('S1', 2, subject)] ??= { sba: 25, exam: 35, remark: '' };
@@ -133,6 +227,7 @@ test('student views drafts but only verified reports can print or save PDF', asy
   await expect(sheet).toContainText('PROMOTED TO: BS 2');
   await expect(sheet).toContainText('Great progress this term.');
   await expect(sheet.getByAltText('Official school stamp for 2026/2027, term 2')).toBeVisible();
+  await expect(sheet.getByAltText('Class teacher’s signature')).toBeVisible();
   await expect(report).not.toContainText('Private Classmate');
   await expect(report).toContainText('Verified feedback');
   await expect(report).toContainText('Verified by the school');

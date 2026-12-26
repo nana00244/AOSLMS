@@ -38,6 +38,7 @@ const academic = new Set([
   'attendance',
   'grades',
   'remarks',
+  'classSignatures',
   'conduct',
   'verified',
   'resources',
@@ -49,11 +50,20 @@ const maps = new Set([
   'attendance',
   'grades',
   'remarks',
+  'classSignatures',
   'conduct',
   'fees',
   'studentConcessions',
   'studentBills',
 ]);
+export function canSignClass(user: User | undefined, classId: string): boolean {
+  return (
+    !!user?.active &&
+    user.role === 'Teacher' &&
+    user.classes.includes(classId) &&
+    user.classAllowedSubjects?.[classId] === undefined
+  );
+}
 export function canTeach(user: User, classId: string, subject?: string): boolean {
   if (user.role !== 'Teacher' || !user.classes.includes(classId)) return false;
   const subjects = user.classAllowedSubjects?.[classId];
@@ -72,7 +82,7 @@ function studentId(key: string, id: string, value: any): string {
   return value?.studentId;
 }
 function classScope(state: State, key: string, id: string, value: any): string[] {
-  if (key === 'fees') return [id];
+  if (key === 'fees' || key === 'classSignatures') return [id];
   const sid = studentId(key, id, value);
   if (sid) {
     const pupil = state.students.find((s) => s.id === sid);
@@ -119,6 +129,8 @@ function readable(state: State, user: User, key: string, id: string, value: any)
   const sid = studentId(key, id, value);
   if (sid) return !!user.studentId && sid === user.studentId;
   const ownClass = state.students.find((s) => s.id === user.studentId)?.classId;
+  if (key === 'classSignatures')
+    return id === ownClass && state.verified.some((key) => key.startsWith(`${user.studentId}|`));
   if (!ownClass || !['assignments', 'resources', 'messages', 'periods', 'fees'].includes(key))
     return false;
   return classScope(state, key, id, value).some(
@@ -241,6 +253,8 @@ export function projectWorkspace(state: State, user: User): State {
         : undefined,
     }));
   }
+  // Omit empty maps for older clients that only recognize the original collections.
+  if (!Object.keys(result.classSignatures || {}).length) delete result.classSignatures;
   return result;
 }
 
@@ -293,6 +307,11 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
       !after.storagePath.startsWith(`${user.id}/`)
     )
       throw new Error('You can only attach files uploaded by your account');
+    if (
+      key === 'classSignatures' &&
+      (!state.classes.includes(id) || (user.role !== 'Administrator' && !canSignClass(user, id)))
+    )
+      throw new Error('Only the assigned class teacher may change this signature.');
     if (key === 'users') {
       const immutable = (u: any) => u && { ...u, classes: [], classAllowedSubjects: {} };
       if (

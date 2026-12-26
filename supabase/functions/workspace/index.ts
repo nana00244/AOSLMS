@@ -1,4 +1,5 @@
 import { workspaceRecordDelta } from '../../../src/workspaceDelta.ts';
+import { readReportSignatures, storeReportSignatures } from './signatures.ts';
 import {
   protectAcademicYear,
   requireCurrentCycle,
@@ -75,7 +76,7 @@ serveApi(async (request) => {
       if (typeof input.year !== 'string') return json({ error: 'Choose a year.' }, 400);
       const { data, error } = await archives.select('document').eq('year', input.year).single();
       if (error) throw error;
-      return json({ state: { ...emptyState(), ...data.document } });
+      return json({ state: readReportSignatures({ ...emptyState(), ...data.document }) });
     }
     // These writes also recalculate report totals in the database. A scoped acknowledgement
     // cannot include all affected pupils, so return the complete confirmed projection.
@@ -122,7 +123,8 @@ serveApi(async (request) => {
     const snapshotProfile = profiles.find((p: any) => p.id === profile.id);
     if (!snapshotProfile?.active) return json({ error: 'Account is inactive' }, 403);
     const user = toUser(profile);
-    let state = { ...emptyState(), ...stored.document, users: profiles.map(toUser) };
+    const initialDocument = { ...emptyState(), ...stored.document, users: profiles.map(toUser) };
+    let state = readReportSignatures(initialDocument);
     if (input.action === 'preview-recovery') {
       const saves = parsePendingRecovery(JSON.stringify(input.saves), profile.id);
       for (const save of saves)
@@ -156,7 +158,8 @@ serveApi(async (request) => {
         ...state,
         students: await storeStudentPhotos(client, state.students, initialState.students),
       };
-      const delta = workspaceRecordDelta(initialState, state);
+      const document = storeReportSignatures(state);
+      const delta = workspaceRecordDelta(initialDocument, document);
       const committed = await client.rpc('commit_workspace_delta', {
         expected_revision: stored.revision,
         delta,
@@ -166,7 +169,7 @@ serveApi(async (request) => {
       });
       if (committed.error) throw committed.error;
       if (!committed.data.alreadyApplied && !delta.profiles && !delta.studentIds)
-        savedSnapshot = { ...stored, document: state, revision: committed.data.revision };
+        savedSnapshot = { ...stored, document, revision: committed.data.revision };
     };
     if (input.action === 'save-batch' || (input.action === 'save-pending' && isFastSave(input))) {
       const saves = input.action === 'save-batch' ? input.saves : [input];
@@ -205,7 +208,7 @@ serveApi(async (request) => {
         requireCurrentCycle(initial.settings, save);
         state = workspaceSchema.parse(
           applyChanges(state, user, rebaseChanges(state, save.changes)),
-        );
+        ) as typeof state;
       }
       if (remaining.length) {
         // Only explicitly edited keys are written; schema normalization must not
@@ -236,7 +239,11 @@ serveApi(async (request) => {
         // CAS guarantees state is the snapshot we committed. A duplicate receipt race
         // needs a fresh read because another request may have committed different work.
         if (!committed.data.alreadyApplied)
-          savedSnapshot = { ...stored, document: state, revision: committed.data.revision };
+          savedSnapshot = {
+            ...stored,
+            document: storeReportSignatures(state),
+            revision: committed.data.revision,
+          };
       } else {
         // All receipts are at or before the snapshot revision checked above.
         savedSnapshot = stored;
@@ -264,7 +271,7 @@ serveApi(async (request) => {
         state = input.scoreRequest
           ? applyScoreImport(state, user, input.scoreRequest)
           : applyChanges(state, user, changes);
-        state = workspaceSchema.parse(state);
+        state = workspaceSchema.parse(state) as typeof state;
         await commitDelta(
           typeof input.event === 'string' ? input.event : 'School records updated',
           input.operationId,
@@ -299,7 +306,7 @@ serveApi(async (request) => {
               user,
               rebaseChanges(state, await normalizePhotoChanges(state.students, input.changes)),
             );
-      state = workspaceSchema.parse(state);
+      state = workspaceSchema.parse(state) as typeof state;
       await commitDelta(
         input.action === 'import-scores'
           ? `Assessment upload: ${input.request.classId}, ${input.request.subject}, ${input.request.sheet.category}, term ${input.request.sheet.term}`
@@ -317,7 +324,12 @@ serveApi(async (request) => {
     const currentProfiles = current.profiles.map((p: any) => (p.id === profile.id ? profile : p));
     const currentUser = currentProfiles.find((p: any) => p.id === profile.id);
     if (!currentUser?.active) return json({ error: 'Account is inactive' }, 403);
-    state = { ...emptyState(), ...current.document, users: currentProfiles.map(toUser), logs: [] };
+    state = readReportSignatures({
+      ...emptyState(),
+      ...current.document,
+      users: currentProfiles.map(toUser),
+      logs: [],
+    });
     if (currentUser.role === 'Administrator') {
       const { data: logs, error: logError } = await client
         .from('audit_log')

@@ -3,6 +3,10 @@ import { seed, studentGrades, gradeKey, type User } from './data';
 import { applyChanges, changesBetween, projectWorkspace } from './backendAccess';
 import { workspaceSchema } from './validation';
 import { buildReportMetrics } from './reportMetrics';
+import {
+  readReportSignatures,
+  storeReportSignatures,
+} from '../supabase/functions/workspace/signatures';
 
 const base = seed();
 const first = base.students[0];
@@ -27,6 +31,51 @@ const teacher: User = {
 const accountant: User = { ...teacher, role: 'Accountant' };
 
 describe('server-side workspace access', () => {
+  it('keeps signatures scoped to one class and allows only class teachers and administrators to write', () => {
+    const image =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const change = { collection: 'classSignatures', id: first.classId, after: image };
+    const subjectTeacher = {
+      ...teacher,
+      classAllowedSubjects: { [first.classId]: ['Mathematics'] },
+    };
+    const secondTeacher = { ...teacher, classes: [other.classId] };
+    const one = applyChanges(base, teacher, [change]);
+    expect(changesBetween(base, one)).toEqual([change]);
+    expect(workspaceSchema.safeParse(one).success).toBe(true);
+    for (const actor of [secondTeacher, subjectTeacher, student, accountant]) {
+      expect(() => applyChanges(base, actor, [change])).toThrow('class teacher');
+      expect(() =>
+        applyChanges(one, actor, [{ ...change, before: image, after: undefined }]),
+      ).toThrow('class teacher');
+    }
+    const both = applyChanges(one, secondTeacher, [{ ...change, id: other.classId }]);
+    expect(projectWorkspace(both, teacher).classSignatures).toEqual({ [first.classId]: image });
+    expect(projectWorkspace(both, accountant).classSignatures).toBeUndefined();
+    expect(projectWorkspace(both, student).classSignatures).toBeUndefined();
+    expect(
+      projectWorkspace({ ...both, verified: [`${first.id}|2`] }, student).classSignatures,
+    ).toEqual({ [first.classId]: image });
+    const stored = storeReportSignatures(both);
+    expect(readReportSignatures(stored).classSignatures).toEqual(both.classSignatures);
+    expect(readReportSignatures(stored).settings).not.toHaveProperty('reportSignatures');
+    expect(
+      readReportSignatures({ ...stored, settings: { ...stored.settings, academicCycleId: 'next' } })
+        .classSignatures,
+    ).toEqual({});
+    const cleared = applyChanges(both, teacher, [{ ...change, before: image, after: undefined }]);
+    expect(cleared.classSignatures).toEqual({ [other.classId]: image });
+    for (const invalid of [
+      'https://example.test/file',
+      'data:image/svg+xml;base64,QQ==',
+      image + 'a'.repeat(320000),
+    ]) {
+      expect(
+        workspaceSchema.safeParse({ ...one, classSignatures: { [first.classId]: invalid } })
+          .success,
+      ).toBe(false);
+    }
+  });
   it('fails closed for unknown roles instead of treating them as students', () => {
     const unknown = { ...student, role: 'Guest' } as unknown as User;
     expect(() => projectWorkspace(base, unknown)).toThrow('role');

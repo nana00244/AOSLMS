@@ -53,6 +53,14 @@ export function OfficialStamp({
   return null;
 }
 
+export function SignatureLine({ image }: { image?: string }) {
+  return (
+    <span className="report-signature-rule">
+      {image && <img src={image} alt="Class teacher’s signature" />}
+    </span>
+  );
+}
+
 export function ReportSheet({
   data,
   student,
@@ -286,7 +294,8 @@ export function ReportSheet({
             <span className="assessment-remark-label">CLASS TEACHER'S REMARKS:</span>
             <p className="assessment-remark-text">"{teacherRemark}"</p>
             <div className="assessment-signature-line">
-              Class Teacher's Signature: ______________________
+              Class Teacher's Signature{' '}
+              <SignatureLine image={data.classSignatures?.[student.classId]} />
             </div>
           </div>
           <div className="assessment-school-stamp">

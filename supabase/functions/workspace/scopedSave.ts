@@ -1,4 +1,5 @@
 import { emptyState } from '../../../src/emptyState.ts';
+import { readReportSignatures } from './signatures.ts';
 import { applyChanges, projectWorkspace } from '../../../src/backendAccess.ts';
 import { isFastSave } from '../../../src/saveBatch.ts';
 import { recordValue, rebaseChanges, overlayChanges } from '../../../src/saveRecovery.ts';
@@ -41,7 +42,7 @@ export async function scopedSave(client: any, profile: any, input: any) {
     classAllowedSubjects: p.class_allowed_subjects || {},
     ...(p.student_id ? { studentId: p.student_id } : {}),
   };
-  const initial = { ...emptyState(), ...stored.document, users: [user] };
+  const initial = readReportSignatures({ ...emptyState(), ...stored.document, users: [user] });
   // SQL NULL aggregates represent empty requested maps.
   for (const c of requested) (initial as any)[c.collection] ||= {};
   const receipts = await client
@@ -60,7 +61,9 @@ export async function scopedSave(client: any, profile: any, input: any) {
   let state = initial;
   for (const save of remaining) {
     requireCurrentCycle(initial.settings, save);
-    state = workspaceSchema.parse(applyChanges(state, user, rebaseChanges(state, save.changes)));
+    state = workspaceSchema.parse(
+      applyChanges(state, user, rebaseChanges(state, save.changes)),
+    ) as typeof state;
   }
   const touched = [
     ...new Map(requested.map((c: any) => [JSON.stringify([c.collection, c.id]), c])).values(),

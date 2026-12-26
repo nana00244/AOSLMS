@@ -316,6 +316,7 @@ export interface State {
   /** Read-only class calculations for the signed-in pupil's verified reports. */
   verifiedReportMetrics?: Record<string, ReportMetrics>;
   remarks: Record<string, string>;
+  classSignatures?: Record<string, string>;
   conduct: Record<string, ReportConduct>;
   verified: string[];
   resources: Resource[];
@@ -858,6 +859,7 @@ export function seed(): State {
     ),
     grades,
     remarks: {},
+    classSignatures: {},
     conduct: {},
     verified: [],
     resources: [

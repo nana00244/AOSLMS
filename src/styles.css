@@ -5825,15 +5825,62 @@ td .person {
   color: #334155;
   margin: 0;
   flex: 1;
-  min-height: 72px;
+  min-height: 48px;
   line-height: 1.4;
 }
 
 .assessment-signature-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
   font-size: 9.5px;
   color: #586579;
   white-space: nowrap;
-  margin-top: 16px;
+  margin-top: 4px;
+}
+
+.report-signature-rule {
+  display: block;
+  width: 152px;
+  height: 46px;
+  border-bottom: 1px dotted currentColor;
+}
+
+.report-signature-rule img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.report-signature-editor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  min-width: 0;
+}
+
+.report-signature-editor .report-signature-rule {
+  box-sizing: content-box;
+  background: var(--school-white);
+  color: var(--school-blue-muted);
+  padding: 8px 12px 0;
+}
+
+.report-signature-editor .signature-controls {
+  min-width: 0;
+  flex: 1 1 255px;
+}
+
+.report-signature-editor p {
+  margin: 0 0 var(--space-xs);
+}
+
+.report-signature-editor input {
+  max-width: 100%;
 }
 
 .assessment-school-stamp {
@@ -6660,6 +6707,26 @@ td .person {
     page-break-after: always;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+  /* Give remarks room to wrap without pushing the signature off an A4 sheet. */
+  .report-print-stack .assessment-table {
+    table-layout: fixed;
+    min-width: 0;
+  }
+  .report-print-stack .assessment-table :is(th, td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 4px;
+    line-height: 1.2;
+  }
+  .report-print-stack .assessment-table th:first-child {
+    width: 28% !important;
+  }
+  .report-print-stack .assessment-table th:last-child {
+    width: 20% !important;
+  }
+  .report-print-stack .assessment-remarks-container {
+    break-inside: avoid;
   }
   .report-print-stack .assessment-card-sheet:last-child {
     break-after: auto;
