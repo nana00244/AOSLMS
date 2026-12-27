@@ -657,10 +657,11 @@ export const hubLessons: HubLesson[] = [
     'B9',
     'Diversity of matter',
     'B9.1.1.1.2',
-    'Read chemical formulae and distinguish mixtures from compounds.',
+    'Explain how two elements combine and use their formula to describe the ratio of atoms or ions.',
     [
       'An element contains one type of atom. A compound contains atoms of different elements chemically bonded in fixed proportions. A binary compound contains exactly two different elements, even when its formula includes more than two atoms.',
       'H₂O has hydrogen and oxygen, so it is binary. Each water molecule has two hydrogen atoms and one oxygen atom. CO₂ is also binary: it contains carbon and oxygen.',
+      'In water, oxygen shares a pair of electrons with each hydrogen. In magnesium chloride, magnesium loses two electrons and two chlorine atoms each gain one. Oppositely charged ions attract. One Mg²⁺ and two Cl⁻ give a neutral formula unit, MgCl₂.',
       'A mixture can have variable proportions, such as different amounts of salt added to water. A pure compound has a fixed composition. Its properties can be very different from those of its constituent elements.',
       'Build a model of H₂O using two small paper circles for hydrogen and one differently coloured circle for oxygen. A formula tells you atom counts, but the flat model does not represent every detail of the real molecule.',
     ],
@@ -701,16 +702,17 @@ export const hubLessons: HubLesson[] = [
   ),
   lesson(
     'b9-science-acids',
-    'Acids, bases and indicators',
+    'Acids, bases, salts and indicators',
     'Science',
     'B9',
     'Diversity of matter',
     'B9.1.1.1.3',
-    'Interpret indicators and the pH scale safely.',
+    'Compare common acids, bases and salts using chemical properties and indicator readings.',
     [
       'For ordinary dilute aqueous solutions, a pH below 7 is acidic, pH 7 is neutral, and a pH above 7 is alkaline at about room temperature. The pH scale helps compare solutions without tasting them.',
       'An indicator changes colour depending on conditions. Acids turn blue litmus red; alkaline solutions turn red litmus blue. Universal indicator gives a range of colours that can be compared with its supplied chart.',
       'Neutralisation is a reaction between an acid and a base. In a simple reaction between an acid and an alkali, salt and water form. The exact salt depends on the substances reacting.',
+      'A salt contains positive and negative ions. For example, hydrochloric acid reacts with sodium hydroxide to form sodium chloride and water. A salt solution can be acidic, neutral or alkaline, so a pH reading alone cannot identify a salt.',
       'Never identify chemicals by taste or touch. Wear the protection specified by your teacher and use only labelled, teacher-approved samples. Do not mix household cleaning products.',
     ],
     [

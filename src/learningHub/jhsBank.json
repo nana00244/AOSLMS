@@ -106,7 +106,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which expression fits? Two boxes each containing x pencils and three extras",
+        "prompt": "Which expression fits the total in two boxes if each box contains x ordinary pencils plus three extra pencils?",
         "answer": 1,
         "explanation": "Each of two groups includes the extra three.",
         "difficulty": 2
@@ -455,49 +455,49 @@
     "options": ["(0, 2)", "(−2, 0)", "(0, −2)", "(2, 0)"],
     "questions": [
       {
-        "prompt": "Where does the point finish? (2, 0) turns 90° clockwise",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (2, 0) turns 90° clockwise",
         "answer": 2,
         "explanation": "The endpoint is two units below centre.",
         "difficulty": 1
       },
       {
-        "prompt": "Where does the point finish? (0, 2) turns 90° clockwise",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (0, 2) turns 90° clockwise",
         "answer": 3,
         "explanation": "The endpoint is two units right of centre.",
         "difficulty": 1
       },
       {
-        "prompt": "Where does the point finish? (2, 0) turns 180°",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (2, 0) turns 180°",
         "answer": 1,
         "explanation": "The endpoint is two units left of centre.",
         "difficulty": 1
       },
       {
-        "prompt": "Where does the point finish? (2, 0) turns 90° anticlockwise",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (2, 0) turns 90° anticlockwise",
         "answer": 0,
         "explanation": "The endpoint is two units above the origin.",
         "difficulty": 1
       },
       {
-        "prompt": "Where does the point finish? (−2, 0) turns 270° clockwise",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (−2, 0) turns 270° clockwise",
         "answer": 2,
         "explanation": "The endpoint is two units below centre.",
         "difficulty": 2
       },
       {
-        "prompt": "Where does the point finish? (0, −2) turns 180°",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (0, −2) turns 180°",
         "answer": 0,
         "explanation": "The endpoint is two units above the origin.",
         "difficulty": 2
       },
       {
-        "prompt": "Where does the point finish? (0, 2) turns 270° clockwise",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (0, 2) turns 270° clockwise",
         "answer": 1,
         "explanation": "The endpoint is two units left of centre.",
         "difficulty": 2
       },
       {
-        "prompt": "Where does the point finish? (−2, 0) turns 180°",
+        "prompt": "Where does the point finish after rotating about (0, 0)? (−2, 0) turns 180°",
         "answer": 3,
         "explanation": "The endpoint is two units right of centre.",
         "difficulty": 2
@@ -510,8 +510,9 @@
     "sourcePage": 195,
     "strand": "Number",
     "title": "Significant figures",
-    "description": "Round a decimal starting at the first non-zero digit.",
+    "description": "Round integers to significant figures and compare rounding to decimal places.",
     "body": [
+      "For 24,518 to two significant figures, keep the 2 and 4. The next digit is 5, so the answer is 25,000, written as 2.5 × 10⁴ to show its precision. At two decimal places the same integer is 24,518.00.",
       "In 0.00638 the first two significant digits are 6 and 3. The next digit is 8, so round up to 0.0064. Leading zeros only locate the decimal place.",
       "Explain why 0.040 and 0.04 show different precision."
     ],
@@ -711,7 +712,7 @@
       {
         "prompt": "Two counters are drawn randomly without replacement. What is the probability both are red? 2 red and 2 blue",
         "answer": 0,
-        "explanation": "2/4 × 1/3 and 4/9 × 3/8 each simplify to one sixth.",
+        "explanation": "Two red among four give 2/4, then one red among three gives 1/3. Their product is 1/6.",
         "difficulty": 1
       },
       {
@@ -741,7 +742,7 @@
       {
         "prompt": "Two counters are drawn randomly without replacement. What is the probability both are red? 4 red among 9 counters",
         "answer": 0,
-        "explanation": "2/4 × 1/3 and 4/9 × 3/8 each simplify to one sixth.",
+        "explanation": "Four red among nine give 4/9. After a red, three remain among eight. The product is 12/72 = 1/6.",
         "difficulty": 2
       },
       {
@@ -773,7 +774,7 @@
     "options": ["Egg", "Larva", "Pupa", "Adult"],
     "questions": [
       {
-        "prompt": "Which stage fits? First stage after laying",
+        "prompt": "Which housefly stage contains the developing embryo before the maggot hatches?",
         "answer": 0,
         "explanation": "The embryo develops inside the egg.",
         "difficulty": 1
@@ -1001,7 +1002,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which source is used? Gas burns to drive a power station turbine",
+        "prompt": "Which energy source powers a turbine when natural gas from an underground deposit burns?",
         "answer": 3,
         "explanation": "Fuel combustion supplies the initial energy.",
         "difficulty": 2
@@ -1280,7 +1281,7 @@
     "body": [
       "A useful compost mix balances dry carbon-rich plant matter with moist nitrogen-rich material. Water supports decomposers, and spaces between pieces allow air to enter.",
       "Dry leaves — Dry leaves provide carbon and absorb moisture.\nFresh grass — Fresh grass supplies green material.\nAnimal manure — Manure comes from animals.\nWater — Water provides the missing moisture.",
-      "Draw a layered heap and label where water and air can enter."
+      "Compare a drawing of dry leaves, fresh grass and livestock waste. Group each material by its source and label its role in a nutrient cycle."
     ],
     "options": ["Dry leaves", "Fresh grass", "Animal manure", "Water"],
     "questions": [
@@ -1621,7 +1622,7 @@
         "difficulty": 1
       },
       {
-        "prompt": "Which control should you use? Change the ink appearance",
+        "prompt": "Which control should you use? Change black lettering to blue",
         "answer": 2,
         "explanation": "Text colour changes its contrast with the background.",
         "difficulty": 1
@@ -1795,7 +1796,7 @@
     "options": ["Screen reader", "Magnifier", "Captions", "Speech recognition"],
     "questions": [
       {
-        "prompt": "Which feature meets the need? Display speech as text",
+        "prompt": "Which feature meets the need? Read timed dialogue on a recorded video",
         "answer": 2,
         "explanation": "Captions synchronise words with video.",
         "difficulty": 1
@@ -2075,7 +2076,7 @@
         "difficulty": 1
       },
       {
-        "prompt": "Which operation is needed? Reject 104 in a percentage field",
+        "prompt": "Which operation is needed? Reject 104 when only whole marks from 0 to 100 are allowed",
         "answer": 2,
         "explanation": "Validation checks a new value against a rule.",
         "difficulty": 2
@@ -2838,7 +2839,7 @@
       {
         "prompt": "Which age group has the largest share? The bands in order are 0–14, 15–34, 35–59 and 60+. Percentages from youngest band to oldest are 20, 35, 30, 15",
         "answer": 1,
-        "explanation": "The second band has the greatest count.",
+        "explanation": "The 15–34 age group makes up 35%, more than any other band in this example.",
         "difficulty": 1
       },
       {
@@ -3078,7 +3079,7 @@
     "title": "Flexible materials",
     "description": "Match a flexible material to its working properties.",
     "body": [
-      "A paper model needs crisp folds. A shopping bag for repeated washing needs cloth. Decide how an object will bend, fold or stretch before choosing.",
+      "Paper can hold crisp folds in a model. A washable shopping bag could use strong woven fabric. Compare how the material bends, folds, stretches or responds to water before choosing it.",
       "Paper — Paper creases easily and takes ink.\nCard — Card resists bending more than ordinary writing paper.\nCotton fabric — Woven cotton can be sewn and washed.\nElastic band — Elastic material returns towards its original length.",
       "Fold a paper model of a pouch and mark where fabric would need seams."
     ],
@@ -3167,7 +3168,7 @@
         "difficulty": 1
       },
       {
-        "prompt": "Which tool is most suitable? Short straight length",
+        "prompt": "Which drawing tool can measure a short straight length and guide a pencil along a rigid graduated edge?",
         "answer": 0,
         "explanation": "A graduated straight edge measures and guides a line.",
         "difficulty": 1
@@ -3377,7 +3378,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "What property is being tested? Which strip withstands the greatest pulling force before breaking?",
+        "prompt": "Which property is compared when identical-size strips are pulled until they break and their breaking loads are recorded?",
         "answer": 3,
         "explanation": "Tension pulls the ends apart.",
         "difficulty": 2
@@ -3754,7 +3755,7 @@
         "difficulty": 1
       },
       {
-        "prompt": "Which solid fits? A solid has five faces including four triangles",
+        "prompt": "Which solid has one square base and four triangular side faces, giving five faces in all?",
         "answer": 3,
         "explanation": "Four triangles rise from a square.",
         "difficulty": 2
@@ -4277,7 +4278,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "How is the tempo behaving? Dancers leave longer gaps between successive beats",
+        "prompt": "What happens to the tempo? The pauses between successive beats grow progressively longer.",
         "answer": 3,
         "explanation": "Wider intervals reduce the pulse rate.",
         "difficulty": 2
@@ -4306,7 +4307,7 @@
     "body": [
       "A scene about a market can open with a frozen group. Movement begins as the market wakes up. A narrator can explain a change of time without changing the set.",
       "Tableau — A tableau captures one moment.\nMime — Gesture conveys an absent object.\nNarration — Narration guides the audience through events.\nUnison — Unison coordinates timing and action.",
-      "Plan a short scene about a community event. Mark when each performer enters."
+      "Plan two scenes of a market from different generations. Choose one detail showing change, mark each entrance and credit your sources."
     ],
     "options": ["Tableau", "Mime", "Narration", "Unison"],
     "questions": [
@@ -4469,7 +4470,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which technique is used? A paper bird takes shape without cutting",
+        "prompt": "Which technique shapes the work? A paper bird takes shape by making a series of creases.",
         "answer": 1,
         "explanation": "Creases transform the sheet.",
         "difficulty": 2
@@ -4562,7 +4563,7 @@
     "body": [
       "An actor lowers their voice and steps back when challenged. These choices may suggest fear. A strong review connects an observed choice to a possible meaning.",
       "Vocal delivery — Voice quality affects meaning.\nGesture — The body communicates intention.\nCostume — Clothing helps identify character.\nStage spacing — Placement communicates relationships.",
-      "Watch a class scene and support one interpretation with two observations."
+      "Study an African dance or dramatic scene. Identify the performers and setting, then support one interpretation with two observations."
     ],
     "options": ["Vocal delivery", "Gesture", "Costume", "Stage spacing"],
     "questions": [
@@ -4688,7 +4689,7 @@
     "title": "Expressions of worship",
     "description": "Distinguish practices by what participants do.",
     "body": [
-      "People may worship alone or together. In a gathering, someone may read a sacred text, offer thanks and lead singing. Describe each action without assuming all communities practise it identically.",
+      "In individual worship a person may pray alone. In communal worship people gather together. A congregation might pray, read a sacred text, sing or make offerings. Distinguish who participates from what the participants do. Customs vary across communities.",
       "Prayer — Prayer can be spoken or silent.\nSacred reading — The focus is a sacred text.\nDevotional singing — A melody carries words of devotion.\nOffering — A material gift expresses gratitude.",
       "Compare two ways communities express gratitude."
     ],
@@ -5333,9 +5334,9 @@
     "title": "Time and leisure",
     "description": "Distinguish planned rest and recreation from neglect of duties.",
     "body": [
-      "A timetable can include study, responsibilities and free time. Reading for pleasure after completing an agreed task is leisure. Leaving a promised task undone affects others.",
+      "Time describes duration and the order of events. Leisure is free time available for rest or recreation. Idleness describes inactivity and may become neglect if a duty is ignored. Resting after a task or recovering from illness can serve an important purpose.",
       "Duty — A responsibility is being met.\nLeisure — The activity is chosen in free time.\nNeglect — An agreed duty is left undone.\nPlanning — Planning organises future activities.",
-      "Plan one afternoon with space for a duty, learning and rest."
+      "Plan one afternoon with time for a duty, study and leisure. Explain how a planned rest differs from leaving a responsibility unattended."
     ],
     "options": ["Duty", "Leisure", "Neglect", "Planning"],
     "questions": [
@@ -5498,9 +5499,9 @@
         "difficulty": 2
       },
       {
-        "prompt": "What does the writer express? Il aime courir mais il préfère nager.",
+        "prompt": "Il aime courir mais il préfère nager. What does the part after mais express?",
         "answer": 2,
-        "explanation": "Préférer places one choice ahead of another.",
+        "explanation": "Aime shows he likes running. Préfère places swimming ahead of running.",
         "difficulty": 2
       },
       {
@@ -5878,7 +5879,7 @@
       {
         "prompt": "When will it happen? Nous sommes lundi. Le match aura lieu mercredi de cette semaine.",
         "answer": 1,
-        "explanation": "Après-demain is two days ahead.",
+        "explanation": "Count from Monday to Wednesday. Tuesday is one day ahead and Wednesday is two.",
         "difficulty": 2
       },
       {
@@ -5888,7 +5889,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "When will it happen? En 2027, elle annonce son départ pour 2028.",
+        "prompt": "When will the speaker leave? « Nous sommes en 2027. Je partirai en 2028. »",
         "answer": 3,
         "explanation": "The date moves forward one calendar year.",
         "difficulty": 2
@@ -5985,49 +5986,49 @@
     "options": ["I", "We", "You", "They"],
     "questions": [
       {
-        "prompt": "Who visited the museum? Ils ont visité le musée.",
+        "prompt": "Who bought the tickets? Ils ont acheté les billets.",
         "answer": 3,
         "explanation": "Ont indicates a third-person plural subject.",
         "difficulty": 1
       },
       {
-        "prompt": "Who visited the museum? Nous avons visité le musée.",
+        "prompt": "Who waited for the bus? Nous avons attendu le bus.",
         "answer": 1,
         "explanation": "Nous avons includes the speaker and others.",
         "difficulty": 1
       },
       {
-        "prompt": "Who visited the museum? Vous avez visité le musée.",
+        "prompt": "Who took photos? Vous avez pris des photos.",
         "answer": 2,
         "explanation": "Vous avez addresses one person politely or several people.",
         "difficulty": 1
       },
       {
-        "prompt": "Who visited the museum? J’ai visité le musée.",
+        "prompt": "Who wrote a postcard? J’ai écrit une carte postale.",
         "answer": 0,
         "explanation": "J’ai marks the first person singular.",
         "difficulty": 1
       },
       {
-        "prompt": "Who visited the museum? Monsieur, vous avez visité le musée en juin.",
+        "prompt": "Who led the group? Monsieur, vous avez guidé le groupe en juin.",
         "answer": 2,
         "explanation": "Vous avez addresses one person politely or several people.",
         "difficulty": 2
       },
       {
-        "prompt": "Who visited the museum? Hier, j’ai visité le musée sans mes amis.",
+        "prompt": "Who saw the exhibition? Hier, j’ai vu l’exposition sans mes amis.",
         "answer": 0,
         "explanation": "J’ai marks the first person singular.",
         "difficulty": 2
       },
       {
-        "prompt": "Who visited the museum? Les élèves ont visité le musée après le déjeuner.",
+        "prompt": "Who drew the building? Les élèves ont dessiné le bâtiment après le déjeuner.",
         "answer": 3,
         "explanation": "Ont indicates a third-person plural subject.",
         "difficulty": 2
       },
       {
-        "prompt": "Who visited the museum? Ama et moi, nous avons visité le musée samedi.",
+        "prompt": "Who returned the tickets? Ama et moi, nous avons rendu les billets samedi.",
         "answer": 1,
         "explanation": "Nous avons includes the speaker and others.",
         "difficulty": 2
@@ -6243,7 +6244,7 @@
       {
         "prompt": "Which object is named? Nsuo",
         "answer": 2,
-        "explanation": "Nsuo is the water the speaker wants to drink.",
+        "explanation": "Nsuo is a Twi form for water.",
         "difficulty": 1
       },
       {
@@ -6255,13 +6256,13 @@
       {
         "prompt": "Which object is named? Nhoma",
         "answer": 3,
-        "explanation": "Nhoma is what the speaker reads.",
+        "explanation": "Nhoma can refer to a book.",
         "difficulty": 1
       },
       {
         "prompt": "Which object is named? Ɛpono",
         "answer": 1,
-        "explanation": "Ɛpono is the table supporting the book.",
+        "explanation": "Ɛpono here names a table.",
         "difficulty": 1
       },
       {
@@ -6271,9 +6272,9 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which object is named? Nhoma no da ɛpono no so.",
+        "prompt": "Which object supports the book in “Nhoma no da ɛpono no so”?",
         "answer": 1,
-        "explanation": "Ɛpono is the table supporting the book.",
+        "explanation": "Nhoma is the book. The phrase ɛpono no so places it on the table.",
         "difficulty": 2
       },
       {
@@ -6341,7 +6342,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which expression fits? A visitor arrives after midday.",
+        "prompt": "How would you greet a visitor arriving early in the afternoon?",
         "answer": 1,
         "explanation": "Maaha is used in the afternoon.",
         "difficulty": 2
@@ -6597,13 +6598,13 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which connector fits the meaning? Mekɔ fie ___ mebrɛ. Give a reason.",
+        "prompt": "Mekɔ fie ___ mebrɛ. Which word introduces the reason for going home?",
         "answer": 2,
         "explanation": "Efisɛ introduces an explanation.",
         "difficulty": 2
       },
       {
-        "prompt": "Which connector fits the meaning? Wopɛ nsuo ___ nufusuo? Offer alternatives.",
+        "prompt": "Tea or coffee? Complete the choice in Twi. Tii ___ kɔfe?",
         "answer": 3,
         "explanation": "Anaa presents a choice.",
         "difficulty": 2
@@ -6783,7 +6784,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which plural is required? Complete “___ no redi agorɔ” for several children.",
+        "prompt": "Complete “___ no redi agorɔ” with the plural of abofra.",
         "answer": 0,
         "explanation": "Abofra becomes mmofra.",
         "difficulty": 2
@@ -7267,7 +7268,7 @@
       {
         "prompt": "Which verb completes the meaning? I read.",
         "answer": 1,
-        "explanation": "Reading fits a book in a library.",
+        "explanation": "أقرأ describes reading, as in أقرأ قصةً, I read a story.",
         "difficulty": 1
       },
       {
@@ -7279,13 +7280,13 @@
       {
         "prompt": "Which verb completes the meaning? I write.",
         "answer": 2,
-        "explanation": "A pen and a letter point to writing.",
+        "explanation": "أكتب describes writing, as in أكتب اسمي, I write my name.",
         "difficulty": 1
       },
       {
         "prompt": "Which verb completes the meaning? I sleep.",
         "answer": 3,
-        "explanation": "The nightly duration describes sleeping.",
+        "explanation": "أنام means I sleep. Compare أستيقظ, I wake up.",
         "difficulty": 1
       },
       {
@@ -7295,9 +7296,9 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which verb completes the meaning? ___ كتابًا في المكتبة",
+        "prompt": "Which verb tells how I find out what the author says? ___ كتابًا في المكتبة لأعرف رأي الكاتب",
         "answer": 1,
-        "explanation": "Reading fits a book in a library.",
+        "explanation": "Reading the book lets you discover the writer’s view.",
         "difficulty": 2
       },
       {
@@ -7307,7 +7308,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which verb completes the meaning? ___ ثماني ساعات كل ليلة",
+        "prompt": "Which verb describes my sleep routine? ___ ثماني ساعات كل ليلة",
         "answer": 3,
         "explanation": "The nightly duration describes sleeping.",
         "difficulty": 2
@@ -7393,49 +7394,49 @@
     "options": ["جديد", "جديدة", "الجديد", "الجديدة"],
     "questions": [
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? مدرسة ___",
+        "prompt": "Complete the phrase for “a new school”. مدرسة ___",
         "answer": 1,
         "explanation": "The indefinite feminine form ends in ة.",
         "difficulty": 1
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? المدرسة ___",
+        "prompt": "Complete the phrase for “the new school”. المدرسة ___",
         "answer": 3,
         "explanation": "The feminine adjective is also definite.",
         "difficulty": 1
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? كتاب ___",
+        "prompt": "Complete the phrase for “a new book”. كتاب ___",
         "answer": 0,
         "explanation": "An indefinite masculine noun takes جديد.",
         "difficulty": 1
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? الكتاب ___",
+        "prompt": "Complete the phrase for “the new book”. الكتاب ___",
         "answer": 2,
         "explanation": "The masculine adjective takes the same definite article.",
         "difficulty": 1
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? الحقيبة ___",
+        "prompt": "Complete the phrase for “the new bag”. الحقيبة ___",
         "answer": 3,
         "explanation": "The feminine adjective is also definite.",
         "difficulty": 2
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? حقيبة ___",
+        "prompt": "Complete the phrase for “a new bag”. حقيبة ___",
         "answer": 1,
         "explanation": "The indefinite feminine form ends in ة.",
         "difficulty": 2
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? قلم ___",
+        "prompt": "Complete the phrase for “a new pen”. قلم ___",
         "answer": 0,
         "explanation": "An indefinite masculine noun takes جديد.",
         "difficulty": 2
       },
       {
-        "prompt": "Which adjective completes the noun phrase meaning new? القلم ___",
+        "prompt": "Complete the phrase for “the new pen”. القلم ___",
         "answer": 2,
         "explanation": "The masculine adjective takes the same definite article.",
         "difficulty": 2
@@ -7514,7 +7515,7 @@
     "title": "Independence celebrations",
     "description": "Choose Arabic vocabulary for describing a national celebration.",
     "body": [
-      "رفع التلاميذ العلم means the pupils raised the flag. Identify who did the action and what they raised. A short report can also describe the parade and speeches.",
+      "رفع التلاميذ العَلَم means the pupils raised the flag. Identify who did the action and what they raised. A short report can also describe the parade and speeches.",
       "العَلَم — A flag can be raised above a school.\nالنشيد الوطني — أنشدنا signals singing or reciting together.\nالاستقلال — عيد الاستقلال names Independence Day.\nالخطاب — ألقى الخطاب means delivered the speech.",
       "Describe an imaginary school celebration in three Arabic sentences."
     ],
@@ -7563,7 +7564,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which noun fits the clue? ألقى المدير ___ أمام التلاميذ",
+        "prompt": "Which noun completes the report of a speech? ألقى المدير ___ أمام التلاميذ",
         "answer": 3,
         "explanation": "ألقى الخطاب means delivered the speech.",
         "difficulty": 2
@@ -7775,7 +7776,7 @@
     "title": "Navigating information texts",
     "description": "Use text features to locate information efficiently.",
     "body": [
-      "To find a chapter on rivers, start with the contents. To find every mention of the Volta, look in the alphabetical index. Decide how precise your search must be.",
+      "To find a chapter on rivers, start with the contents. To find pages about the Volta, consult the alphabetical index. An index usually highlights key references and may omit passing mentions.",
       "Contents page — Contents show the main sections in order.\nIndex — The index points to occurrences of a term.\nGlossary — A glossary explains technical vocabulary.\nCaption — A caption connects words to an image.",
       "Choose a textbook and time how quickly you can find a topic and a definition."
     ],
@@ -7840,7 +7841,7 @@
     "description": "Match a tag to the subject, auxiliary and polarity.",
     "body": [
       "“She is here, isn’t she?” repeats the auxiliary and changes a positive statement to a negative tag. For a negative statement use a positive tag. Match the pronoun too.",
-      "isn’t she? — A positive is with a female subject takes isn’t she.\nare they? — Negative are takes the positive tag are they.\ndidn’t he? — An affirmative simple past verb needs did in the tag.\ncan we? — The negative modal becomes positive can.",
+      "isn’t she? — A statement with “is” and a subject referred to as “she” normally takes “isn’t she?”\nare they? — With “are not” and a plural subject, the usual tag is “are they?”\ndidn’t he? — For a positive simple past action by someone referred to as “he”, use “didn’t he?”\ncan we? — For a statement beginning “We cannot” or “We can’t”, use the positive tag “can we?”",
       "Turn two statements about classmates into questions with tags."
     ],
     "options": ["isn’t she?", "are they?", "didn’t he?", "can we?"],
@@ -7848,49 +7849,49 @@
       {
         "prompt": "Complete the usual confirmation tag. We cannot stay, ___",
         "answer": 3,
-        "explanation": "The negative modal becomes positive can.",
+        "explanation": "For a statement beginning “We cannot” or “We can’t”, use the positive tag “can we?”",
         "difficulty": 1
       },
       {
         "prompt": "Complete the usual confirmation tag. They aren’t leaving, ___",
         "answer": 1,
-        "explanation": "Negative are takes the positive tag are they.",
+        "explanation": "With “are not” and a plural subject, the usual tag is “are they?”",
         "difficulty": 1
       },
       {
         "prompt": "Complete the usual confirmation tag. Ama is ready, ___",
         "answer": 0,
-        "explanation": "A positive is with a female subject takes isn’t she.",
+        "explanation": "A statement with “is” and a subject referred to as “she” normally takes “isn’t she?”",
         "difficulty": 1
       },
       {
         "prompt": "Complete the usual confirmation tag. Kojo arrived, ___",
         "answer": 2,
-        "explanation": "An affirmative simple past verb needs did in the tag.",
+        "explanation": "For a positive simple past action by someone referred to as “he”, use “didn’t he?”",
         "difficulty": 1
       },
       {
         "prompt": "Complete the usual confirmation tag. The boys are not late, ___",
         "answer": 1,
-        "explanation": "Negative are takes the positive tag are they.",
+        "explanation": "With “are not” and a plural subject, the usual tag is “are they?”",
         "difficulty": 2
       },
       {
         "prompt": "Complete the usual confirmation tag. The new girl is your cousin, ___",
         "answer": 0,
-        "explanation": "A positive is with a female subject takes isn’t she.",
+        "explanation": "A statement with “is” and a subject referred to as “she” normally takes “isn’t she?”",
         "difficulty": 2
       },
       {
         "prompt": "Complete the usual confirmation tag. Your brother won the race, ___",
         "answer": 2,
-        "explanation": "An affirmative simple past verb needs did in the tag.",
+        "explanation": "For a positive simple past action by someone referred to as “he”, use “didn’t he?”",
         "difficulty": 2
       },
       {
         "prompt": "Complete the usual confirmation tag. We can’t open the gate, ___",
         "answer": 3,
-        "explanation": "The negative modal becomes positive can.",
+        "explanation": "For a statement beginning “We cannot” or “We can’t”, use the positive tag “can we?”",
         "difficulty": 2
       }
     ]
@@ -7904,7 +7905,7 @@
     "description": "Select a connector that makes a paragraph coherent.",
     "body": [
       "“The sky darkened. Therefore, we packed our books.” The second action follows from the first. Substituting however would suggest an unexpected contrast.",
-      "However — The second fact is unexpected.\nTherefore — The closure explains the consequence.\nFor example — A particular crop illustrates the claim.\nMeanwhile — The events overlap in time.",
+      "However — “However” signals that the next idea contrasts with what came before.\nTherefore — “Therefore” introduces a result of the previous statement.\nFor example — “For example” introduces a specific case that illustrates a broader idea.\nMeanwhile — “Meanwhile” connects events that overlap in time.",
       "Write a paragraph using one supporting example and one contrasting point."
     ],
     "options": ["However", "Therefore", "For example", "Meanwhile"],
@@ -7912,49 +7913,49 @@
       {
         "prompt": "Which connector expresses the required link? Contrast",
         "answer": 0,
-        "explanation": "The second fact is unexpected.",
+        "explanation": "“However” signals that the next idea contrasts with what came before.",
         "difficulty": 1
       },
       {
         "prompt": "Which connector expresses the required link? Simultaneous action",
         "answer": 3,
-        "explanation": "The events overlap in time.",
+        "explanation": "“Meanwhile” connects events that overlap in time.",
         "difficulty": 1
       },
       {
         "prompt": "Which connector expresses the required link? Result",
         "answer": 1,
-        "explanation": "The closure explains the consequence.",
+        "explanation": "“Therefore” introduces a result of the previous statement.",
         "difficulty": 1
       },
       {
         "prompt": "Which connector expresses the required link? Illustration",
         "answer": 2,
-        "explanation": "A particular crop illustrates the claim.",
+        "explanation": "“For example” introduces a specific case that illustrates a broader idea.",
         "difficulty": 1
       },
       {
         "prompt": "Which connector expresses the required link? The bag looked tiny. ___, it held all my books.",
         "answer": 0,
-        "explanation": "The second fact is unexpected.",
+        "explanation": "“However” signals that the next idea contrasts with what came before.",
         "difficulty": 2
       },
       {
         "prompt": "Which connector expresses the required link? Ama read upstairs. ___, at that same moment, Kojo cooked downstairs.",
         "answer": 3,
-        "explanation": "The events overlap in time.",
+        "explanation": "“Meanwhile” connects events that overlap in time.",
         "difficulty": 2
       },
       {
         "prompt": "Which connector expresses the required link? Some crops grow underground. ___, carrots form edible roots.",
         "answer": 2,
-        "explanation": "A particular crop illustrates the claim.",
+        "explanation": "“For example” introduces a specific case that illustrates a broader idea.",
         "difficulty": 2
       },
       {
         "prompt": "Which connector expresses the required link? The road was closed. ___, we took a detour.",
         "answer": 1,
-        "explanation": "The closure explains the consequence.",
+        "explanation": "“Therefore” introduces a result of the previous statement.",
         "difficulty": 2
       }
     ]
@@ -8036,8 +8037,8 @@
     "title": "Reporting what was said",
     "description": "Use conventional tense backshift in a past report.",
     "body": [
-      "“I am tired,” Esi said. Later, Esi said that she was tired. With a past reporting verb, can becomes could and will becomes would. Check that the pronouns still refer to the right people.",
-      "was — Am shifts to was with a singular subject.\ncould — Can becomes could.\nwould — Will becomes would.\nhad finished — Present perfect becomes past perfect.",
+      "“I am tired,” Esi said. Later, Esi said that she was tired. Shifting the tense back after a past reporting verb is called backshift. It is common when reporting a past situation. Check who spoke and when.",
+      "was — When “I am” becomes “he was” or “she was”, both pronoun and verb change.\ncould — With backshift, “can” becomes “could”.\nwould — With backshift, “will” becomes “would”.\nhad finished — Backshift takes “have finished” from present perfect to past perfect, “had finished”.",
       "Report a partner’s account of a planned visit using a past reporting verb."
     ],
     "options": ["was", "could", "would", "had finished"],
@@ -8045,49 +8046,49 @@
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I will return.” He said he ___ return.",
         "answer": 2,
-        "explanation": "Will becomes would.",
+        "explanation": "With backshift, “will” becomes “would”.",
         "difficulty": 1
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I can swim.” She said she ___ swim.",
         "answer": 1,
-        "explanation": "Can becomes could.",
+        "explanation": "With backshift, “can” becomes “could”.",
         "difficulty": 1
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I am ready.” He said he ___ ready.",
         "answer": 0,
-        "explanation": "Am shifts to was with a singular subject.",
+        "explanation": "When “I am” becomes “he was” or “she was”, both pronoun and verb change.",
         "difficulty": 1
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I have finished.” He said he ___.",
         "answer": 3,
-        "explanation": "Present perfect becomes past perfect.",
+        "explanation": "Backshift takes “have finished” from present perfect to past perfect, “had finished”.",
         "difficulty": 1
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I can help.” Kofi said he ___ help.",
         "answer": 1,
-        "explanation": "Can becomes could.",
+        "explanation": "With backshift, “can” becomes “could”.",
         "difficulty": 2
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I will write.” Esi said she ___ write.",
         "answer": 2,
-        "explanation": "Will becomes would.",
+        "explanation": "With backshift, “will” becomes “would”.",
         "difficulty": 2
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I am at home.” Yaa said she ___ at home.",
         "answer": 0,
-        "explanation": "Am shifts to was with a singular subject.",
+        "explanation": "When “I am” becomes “he was” or “she was”, both pronoun and verb change.",
         "difficulty": 2
       },
       {
         "prompt": "Choose the verb phrase for the later report using backshift. “I have finished my work.” Ama said she ___ her work.",
         "answer": 3,
-        "explanation": "Present perfect becomes past perfect.",
+        "explanation": "Backshift takes “have finished” from present perfect to past perfect, “had finished”.",
         "difficulty": 2
       }
     ]
@@ -8164,7 +8165,7 @@
     "title": "How writers reveal character",
     "description": "Identify the evidence used to develop a character.",
     "body": [
-      "“Akosua was generous” states a trait directly. “Akosua shared her last orange” lets the reader infer generosity. Quote the specific clue that supports your view.",
+      "“Akosua was generous” names a trait. “Akosua shared her last orange” shows it through action. Compare the beginning and ending. A character who changes significantly is dynamic. One who remains much the same is static.",
       "Direct description — The narrator states the quality explicitly.\nAction — What a character does reveals values.\nDialogue — The character’s speech gives the clue.\nInner thought — The reader sees an unspoken concern.",
       "Show that a character is nervous without using the word nervous."
     ],
@@ -8293,7 +8294,7 @@
     "description": "Use time and likelihood to interpret a conditional sentence.",
     "body": [
       "“If I had known, I would have called” imagines a different past. “If I knew, I would tell you” imagines a present situation. Look at both clauses before naming the pattern.",
-      "Zero — The present forms express a general relationship.\nFirst — A present condition leads to a possible future result.\nSecond — A past form presents an imagined current situation.\nThird — Past perfect and would have imagine a different past.",
+      "Zero — Present forms in both clauses express a general relationship.\nFirst — The present form after “if” introduces a possible condition. “Will” marks a likely future result.\nSecond — A past form with “would” in the result clause can express an imagined present situation.\nThird — Use the past perfect in the condition and “would have” plus a past participle in the result to imagine a different past.",
       "Write a realistic plan for tomorrow and a regret about yesterday."
     ],
     "options": ["Zero", "First", "Second", "Third"],
@@ -8301,49 +8302,49 @@
       {
         "prompt": "Which conditional type fits? If it rains tomorrow, we will stay home.",
         "answer": 1,
-        "explanation": "A present condition leads to a possible future result.",
+        "explanation": "The present form after “if” introduces a possible condition. “Will” marks a likely future result.",
         "difficulty": 1
       },
       {
         "prompt": "Which conditional type fits? If I had trained, I would have finished.",
         "answer": 3,
-        "explanation": "Past perfect and would have imagine a different past.",
+        "explanation": "Use the past perfect in the condition and “would have” plus a past participle in the result to imagine a different past.",
         "difficulty": 1
       },
       {
         "prompt": "Which conditional type fits? If water freezes, it expands.",
         "answer": 0,
-        "explanation": "The present forms express a general relationship.",
+        "explanation": "Present forms in both clauses express a general relationship.",
         "difficulty": 1
       },
       {
         "prompt": "Which conditional type fits? If I owned a boat, I would sail.",
         "answer": 2,
-        "explanation": "A past form presents an imagined current situation.",
+        "explanation": "A past form with “would” in the result clause can express an imagined present situation.",
         "difficulty": 1
       },
       {
         "prompt": "Which conditional type fits? We would have won yesterday if we had scored twice.",
         "answer": 3,
-        "explanation": "Past perfect and would have imagine a different past.",
+        "explanation": "Use the past perfect in the condition and “would have” plus a past participle in the result to imagine a different past.",
         "difficulty": 2
       },
       {
         "prompt": "Which conditional type fits? If I were captain now, I would change the plan.",
         "answer": 2,
-        "explanation": "A past form presents an imagined current situation.",
+        "explanation": "A past form with “would” in the result clause can express an imagined present situation.",
         "difficulty": 2
       },
       {
         "prompt": "Which conditional type fits? We will practise outside if the pitch dries today.",
         "answer": 1,
-        "explanation": "A present condition leads to a possible future result.",
+        "explanation": "The present form after “if” introduces a possible condition. “Will” marks a likely future result.",
         "difficulty": 2
       },
       {
-        "prompt": "Which conditional type fits? If a number ends in zero, it is divisible by ten.",
+        "prompt": "Which conditional type fits? If a whole number ends in zero, it is divisible by ten.",
         "answer": 0,
-        "explanation": "The present forms express a general relationship.",
+        "explanation": "Present forms in both clauses express a general relationship.",
         "difficulty": 2
       }
     ]
@@ -8356,7 +8357,7 @@
     "title": "Building an argument",
     "description": "Distinguish a claim, evidence, reasoning and counterargument.",
     "body": [
-      "“Extend library hours” is a claim. A register showing unmet demand provides evidence. Explain why the numbers justify change and respond to objections before concluding.",
+      "“Extend library hours” is a claim. A register showing unmet demand provides evidence. Begin the next paragraph with “These missed visits suggest…” to link your reasoning to that evidence. Use “However” to introduce an objection.",
       "Claim — The writer proposes a position to defend.\nEvidence — A checkable record supports the argument.\nReasoning — The sentence explains why the facts matter.\nCounterargument — An objection challenges the proposal.",
       "Draft an argument for a reading club and add one reasonable objection."
     ],
@@ -8417,61 +8418,61 @@
     "standard": "B9.5.1.1.1",
     "sourcePage": 135,
     "strand": "Literature",
-    "title": "Language and mood",
-    "description": "Identify how a writer’s word choices shape atmosphere.",
+    "title": "How language reveals character",
+    "description": "Use images, sounds and comparisons to infer a character’s feelings or personality.",
     "body": [
-      "“The gate groaned like an old man” compares a sound with a familiar human noise. Explain the uneasy feeling by linking it to the exact words instead of simply naming a device.",
-      "Simile — Like signals a direct comparison.\nMetaphor — One thing is described as another.\nPersonification — A non-human subject performs a human act.\nAlliteration — Repeated initial consonant sounds shape the line.",
-      "Describe a quiet street twice, first as welcoming and then as threatening."
+      "A film narrator calls the captain “a rock in a storm”. The metaphor suggests that others can depend on the captain in a crisis. Connect the words to what the character does before deciding whether the description fits.",
+      "Simile — “Like” compares a quality or action with something familiar.\nMetaphor — The description treats one thing as another to suggest a shared quality.\nPersonification — The speaker gives something non-human the power to act like a person.\nAlliteration — The writer repeats an initial consonant sound to give the description emphasis.",
+      "Give two different characters the same news. Write a line that reveals how each reacts, then explain which words create that impression."
     ],
     "options": ["Simile", "Metaphor", "Personification", "Alliteration"],
     "questions": [
       {
-        "prompt": "Which device is most evident? The classroom was a furnace.",
+        "prompt": "Which device is most evident? The frightened boy was a statue.",
         "answer": 1,
-        "explanation": "One thing is described as another.",
+        "explanation": "The description treats one thing as another to suggest a shared quality.",
         "difficulty": 1
       },
       {
-        "prompt": "Which device is most evident? The impatient sun scolded us.",
+        "prompt": "Which device is most evident? The worried child said, “Even the moon laughs at my mistake.”",
         "answer": 2,
-        "explanation": "A non-human subject performs a human act.",
+        "explanation": "The speaker gives something non-human the power to act like a person.",
         "difficulty": 1
       },
       {
-        "prompt": "Which device is most evident? Wild winds whistled.",
+        "prompt": "Which device is most evident? The frightened farmer fled.",
         "answer": 3,
-        "explanation": "Repeated initial consonant sounds shape the line.",
+        "explanation": "The writer repeats an initial consonant sound to give the description emphasis.",
         "difficulty": 1
       },
       {
         "prompt": "Which device is most evident? Her voice was like silk.",
         "answer": 0,
-        "explanation": "Like signals a direct comparison.",
+        "explanation": "“Like” compares a quality or action with something familiar.",
         "difficulty": 1
       },
       {
-        "prompt": "Which device is most evident? The empty house begged for company.",
+        "prompt": "Which device is most evident? The lonely traveller said, “The road begs me to stay.”",
         "answer": 2,
-        "explanation": "A non-human subject performs a human act.",
+        "explanation": "The speaker gives something non-human the power to act like a person.",
         "difficulty": 2
       },
       {
-        "prompt": "Which device is most evident? The clouds hung like dark curtains.",
+        "prompt": "Which device is most evident? His hands shook like leaves.",
         "answer": 0,
-        "explanation": "Like signals a direct comparison.",
+        "explanation": "“Like” compares a quality or action with something familiar.",
         "difficulty": 2
       },
       {
         "prompt": "Which device is most evident? His words were daggers.",
         "answer": 1,
-        "explanation": "One thing is described as another.",
+        "explanation": "The description treats one thing as another to suggest a shared quality.",
         "difficulty": 2
       },
       {
-        "prompt": "Which device is most evident? Silent shadows slipped slowly past.",
+        "prompt": "Which device is most evident? Seven students stood still.",
         "answer": 3,
-        "explanation": "Repeated initial consonant sounds shape the line.",
+        "explanation": "The writer repeats an initial consonant sound to give the description emphasis.",
         "difficulty": 2
       }
     ]
@@ -8612,7 +8613,7 @@
     "title": "Table tennis basics",
     "description": "Recognise the parts of a table tennis rally.",
     "body": [
-      "A serve starts a point. Players alternate returns over the net until a return fails. The exchange from service to its end is a rally.",
+      "In table tennis, a rally begins with a serve. The ball bounces on the server’s side first and then on the receiver’s side. After the serve each return must land on the opponent’s side. A rally may end in a point or be replayed as a let.",
       "Serve — A serve begins the exchange.\nReturn — A return responds to an incoming ball.\nRally — A rally includes all strokes during play.\nNet — The net separates the playing surfaces.",
       "Draw the ball path during a singles serve and a regular return."
     ],
@@ -8868,7 +8869,7 @@
     "title": "Placing a racket shot",
     "description": "Select a target from the opponent’s position.",
     "body": [
-      "Imagine the court from your own end. If a receiver covers the back, a short shot can draw them forward. A deep shot sends the ball towards the back line.",
+      "Stand at your own end and face the net. Name left and right from that viewpoint throughout. On the opposite court, short means close to the net and deep means near the back line. A receiver guarding the back may leave space near the net.",
       "Short left — Short means near the net and left fixes the side.\nShort right — The target is forward on your right.\nDeep left — The left back corner is deep.\nDeep right — Depth and the right side identify this target.",
       "Draw four target zones. Mark the space left open by two different receiver positions."
     ],
@@ -8911,7 +8912,7 @@
         "difficulty": 2
       },
       {
-        "prompt": "Which placement reaches the stated gap? Send the ball beyond a forward player towards your right sideline.",
+        "prompt": "Where should the shot go? Aim near the back line and right sideline from your viewpoint.",
         "answer": 3,
         "explanation": "Depth and the right side identify this target.",
         "difficulty": 2
@@ -8957,7 +8958,7 @@
         "difficulty": 1
       },
       {
-        "prompt": "Which tactic is illustrated? Pass then receive again",
+        "prompt": "Which attacking principle is shown? Pass, move beyond the defender and receive a quick return.",
         "answer": 2,
         "explanation": "A quick return rewards movement after passing.",
         "difficulty": 1

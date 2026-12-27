@@ -42,14 +42,14 @@
   "Mathematics:B7.1.1.1.3": {
     "introduction": {
       "teaching": "Mark the place you want to keep. For nearest rounding inspect its right neighbour, then replace every later digit with zero. Rounding up to a specified multiple can differ from rounding to the nearest.",
-      "worked": "For 1,284,942,376 to the nearest hundred thousand, the 4 is followed by 2. The result is 1,284,900,000. If every person needs a place in groups of 100,000, round up to 1,285,000,000 instead."
+      "worked": "In 1,284,942,376 the hundred-thousands digit is 9. The next digit is 4, so the nearest hundred thousand is 1,284,900,000. If seats come in blocks of 100,000, that leaves 42,376 people standing. Round up to 1,285,000,000 seats to fit everyone."
     },
     "questions": [
       {
         "stem": "Round 2,345,678,011 to the nearest ten thousand.",
         "options": ["2,345,670,000", "2,345,680,000"],
         "answer": 1,
-        "explanation": "The thousands digit 8 moves 7 up to 8 in the ten-thousands place."
+        "explanation": "The thousands digit is 8, so increase the ten-thousands digit from 7 to 8 and replace the last four digits with zeros."
       },
       {
         "stem": "Round 1,999,999,958 to the nearest hundred.",
@@ -302,7 +302,7 @@
   "Mathematics:B7.1.2.3.5": {
     "introduction": {
       "teaching": "A common factor must divide both numbers. In prime decompositions take the smaller available exponent of each shared prime.",
-      "worked": "For 36 = 2² × 3² and 60 = 2² × 3 × 5, the shared product is 2² × 3 = 12. It divides both, while adding a factor of 5 would fail for 36."
+      "worked": "For 36 = 2² × 3² and 60 = 2² × 3 × 5, the shared product is 2² × 3 = 12. It divides both, while adding a factor of 5 would fail for 36. For the LCM, keep the highest power of each prime. This gives 2² × 3² × 5 = 180, which is both 5 × 36 and 3 × 60."
     },
     "questions": [
       {
@@ -375,7 +375,7 @@
         "stem": "Find 2½ − ¾.",
         "options": ["2¼", "1¾"],
         "answer": 1,
-        "explanation": "Write 2½ as 1 and 6/4. Remove three quarters."
+        "explanation": "Exchange a whole for four quarters. Then 2½ = 1 + 6/4. Removing three quarters leaves 1¾."
       }
     ]
   },
@@ -535,7 +535,7 @@
         "stem": "A map shows 4 cm for 10 km. What distance goes beside 6 cm?",
         "options": ["12 km", "15 km"],
         "answer": 1,
-        "explanation": "Half the first pair gives 2 cm and 5 km. Combine this with the first row."
+        "explanation": "Four centimetres represent 10 km. Half that length adds 5 km, so 6 cm represent 15 km."
       }
     ]
   },
@@ -582,7 +582,7 @@
   "Mathematics:B7.2.1.1.1": {
     "introduction": {
       "teaching": "Count what changes when one stage is added to a pattern. A fixed increase means the same number of pieces appears at every new step.",
-      "worked": "Make adjoining squares from sticks. One uses four sticks. The next shares an edge, so only three more are needed. Counts go 4, 7, 10, 13. A fifth square needs 16 sticks."
+      "worked": "Make adjoining squares from sticks. One uses four sticks. The next shares an edge, so only three more are needed. Counts go 4, 7, 10, 13. A row of five adjoining squares needs 13 + 3 = 16 sticks in all."
     },
     "questions": [
       {
@@ -712,7 +712,7 @@
         "explanation": "The coefficients give 3 and a times a gives a squared."
       },
       {
-        "stem": "For nonzero p, simplify 15p³ ÷ 5p.",
+        "stem": "For nonzero p, simplify 15p³ ÷ (5p).",
         "options": ["3p³", "3p²"],
         "answer": 1,
         "explanation": "One p cancels from the three in the numerator and 15 ÷ 5 = 3."
@@ -766,7 +766,7 @@
     },
     "questions": [
       {
-        "stem": "Four equal boxes and five loose oranges total 37. Which equation describes the fruit?",
+        "stem": "Four boxes with x oranges each and five loose oranges make 37 oranges. Which equation models this?",
         "options": ["4x + 5 = 37", "4(x + 5) = 37"],
         "answer": 0,
         "explanation": "Five loose oranges occur once outside the four boxes."
@@ -885,7 +885,7 @@
   "Mathematics:B7.3.1.1.3": {
     "introduction": {
       "teaching": "Adjacent angles share a ray. At a crossing, neighbours forming a straight line sum to 180° and vertically opposite angles are equal.",
-      "worked": "Two roads cross at 67°. Moving round the junction, the next angle is 180° − 67° = 113°. The remaining opposite pair repeats 67° and 113°, giving a complete turn of 360°."
+      "worked": "Two roads cross at 67°. Moving round the junction, the next angle is 180° − 67° = 113°. The two remaining angles repeat 67° and 113°, giving a complete turn of 360°."
     },
     "questions": [
       {
@@ -945,7 +945,7 @@
   "Mathematics:B7.3.1.2.3": {
     "introduction": {
       "teaching": "Copy an angle by transferring its arc radius and the distance between the arc endpoints. Bisect it by drawing equal crossing arcs from those endpoints and joining the crossing to the vertex.",
-      "worked": "Copy a 76° opening onto a new ray with a compass. Its chord reproduces the same separation. A bisecting ray then makes two 38° angles. Add them to confirm the original opening."
+      "worked": "Draw an arc across both arms of a 76° angle. From the new vertex draw an arc of the same radius across the starting ray. Transfer the distance between the original arc endpoints onto the new arc. Draw a ray through the mark to copy the 76° angle. Equal arcs from the two new endpoints locate the bisector, giving 38° on each side."
     },
     "questions": [
       {
@@ -1204,7 +1204,7 @@
   },
   "Mathematics:B7.3.2.3.4": {
     "introduction": {
-      "teaching": "Write the horizontal change above the vertical change in a column vector. Right and up are positive. The length is the square root of the sum of the squared components.",
+      "teaching": "Write the horizontal change above the vertical change in a column vector. Right and up are positive. The length is the square root of the sum of the squared components. In a line of text we write these components as (horizontal, vertical).",
       "worked": "From A(2, 5) to B(5, 1), the changes are +3 and −4. The vector (3, −4) points southeast and its length is √(9 + 16) = 5 units."
     },
     "questions": [
@@ -1305,7 +1305,7 @@
   "Mathematics:B7.3.3.1.4": {
     "introduction": {
       "teaching": "Congruent figures fit exactly after a slide, turn or flip. Similar figures have equal corresponding angles and one scale factor for all corresponding lengths.",
-      "worked": "A rectangle with corners (0, 0) and (3, 2) has sides 3 and 2. Doubling coordinates gives a rectangle with sides 6 and 4. Angles remain right and ratios are both 2, so the pair is similar but differs in size."
+      "worked": "An axis-aligned rectangle with opposite corners (0, 0) and (3, 2) has sides 3 and 2. Doubling coordinates gives a rectangle with sides 6 and 4. Angles remain right and ratios are both 2, so the pair is similar but differs in size."
     },
     "questions": [
       {
@@ -1345,14 +1345,14 @@
   "Mathematics:B7.4.1.1.2": {
     "introduction": {
       "teaching": "Use neutral wording, a clear time period and response choices that do not overlap. Test the questionnaire with a small group before administering it.",
-      "worked": "Replace ‘Don’t you enjoy our excellent library?’ with ‘How many days did you visit the library last school week?’ Give choices from zero to five. Each pupil can select one response and each tally counts once."
+      "worked": "A survey asks “Don’t you enjoy our excellent library?” The wording pushes pupils towards yes. Instead ask “How would you rate your last library visit?” Offer very good, good, fair, poor, very poor and a separate option for pupils who have never visited. Tally each response once."
     },
     "questions": [
       {
         "stem": "Which age bands avoid counting a ten-year-old twice?",
         "options": ["8–10 and 11–13", "8–10 and 10–13"],
         "answer": 0,
-        "explanation": "The first pair places age ten in just one group."
+        "explanation": "A ten-year-old belongs only in the 8–10 band when the next band starts at 11."
       },
       {
         "stem": "A survey asks about lunch and transport satisfaction in one rating. What improves it?",
@@ -1505,7 +1505,7 @@
   "Mathematics:B8.1.1.1.2": {
     "introduction": {
       "teaching": "Identify the step and the direction before continuing a count. When the relevant digit crosses nine or zero, regroup into a neighbouring place.",
-      "worked": "Start at 999,850,000 and count forwards by 100,000. The next two terms are 999,950,000 and 1,000,050,000. The second jump crosses one billion while keeping the last four digits fixed."
+      "worked": "Start at 999,850,000 and count forwards by 100,000. The next two terms are 999,950,000 and 1,000,050,000. The second jump crosses one billion while keeping the last five digits fixed."
     },
     "questions": [
       {
@@ -1544,7 +1544,7 @@
   },
   "Mathematics:B8.1.1.1.4": {
     "introduction": {
-      "teaching": "In standard form a positive number is a coefficient at least 1 and below 10 multiplied by a power of 10. Count the places moved to locate the decimal point.",
+      "teaching": "Write a nonzero integer as a × 10ⁿ, where 1 ≤ |a| < 10. Keep the original sign. To find n, count how many places you move the decimal point left to get one nonzero digit before it.",
       "worked": "Write 62,400,000 as 6.24 × 10⁷. Seven moves return the decimal point to its original position. The equivalent 62.4 × 10⁶ has a coefficient too large for standard form."
     },
     "questions": [
@@ -1825,7 +1825,7 @@
   "Mathematics:B8.1.2.3.4": {
     "introduction": {
       "teaching": "A repeated growth factor produces a power. Count how many changes have occurred separately from the initial amount.",
-      "worked": "A message begins with two team leaders. In each round every current messenger contacts three new people. The third new group has 2 × 3³ = 54 people. This counts that round alone."
+      "worked": "A message begins with two team leaders. Each leader tells three different people. In each later round only the newest group shares the message, each with three people who have yet to hear it. The third new group has 2 × 3³ = 54 people. This counts that round alone."
     },
     "questions": [
       {
@@ -1949,7 +1949,7 @@
     },
     "questions": [
       {
-        "stem": "A graph rises from 6 to 21 km between hours 1 and 2. What speed does this show?",
+        "stem": "A straight distance–time segment rises from 6 to 21 km between hours 1 and 2. What speed does it show?",
         "options": ["15 km/h", "21 km/h"],
         "answer": 0,
         "explanation": "Use the increase of 15 km in one hour."
@@ -1978,14 +1978,14 @@
         "stem": "Which equation models direct proportion?",
         "options": ["y = 0.6 + x", "y = 0.6x"],
         "answer": 1,
-        "explanation": "The first multiplies each input by one constant and maps zero to zero."
+        "explanation": "The equation y = 0.6x multiplies every input by 0.6 and maps zero to zero."
       }
     ]
   },
   "Mathematics:B8.1.4.1.5": {
     "introduction": {
       "teaching": "The constant of proportionality tells how much output one unit of input produces. Give its units to explain what it measures.",
-      "worked": "A machine produces 84 packets in seven minutes. Its graph passes through zero and (7, 84). The constant k is 84/7 = 12 packets per minute, so P = 12t."
+      "worked": "A machine working at a constant rate produces 84 packets in seven minutes. Its graph passes through zero and (7, 84). The constant k is 84/7 = 12 packets per minute, so P = 12t."
     },
     "questions": [
       {
@@ -2135,7 +2135,7 @@
         "explanation": "Each original term must be divided by five."
       },
       {
-        "stem": "A rectangle has area 8m² + 4m and width 4m for m positive. Find its length.",
+        "stem": "A rectangle has area (8m² + 4m) square units and width 4m units, where m is a positive number. Find its length in units.",
         "options": ["2m + 4", "2m + 1"],
         "answer": 1,
         "explanation": "Taking out the width as a common factor leaves the length."
@@ -2229,7 +2229,7 @@
     },
     "questions": [
       {
-        "stem": "Two interior angles are 38° and 76°. Find the third.",
+        "stem": "Two interior angles of a triangle are 38° and 76°. Find the third.",
         "options": ["114°", "66°"],
         "answer": 1,
         "explanation": "The known pair uses 114 degrees of the 180 available."
@@ -2465,7 +2465,7 @@
   "Mathematics:B8.3.3.1.2": {
     "introduction": {
       "teaching": "For a quarter turn anticlockwise around the origin, (x, y) becomes (−y, x). A clockwise quarter turn gives (y, −x). Rotate each vertex to draw a complete image.",
-      "worked": "Turning (4, 1) anticlockwise through 90° gives (−1, 4). A second such turn gives (−4, −1), the same image as one half turn. Squared distance stays 17."
+      "worked": "Turning (4, 1) anticlockwise about the origin through 90° gives (−1, 4). A second such turn gives (−4, −1), the same image as one half turn. Squared distance stays 17."
     },
     "questions": [
       {
@@ -2489,7 +2489,7 @@
     },
     "questions": [
       {
-        "stem": "Can two squares of equal perimeter be congruent?",
+        "stem": "Must two squares with equal perimeter be congruent?",
         "options": ["No, never", "Yes, necessarily"],
         "answer": 1,
         "explanation": "Dividing each perimeter by four gives equal side lengths and all angles are right."
@@ -2629,7 +2629,7 @@
     },
     "questions": [
       {
-        "stem": "What percentage of two fair coin trials would you expect to show two heads?",
+        "stem": "In repeated trials of two independent fair coin tosses, what percentage of trials would you expect to show two heads?",
         "options": ["50%", "25%"],
         "answer": 1,
         "explanation": "Only HH out of four equally likely paths succeeds."
@@ -2705,7 +2705,7 @@
   "Mathematics:B9.1.1.2.2": {
     "introduction": {
       "teaching": "In a two-set diagram, place the intersection first. Subtract it from each total to find the regions belonging to one set only. Use the population total to check the outside region.",
-      "worked": "Of 40 pupils, 22 play football and 18 play netball. Seven play both. That leaves 15 in football only, 11 in netball only and 7 in both, totalling 33. Seven play neither."
+      "worked": "Of 40 pupils, 22 play football and 18 play netball. Seven play both. That leaves 15 in football only, 11 in netball only and 7 in both, totalling 33. Seven play neither. For sets of numbers the same rule applies. In {½, 1} and {0.5, 2} the shared number ½ counts only once, so the union has three members."
     },
     "questions": [
       {
@@ -2752,7 +2752,7 @@
         "stem": "Which change illustrates commutativity?",
         "options": ["6 + 11 becomes 11 + 6", "(6 + 11) + 2 becomes 6 + (11 + 2)"],
         "answer": 0,
-        "explanation": "The two addends exchange positions in the first change."
+        "explanation": "Interchanging 6 and 11 reverses their order without changing the total. Regrouping would illustrate associativity."
       },
       {
         "stem": "Do 4 − 9 and 9 − 4 agree?",
@@ -2984,7 +2984,7 @@
   },
   "Mathematics:B9.1.4.1.1": {
     "introduction": {
-      "teaching": "A proportional equation has the form y = kx. Obtain k from one nonzero pair and include its meaning so the model can be used at other scales.",
+      "teaching": "A direct proportion has the form y = kx. Take a pair with x ≠ 0 and divide y by x to find k. Name the units of k so you can use the rate at other scales.",
       "worked": "Ten identical tiles cover 0.8 m². Each covers 0.08 m², giving A = 0.08n. For 65 tiles the area is 5.2 m² with no gaps or overlaps. Zero tiles cover zero area."
     },
     "questions": [
@@ -2992,7 +2992,7 @@
         "stem": "Seven identical books cost GH₵63. Which equation gives the cost of n books?",
         "options": ["C = 63n", "C = 9n"],
         "answer": 1,
-        "explanation": "The cost per copy is 63 divided by seven."
+        "explanation": "GH₵63 ÷ 7 gives GH₵9 per book. Multiply that unit price by n."
       },
       {
         "stem": "A proportional relation contains (6, 15). Find y when x is 14.",
@@ -3305,7 +3305,7 @@
   "Mathematics:B9.3.1.2.1": {
     "introduction": {
       "teaching": "An inscribed circle touches the three sides. Its centre lies where angle bisectors meet. A circumscribed circle passes through the vertices, so use perpendicular bisectors of sides.",
-      "worked": "To draw an incircle, bisect two vertex angles to locate I. Drop a perpendicular from I to one side for the radius. The other two sides should just touch the circle because I is equally distant from all three sides."
+      "worked": "To draw an incircle, bisect two vertex angles to locate I. Drop a perpendicular from I to one side for the radius. The other two sides should just touch the circle because I is equally distant from all three sides. To draw the circumcircle instead, intersect two perpendicular bisectors of sides. Set the compass from that point to any vertex. The circle passes through all three vertices."
     },
     "questions": [
       {
@@ -3392,7 +3392,7 @@
     },
     "questions": [
       {
-        "stem": "A prism has end area 12 cm², end perimeter 18 cm and length 7 cm. Find its full surface area.",
+        "stem": "A closed right triangular prism has end area 12 cm², end perimeter 18 cm and length 7 cm. Find its full surface area.",
         "options": ["138 cm²", "150 cm²"],
         "answer": 1,
         "explanation": "Add both end faces, totalling 24, to the 126 square centimetres of rectangles."
@@ -3427,7 +3427,7 @@
   },
   "Mathematics:B9.3.2.2.1": {
     "introduction": {
-      "teaching": "Nonzero parallel vectors are scalar multiples, including negative multiples. For perpendicular vectors the sum of matching component products is zero.",
+      "teaching": "For two nonzero vectors, multiplying both components by the same nonzero number produces a parallel vector. A quarter turn maps (a, b) to (−b, a). This explains why perpendicular directions give a × (−b) + b × a = 0.",
       "worked": "For u = (2, 3) and v = (−3, 2), the products give −6 + 6 = 0, so the directions are perpendicular. A vector (−4, −6) is instead −2u and points along a parallel line."
     },
     "questions": [
@@ -3512,7 +3512,7 @@
     },
     "questions": [
       {
-        "stem": "A scale drawing doubles every length. How many times larger is its area?",
+        "stem": "A scale drawing doubles every length. What is the ratio of the new area to the original area?",
         "options": ["4", "2"],
         "answer": 0,
         "explanation": "Both dimensions double, so their product quadruples."
@@ -3595,7 +3595,7 @@
         "stem": "Which prompt gives a more balanced view of school meals?",
         "options": ["How would you rate the meals?", "Why are the meals so poor?"],
         "answer": 0,
-        "explanation": "The second wording assumes a negative judgement."
+        "explanation": "Asking for a rating allows a range of views. Calling the meals poor assumes a negative judgement."
       },
       {
         "stem": "Why might a web-only homework survey miss some views?",
@@ -3787,7 +3787,7 @@
   },
   "Social Studies:B7.2.1.1.1": {
     "introduction": {
-      "teaching": "Adolescence brings physical, social and emotional changes at different times. Respect privacy and personal boundaries. A reliable adult can help a young person check uncertain information.",
+      "teaching": "Adolescence is the transition from childhood to adulthood, usually defined as ages 10 to 19. Puberty brings physical changes at different times. Reproductive health includes physical, emotional and social well-being as the reproductive system develops. Respecting boundaries, choosing to delay sexual activity and asking a qualified health worker for advice can support that well-being.",
       "worked": "A learner hears classmates claim everyone must develop at the same age. She recognises that the claim comes from comparing a few friends. She asks a trusted teacher privately and avoids discussing a classmate’s body."
     },
     "questions": [
@@ -3954,7 +3954,7 @@
   "Social Studies:B7.6.1.1.1": {
     "introduction": {
       "teaching": "The 1948 disturbances in the Gold Coast drew attention to economic grievances and demands for political change. Follow the sequence from protest through investigation to constitutional proposals.",
-      "worked": "Place the ex-servicemen’s march before the Watson Commission inquiry. The inquiry examined the unrest and helped open the way for the Coussey Committee to consider constitutional reform. Each step changed the response to earlier grievances."
+      "worked": "Place the ex-servicemen’s march before the Watson Commission inquiry. The inquiry examined the unrest and helped open the way for the Coussey Committee to consider constitutional reform. Each step changed the response to earlier grievances. The proposals that followed gave more Africans a voice in the legislature, making elections a route to greater self-government."
     },
     "questions": [
       {
@@ -3999,7 +3999,7 @@
   },
   "Social Studies:B7.6.1.1.3": {
     "introduction": {
-      "teaching": "Constitutional reform expanded African representation in the legislature. Elections then provided evidence of which parties could command support. Separate a committee recommendation from the later votes.",
+      "teaching": "The Coussey Committee recommended a legislature with an African majority. The 1951 Constitution widened representation, although the colonial governor retained powers. Compare the recommended change with what voters achieved in later elections.",
       "worked": "A class timeline links the Coussey proposals with the constitution used for the 1951 election. The CPP won in 1951 and again in 1954 and 1956. Repeated victories strengthened its mandate as independence approached."
     },
     "questions": [
@@ -4167,8 +4167,11 @@
     },
     "questions": [
       {
-        "stem": "What does the term estate refer to here?",
-        "options": ["Only the funeral location", "Property and obligations left by the deceased"],
+        "stem": "In an inheritance discussion, what does a deceased person’s estate include?",
+        "options": [
+          "Only assets named in a written will",
+          "Property and obligations left by the deceased"
+        ],
         "answer": 1,
         "explanation": "An estate includes matters to settle after death."
       },
@@ -4179,21 +4182,21 @@
           "The person died without a valid will covering the estate"
         ],
         "answer": 1,
-        "explanation": "Intestacy concerns the absence of a valid testamentary arrangement."
+        "explanation": "When someone dies without a valid will, the rules of intestacy govern distribution. A family custom alone does not establish who inherits."
       }
     ]
   },
   "Social Studies:B8.2.4.1.1": {
     "introduction": {
       "teaching": "A population pyramid groups people by age and sex. Compare shares on equal scales. Income groups may show different typical profiles, but population shape alone cannot establish a country’s income.",
-      "worked": "In two fictional populations, children form 36% in A and 17% in B. The base of A’s pyramid is broader. B has a larger older share, suggesting a different balance of school and elder services. Actual needs also depend on local conditions."
+      "worked": "Two fictional countries use the same percentage scale. In a middle-income country A, 36% are under 15 and 5% are aged 65 or over. In a high-income country B, the figures are 17% and 20%. A has a wider base and B has a larger older share. The two percentages help compare likely demand for schools and care for older people. Check the data for each country before generalising."
     },
     "questions": [
       {
-        "stem": "What does a broad base show on an age pyramid?",
-        "options": ["A large share in younger ages", "A high mountain range"],
+        "stem": "On a percentage population pyramid, what does a broad base relative to the middle show?",
+        "options": ["A large share in younger ages", "A high proportion of older adults"],
         "answer": 0,
-        "explanation": "The youngest age bands appear near the base."
+        "explanation": "The youngest ages appear at the base. Bar width shows their share of the population."
       },
       {
         "stem": "How should countries with different population sizes be compared for age structure?",
@@ -4239,7 +4242,7 @@
           "Receiving a salary for a regular shift"
         ],
         "answer": 0,
-        "explanation": "The first contribution is freely given outside paid duties."
+        "explanation": "The weekend reader gives time freely to help others outside paid duties."
       },
       {
         "stem": "Which evidence shows whether a tree-care project lasted?",
@@ -4299,10 +4302,10 @@
     },
     "questions": [
       {
-        "stem": "What helps match a payslip to the correct member record?",
-        "options": ["Colour of the office door", "Member reference and period"],
+        "stem": "Which details link a payslip deduction to an entry on a pension statement?",
+        "options": ["Job title and office address", "Member reference and period"],
         "answer": 1,
-        "explanation": "Consistent identifiers connect the records to the same worker and month."
+        "explanation": "A member reference identifies the account and the period identifies the contribution to check."
       },
       {
         "stem": "Which document shows amounts taken from gross pay?",
@@ -4325,10 +4328,10 @@
         "explanation": "Visitor demand supports the hotel’s supplier."
       },
       {
-        "stem": "Which measure would help assess pressure at a popular beach?",
-        "options": ["Waste collected per busy weekend", "The number of colours on its sign"],
+        "stem": "Which measure helps assess visitor pressure at a beach?",
+        "options": ["Waste collected per busy weekend", "Revenue per room at a distant hotel"],
         "answer": 0,
-        "explanation": "Waste indicates a servicing cost linked to visitor use."
+        "explanation": "Tracking litter over comparable weekends gives direct evidence of the waste the beach team must handle."
       }
     ]
   },
@@ -4425,10 +4428,13 @@
         "explanation": "An engine that is off during a long wait produces no exhaust from idling."
       },
       {
-        "stem": "Why compare dust observations on days with similar wind?",
-        "options": ["Wind can move dust between locations", "Wind determines vehicle ownership"],
+        "stem": "Why compare roadside dust observations on days with similar wind?",
+        "options": [
+          "Wind can move dust between locations",
+          "Windy days always have identical traffic"
+        ],
         "answer": 0,
-        "explanation": "Similar weather makes traffic differences easier to interpret."
+        "explanation": "Similar wind conditions make it easier to compare the effect of traffic on airborne dust."
       }
     ]
   },
@@ -4471,10 +4477,10 @@
         "stem": "Why compare water quality before and after resource extraction?",
         "options": [
           "To measure a possible environmental cost",
-          "To determine the colour of a company logo"
+          "To calculate the total value of the minerals sold"
         ],
         "answer": 0,
-        "explanation": "A comparison can reveal changes affecting downstream communities."
+        "explanation": "Changes may signal an environmental cost. Check other possible causes such as recent floods."
       }
     ]
   },
@@ -4574,13 +4580,13 @@
         "explanation": "A flag represents the nation in public settings."
       },
       {
-        "stem": "What is a useful question when studying an independence ceremony?",
+        "stem": "Which question explores how an independence ceremony builds national identity?",
         "options": [
           "Which shared events are being remembered?",
-          "Which spectator owns the newest phone?"
+          "Which guests arrived earliest at the venue?"
         ],
         "answer": 0,
-        "explanation": "The ceremony’s meaning comes from the history and values being marked."
+        "explanation": "Discussing a shared history helps explain why a ceremony brings different groups together."
       }
     ]
   },
@@ -4609,15 +4615,15 @@
   },
   "Social Studies:B9.4.3.1.2": {
     "introduction": {
-      "teaching": "Children have rights to protection and opportunities to develop. Ghana’s constitutional protections include protection from exploitative work that harms health, education or development. Identify the right affected by the facts of a case.",
+      "teaching": "Article 28(2) of Ghana’s 1992 Constitution protects children from work that threatens schooling, health or development. Article 25 addresses the right to education. To assess a situation, ask what the child must do, how often and what effect it has on the child.",
       "worked": "A fictional learner is kept out of class to work through every school day. The missed schooling and prolonged work are evidence to examine. A teacher can help the learner raise the concern through appropriate support channels."
     },
     "questions": [
       {
-        "stem": "Which need is most directly affected when forced work regularly prevents school attendance?",
-        "options": ["Choosing a uniform colour", "Education"],
+        "stem": "Which right is directly affected when work keeps a child out of school every day?",
+        "options": ["Freedom of worship", "Education"],
         "answer": 1,
-        "explanation": "Repeated absence prevents the learner from benefiting from lessons."
+        "explanation": "The loss of school time threatens the child’s education, one of the interests protected under Article 28(2)."
       },
       {
         "stem": "What practice respects a child’s dignity during discipline?",
@@ -4681,9 +4687,12 @@
     "questions": [
       {
         "stem": "Where can residents raise a local sanitation priority for district planning?",
-        "options": ["With their assembly representative", "Only with a foreign embassy"],
+        "options": [
+          "With their assembly representative",
+          "With a private contractor who has no planning role"
+        ],
         "answer": 0,
-        "explanation": "Local representatives can bring community issues to the district process."
+        "explanation": "An assembly member can take a local concern into the district planning process."
       },
       {
         "stem": "What helps residents check whether a promised district project was delivered?",
@@ -4742,7 +4751,7 @@
   "Social Studies:B9.5.2.1.1": {
     "introduction": {
       "teaching": "Compare Ghana’s pension frameworks by their dates, institutions and types of support. PNDC Law 247 describes the earlier scheme. The National Pensions Act, 2008 (Act 766) introduced a three-tier framework. Actual claims depend on the applicable records and rules.",
-      "worked": "A pupil compares two historical summaries. A description of basic social security alongside occupational and voluntary pension arrangements belongs with the three-tier framework. A reference to the 1991 Social Security Law belongs with PNDC Law 247."
+      "worked": "Use the SSNIT teaching guide to compare contribution periods for a full pension at age 60. The earlier PNDC Law 247 specified 240 months (20 years). Act 766 specifies 180 months (15 years). A fictional record of 192 months exceeds 180 by 12 but falls 48 short of 240. This compares minimum periods only. Actual entitlements depend on which rules cover the worker."
     },
     "questions": [
       {
@@ -4752,13 +4761,13 @@
         "explanation": "The National Pensions Act of 2008 established the later framework."
       },
       {
-        "stem": "Why check the date on a pension case study before comparing rights?",
+        "stem": "Why could the same contribution record meet the minimum period for a full pension at 60 in one Ghanaian scheme but fall short in the other?",
         "options": [
-          "A date alone proves the exact benefit owed",
+          "The same minimum number of months governs both schemes",
           "Different arrangements applied in different periods"
         ],
         "answer": 1,
-        "explanation": "Dates identify the relevant framework, while individual benefit records require further evidence."
+        "explanation": "The comparison in the SSNIT guide gives 240 months under PNDC Law 247 and 180 under Act 766. Identify the scheme before applying its rules."
       }
     ]
   },
@@ -4832,7 +4841,7 @@
     },
     "questions": [
       {
-        "stem": "Which event belongs first in this transition?",
+        "stem": "Which event came first in the transfer of power from Jerry Rawlings to John Kufuor?",
         "options": ["The 2000 election", "The 2001 inauguration"],
         "answer": 0,
         "explanation": "Voters selected the incoming leadership before it took office."
@@ -4855,13 +4864,13 @@
     },
     "questions": [
       {
-        "stem": "Which component marks this generation?",
+        "stem": "Which component marks fourth-generation computers?",
         "options": ["Microprocessor", "Vacuum tube"],
         "answer": 0,
         "explanation": "Vacuum tubes belong to much earlier designs."
       },
       {
-        "stem": "Why could machines become smaller?",
+        "stem": "What helped fourth-generation computers become smaller?",
         "options": ["Screens needed larger rooms", "More circuitry fitted on each chip"],
         "answer": 1,
         "explanation": "Integration reduced the space needed for processing components."
@@ -4998,7 +5007,7 @@
     },
     "questions": [
       {
-        "stem": "Where should the group calculate average height?",
+        "stem": "Where should a science group calculate average plant height?",
         "options": ["Image crop tool", "Spreadsheet"],
         "answer": 1,
         "explanation": "A formula can combine measurements."
@@ -5496,7 +5505,7 @@
   },
   "Computing:B7.2.3.1.3": {
     "introduction": {
-      "teaching": "A cell’s display format affects how its stored value appears. Choose a format that communicates the quantity.",
+      "teaching": "A number format controls how a value appears. For instance, showing 2.756 to two decimal places displays 2.76 while formulas still use the original 2.756.",
       "worked": "The stored value 0.35 displays as 35% with percentage formatting. Changing to a two-decimal number format displays 0.35 again."
     },
     "questions": [
@@ -5739,7 +5748,7 @@
   },
   "Computing:B7.3.3.1.2": {
     "introduction": {
-      "teaching": "Different rights relate to creative expression, inventions and identifying signs. Check permission and credit terms before reusing a resource.",
+      "teaching": "Copyright protects original creative expression. Patents can protect inventions and trade marks distinguish goods or services. Check permission and credit terms before reusing work. Naming a creator alone does not grant permission.",
       "worked": "A class needs a photograph for a poster. It chooses an image whose licence permits reuse and records the creator and source as required."
     },
     "questions": [
@@ -5924,13 +5933,13 @@
     },
     "questions": [
       {
-        "stem": "In 9, 2, 7, 1, how many checks find 2?",
+        "stem": "Searching 9, 2, 7, 1 from left to right, how many comparisons find 2?",
         "options": ["Four", "Two"],
         "answer": 1,
-        "explanation": "The second value matches."
+        "explanation": "Compare 9 with the target, then compare 2. The search stops at the match after two comparisons."
       },
       {
-        "stem": "How many checks rule out 8 in 4, 6, 3?",
+        "stem": "How many comparisons does a linear search need to rule out 8 in the list 4, 6, 3?",
         "options": ["Three", "One"],
         "answer": 0,
         "explanation": "An absent target requires examining the whole list."
@@ -6073,7 +6082,7 @@
         "explanation": "Search locates matching items."
       },
       {
-        "stem": "Where would a learner look for configuration choices in this layout?",
+        "stem": "In the Windows 8 Charms bar, which charm shows configuration choices?",
         "options": ["Settings", "Start alone"],
         "answer": 0,
         "explanation": "Settings groups configuration controls."
@@ -6207,7 +6216,7 @@
     },
     "questions": [
       {
-        "stem": "What should each row in this list represent?",
+        "stem": "A reading list table has columns for author, title and source. What should each row represent?",
         "options": ["One resource", "An unrelated page margin"],
         "answer": 0,
         "explanation": "A row keeps one resource’s details together."
@@ -6522,7 +6531,7 @@
   },
   "Computing:B8.3.1.1.1": {
     "introduction": {
-      "teaching": "The OSI model separates network communication into physical, data link, network, transport, session, presentation and application layers.",
+      "teaching": "The seven layers of the OSI model divide network communication into tasks. The physical layer carries signals, the data link layer moves frames between neighbours and the network layer routes packets. Transport handles end-to-end delivery. Session manages dialogues, presentation handles data formats and application provides network services to programs.",
       "worked": "Trace a message abstractly. An application creates data, the network layer handles routing and the physical layer carries signals. Separating jobs helps different devices interoperate."
     },
     "questions": [
@@ -6602,7 +6611,7 @@
   },
   "Computing:B8.3.3.1.2": {
     "introduction": {
-      "teaching": "Authentication verifies identity, authorisation limits permitted actions and encryption protects data from unauthorised reading. Recovery planning supports availability.",
+      "teaching": "Authentication checks identity to help prevent false submissions. Authorisation limits who can change records. Encryption makes intercepted text unreadable without the right key, and decryption restores the original. Backups help restore service after interruptions.",
       "worked": "A pupil signs in successfully but cannot edit official marks. Identity is verified, while permissions restrict the editing action."
     },
     "questions": [
@@ -7069,7 +7078,7 @@
   },
   "Computing:B9.2.2.1.1": {
     "introduction": {
-      "teaching": "Use a slide image to explain one point. Crop a screenshot to the relevant controls and resize from a corner so the picture retains its proportions.",
+      "teaching": "Insert a picture or screenshot that explains one point. Crop a screenshot to the relevant controls. Lock the aspect ratio before resizing so the height and width change in proportion.",
       "worked": "A slide on page setup contains a full desktop image with tiny labels. Crop it to the margins panel and enlarge that region without stretching. Read it from the back of the classroom to check the result."
     },
     "questions": [
@@ -7120,7 +7129,7 @@
     },
     "questions": [
       {
-        "stem": "Where should viewers look for the exact value in June?",
+        "stem": "Which display is best for finding the exact rainfall value for June?",
         "options": ["The labelled data table", "A decorative background image"],
         "answer": 0,
         "explanation": "A table preserves individual values and their headings."
@@ -7186,7 +7195,7 @@
           "The pale text disappears against the white background"
         ],
         "answer": 1,
-        "explanation": "The first comment identifies a feature that can be changed."
+        "explanation": "Pale lettering on a white background identifies a contrast issue the designer can correct."
       },
       {
         "stem": "What checks whether a flyer is ready for printing?",
@@ -7330,7 +7339,7 @@
   },
   "Computing:B9.3.3.1.1": {
     "introduction": {
-      "teaching": "Cyberbullying involves harm through digital communication. Repeated unwanted monitoring or contact can indicate cyberstalking. A digital footprint includes traces of online activity, including information other people post about someone.",
+      "teaching": "Repeated online harassment is cyberbullying. Persistent unwanted monitoring or contact can indicate cyberstalking. Posts we share leave a digital footprint. A digital shadow can include traces left by others, such as tags on a class photograph.",
       "worked": "A pupil receives repeated hurtful messages and sees an unwanted public tag. The pupil avoids retaliation, keeps relevant evidence privately and asks a trusted adult for help reporting it. The tag illustrates how another person can affect someone’s online record."
     },
     "questions": [
@@ -7493,7 +7502,7 @@
         "explanation": "A condition selects whether the addition is performed."
       },
       {
-        "stem": "What result should the same algorithm give for 3, −1, 4 and 0?",
+        "stem": "An algorithm counts only values greater than zero. What count should it return for 3, −1, 4 and 0?",
         "options": ["3", "2"],
         "answer": 1,
         "explanation": "Only three and four are positive. Zero does not pass the test."
@@ -7562,7 +7571,7 @@
   },
   "Science:B7.1.1.1.1": {
     "introduction": {
-      "teaching": "Solids keep their shape. Liquids keep volume while flowing. Gases expand into available space.",
+      "teaching": "Ordinary solids retain a characteristic shape and volume. Liquids flow to fit their container while keeping nearly the same volume. A gas spreads throughout the space available.",
       "worked": "A litre of juice fills a tall bottle or half a two-litre jug. Only its shape changes."
     },
     "questions": [
@@ -7623,7 +7632,7 @@
   "Science:B7.1.1.2.1": {
     "introduction": {
       "teaching": "Periodic table columns form groups. Most metals occupy the left and centre, with noble gases at the far right.",
-      "worked": "Locate neon below helium in group 18. Its position identifies it as a noble gas."
+      "worked": "Read the table in rows of increasing atomic number. Neon lies under helium in the final column, group 18. Both are noble gases, while sodium at the start of the next row is a metal."
     },
     "questions": [
       {
@@ -7662,7 +7671,7 @@
   },
   "Science:B7.1.2.1.2": {
     "introduction": {
-      "teaching": "Plant cell structures divide the jobs of making food, storing materials and providing support.",
+      "teaching": "The nucleus stores genetic instructions. In a green leaf, chloroplasts use light to make sugars, mitochondria release energy in respiration and the large central vacuole stores cell sap. A cellulose wall supports the cell.",
       "worked": "A leaf wilts as cells lose water. Their vacuoles shrink and press less firmly against the cell walls."
     },
     "questions": [
@@ -7696,7 +7705,7 @@
         "stem": "Which change forms cloud droplets?",
         "options": ["Gas to liquid", "Liquid to gas"],
         "answer": 0,
-        "explanation": "Cooling turns vapour into tiny drops."
+        "explanation": "Cooling causes water vapour to condense into droplets."
       }
     ]
   },
@@ -7788,9 +7797,9 @@
     "questions": [
       {
         "stem": "Which source usually adds visible plant fragments?",
-        "options": ["Leaf compost", "Mineral crystals"],
+        "options": ["Partly decomposed leaf compost", "Mineral crystals"],
         "answer": 0,
-        "explanation": "Compost contains decomposing organic material."
+        "explanation": "Plant fragments may still be visible as leaves break down."
       },
       {
         "stem": "What guides a granular fertiliser quantity?",
@@ -7922,7 +7931,7 @@
   },
   "Science:B7.3.1.1.3": {
     "introduction": {
-      "teaching": "Digestion yields absorbable units. Villi enlarge the small intestine’s surface for nutrient uptake.",
+      "teaching": "Digestion changes starch to glucose and proteins to amino acids. Fat digestion releases fatty acids and smaller fragments called monoglycerides. Tiny projections called villi increase the area available for absorption in the small intestine.",
       "worked": "Starch becomes glucose, which crosses a villus into blood. Many fat products enter lymph after processing inside intestinal cells."
     },
     "questions": [
@@ -7934,9 +7943,9 @@
       },
       {
         "stem": "Which products arise from fat breakdown?",
-        "options": ["Fatty acids and glycerol", "Starch and fibre"],
+        "options": ["Fatty acids and monoglycerides", "Starch and fibre"],
         "answer": 0,
-        "explanation": "Digestion separates parts of fat molecules."
+        "explanation": "Digestive enzymes split dietary fats into smaller molecules for absorption."
       }
     ]
   },
@@ -8330,7 +8339,7 @@
         "stem": "What happens to a moving puck with no resultant force?",
         "options": ["It continues straight at steady speed", "It immediately stops"],
         "answer": 0,
-        "explanation": "No net force changes its velocity."
+        "explanation": "With zero resultant force, speed and direction both stay constant."
       },
       {
         "stem": "What is inertia?",
@@ -8363,7 +8372,7 @@
   "Science:B7.4.4.1.4": {
     "introduction": {
       "teaching": "Magnets attract some materials. Like magnetic poles repel and unlike poles attract.",
-      "worked": "Two marked north ends move apart. Turn one magnet around and its south end now attracts the other north end."
+      "worked": "On a diagram, bring the north ends of two bar magnets together. The poles repel. Turn one magnet around and its south end now attracts the other north end. A catch can use attraction to hold a door shut."
     },
     "questions": [
       {
@@ -8502,7 +8511,7 @@
   },
   "Science:B7.5.2.1.1": {
     "introduction": {
-      "teaching": "A nutrient shortage can disrupt the body process that depends on it. Similar symptoms may have several causes.",
+      "teaching": "A deficiency can develop when the body lacks enough of a nutrient. Severe vitamin C deficiency causes scurvy, and insufficient iodine can contribute to thyroid enlargement. Symptoms alone may have several explanations.",
       "worked": "Iron helps form haemoglobin. Too little iron can reduce oxygen transport and contribute to tiredness in iron-deficiency anaemia."
     },
     "questions": [
@@ -8522,8 +8531,8 @@
   },
   "Science:B7.5.2.2.1": {
     "introduction": {
-      "teaching": "Viruses reproduce inside living cells. Different viruses may produce overlapping symptoms while spreading by different routes.",
-      "worked": "Two illness reports mention fever. One concerns influenza and the other Ebola. Fever alone cannot identify the virus, so compare confirmed causes and transmission information."
+      "teaching": "COVID-19 and H1N1 influenza are viral respiratory illnesses. Both can spread through particles released into the air. Ebola can spread through direct contact with infected body fluids. All three can disrupt school attendance.",
+      "worked": "Two reports mention fever, one in a flu outbreak and one in an Ebola outbreak. Fever alone cannot identify the virus. Compare the confirmed transmission routes to explain why a public health message about ventilation concerns respiratory spread."
     },
     "questions": [
       {
@@ -8543,7 +8552,7 @@
   "Science:B7.5.3.1.1": {
     "introduction": {
       "teaching": "Scientific careers combine a question, a method and a benefit to society.",
-      "worked": "Ghanaian scientist Francis Allotey worked in mathematical physics. A science educator can turn an abstract physical relationship into a graph that pupils can interpret."
+      "worked": "Ghanaian physicist Francis Allotey used mathematics to investigate physical phenomena. A science educator might use a graph of distance against time to help a class compare moving objects. The researcher and educator both use patterns to explain observations."
     },
     "questions": [
       {
@@ -8583,7 +8592,7 @@
   "Science:B7.5.5.1.1": {
     "introduction": {
       "teaching": "Landforms influence water, exposure and vegetation, which help determine animal habitats.",
-      "worked": "Compare Ghana’s coastal plains with a shaded valley. An exposed dry grassland can support grazing animals while a moist stream bank supports plants needing more water."
+      "worked": "Compare an exposed grassy plain in Ghana with a stream in a sheltered valley. Grass supplies food for grazing cattle on the plain. Along the stream, reeds can shelter frogs. Moisture and cover help explain the difference."
     },
     "questions": [
       {
@@ -8793,10 +8802,10 @@
         "explanation": "Complete metamorphosis includes pupation."
       },
       {
-        "stem": "Which is an indirect economic cost of illness?",
-        "options": ["Number of insect wings", "Lost working hours"],
+        "stem": "Which is an indirect economic effect of malaria?",
+        "options": ["The cost of a medicine purchase", "Lost working hours"],
         "answer": 1,
-        "explanation": "Missed work affects production."
+        "explanation": "Time away from work reduces production. A purchase is a direct cost."
       }
     ]
   },
@@ -8814,9 +8823,12 @@
       },
       {
         "stem": "What could indicate reduced community burden?",
-        "options": ["Fewer malaria-related absences in comparable terms", "More classroom desks"],
+        "options": [
+          "Fewer malaria-related absences in comparable terms",
+          "A new colour for school signs"
+        ],
         "answer": 0,
-        "explanation": "Absences record an effect of illness."
+        "explanation": "Tracking days missed for malaria in comparable school terms measures disruption directly."
       }
     ]
   },
@@ -8843,7 +8855,7 @@
   "Science:B8.2.3.1.2": {
     "introduction": {
       "teaching": "Plan crop placement around drainage, root space and access for tending plants.",
-      "worked": "A garden plan puts carrots in loose raised soil and leafy vegetables on a level, well-drained plot. This allows roots room to develop."
+      "worked": "Draw a plan for carrots in loose raised soil and leafy vegetables on a well-drained level plot. Mark rows and paths. Compare the root space available in each row with the recommended spacing on the class planting chart."
     },
     "questions": [
       {
@@ -9402,8 +9414,8 @@
   },
   "Science:B8.5.2.2.1": {
     "introduction": {
-      "teaching": "Bacteria can cause disease in different body systems. Some foodborne illnesses involve bacterial toxins, while some forms of meningitis involve bacterial infection.",
-      "worked": "A class groups cholera and bacterial meningitis by cause. Both belong under bacterial illness even though their main effects differ."
+      "teaching": "Some bacteria cause food poisoning, which can include diarrhoea. Gonorrhoea is a sexually transmitted bacterial infection that may cause no noticeable symptoms. Bacterial meningitis affects membranes around the brain and spinal cord and can be serious.",
+      "worked": "Classify prevention messages by the route they target. Food hygiene limits exposure through meals. Protection against sexually transmitted infections addresses a different route. Vaccines can prevent some forms of bacterial meningitis."
     },
     "questions": [
       {
@@ -9416,7 +9428,7 @@
         "stem": "Which disease has a bacterial cause?",
         "options": ["Gonorrhoea", "Influenza"],
         "answer": 0,
-        "explanation": "Influenza is viral."
+        "explanation": "Gonorrhoea is caused by a bacterium. Influenza is caused by a virus."
       }
     ]
   },
@@ -9443,7 +9455,7 @@
   "Science:B8.5.4.1.1": {
     "introduction": {
       "teaching": "Climate change involves persistent shifts in typical weather patterns over long periods.",
-      "worked": "One unusually hot afternoon describes weather. A rising average across several decades provides evidence of a longer climate trend."
+      "worked": "One hot afternoon describes weather. Rising mean temperature across several decades signals a longer trend. Persistent warming can increase water loss from soil, changing the conditions crops experience."
     },
     "questions": [
       {
@@ -9583,7 +9595,7 @@
   "Science:B9.1.1.1.3": {
     "introduction": {
       "teaching": "Acids in water have pH below 7 and alkaline solutions above 7 at room temperature. Salts can form in neutralisation.",
-      "worked": "A chart shows vinegar at pH 3 and soap solution at pH 9. The first is acidic and the second alkaline."
+      "worked": "A chart shows vinegar at pH 3 and soap solution at pH 9. The vinegar is acidic because 3 is below 7. The soap solution is alkaline because 9 is above 7. Their readings alone cannot tell you how much of each would be needed for neutralisation."
     },
     "questions": [
       {
@@ -9642,7 +9654,7 @@
   },
   "Science:B9.1.2.1.2": {
     "introduction": {
-      "teaching": "Plant tissues divide work among protection, gas exchange, support and transport.",
+      "teaching": "The epidermis covers the plant surface. Guard cells control pores, xylem carries water and the cambium produces new conducting tissues as a woody stem thickens.",
       "worked": "Guard cells change shape to adjust a leaf pore. A smaller opening slows water loss but also restricts carbon dioxide entry."
     },
     "questions": [
@@ -9733,7 +9745,7 @@
         "explanation": "The immature hopper is a nymph."
       },
       {
-        "stem": "How does this differ from housefly development?",
+        "stem": "How does grasshopper development differ from housefly development?",
         "options": ["No pupal stage", "No egg stage"],
         "answer": 0,
         "explanation": "Houseflies undergo complete metamorphosis."
@@ -9922,7 +9934,7 @@
   },
   "Science:B9.3.1.1.2": {
     "introduction": {
-      "teaching": "The lungs exchange gases, blood carries them and cells use oxygen to release energy from glucose through aerobic respiration.",
+      "teaching": "Breathing brings air to the lungs. Oxygen moves into blood and travels to body cells. During aerobic respiration, cells use oxygen to break down glucose, forming carbon dioxide and water and releasing energy.",
       "worked": "During running, muscles require more energy. Breathing supplies oxygen and increased blood flow transports it, while carbon dioxide travels back to the lungs."
     },
     "questions": [
@@ -10167,13 +10179,13 @@
     },
     "questions": [
       {
-        "stem": "Where does the apparent change occur?",
+        "stem": "Where does a straight pencil appear to bend when partly immersed in water?",
         "options": ["Only at the pencil tip", "At the water–air boundary"],
         "answer": 1,
         "explanation": "Light speed changes between media."
       },
       {
-        "stem": "What happens to direction at perpendicular entry?",
+        "stem": "What happens to the direction of a ray entering glass perpendicular to the surface from air?",
         "options": ["It remains straight", "It always turns sideways"],
         "answer": 0,
         "explanation": "Normal incidence gives no sideways bending."
@@ -10202,7 +10214,7 @@
   },
   "Science:B9.4.2.2.1": {
     "introduction": {
-      "teaching": "A forward-biased diode can conduct readily. A reverse-biased diode ordinarily passes very little current.",
+      "teaching": "Forward bias places the anode at a higher potential than the cathode. With sufficient forward voltage, an LED conducts and lights. In normal reverse bias only a tiny current flows. A resistor limits current and a capacitor stores energy.",
       "worked": "A simulated LED stays dark when reversed. Reorienting it permits forward current, while the series resistor limits that current."
     },
     "questions": [
@@ -10502,8 +10514,8 @@
   },
   "Science:B9.5.2.2.3": {
     "introduction": {
-      "teaching": "Fungi can affect skin, nails and other tissues. Similar appearances can have different causes, so a picture alone cannot establish a diagnosis.",
-      "worked": "A class chart places ringworm and candidiasis under fungi. The word worm in ringworm describes a historical name rather than its cause."
+      "teaching": "Ringworm can cause itchy, ring-shaped patches on skin. Fungal nail infections can change nail colour or texture. Candidiasis involves overgrowth of Candida yeast. Similar signs can have different causes, so a picture alone cannot establish the disease.",
+      "worked": "A poster on ringworm highlights personal towels rather than shared ones. Fungi can pass by contact with contaminated objects, so this example illustrates how a shared item can link two people."
     },
     "questions": [
       {
@@ -10671,7 +10683,7 @@
     "questions": [
       {
         "stem": "Which benefit of rest matters during a demonstration?",
-        "options": ["Longer distraction", "Better attention"],
+        "options": ["Longer time spent setting out tools", "Better attention"],
         "answer": 1,
         "explanation": "Attention helps a learner follow instructions."
       },
@@ -10736,10 +10748,10 @@
         "explanation": "Oil can cause a slip."
       },
       {
-        "stem": "What describes the consequence of a falling tool?",
-        "options": ["Damage to a bench", "The tool’s purchase date"],
+        "stem": "Which is a possible consequence of dropping a heavy tool?",
+        "options": ["Damage to a bench", "An already loose tool handle"],
         "answer": 0,
-        "explanation": "Damage is an effect of the incident."
+        "explanation": "Damage caused by the fall is a consequence. A loose handle might have contributed to the accident."
       }
     ]
   },
@@ -10756,10 +10768,10 @@
         "explanation": "Clear spaces make tools easier to control."
       },
       {
-        "stem": "What can interrupt a whole practical class?",
-        "options": ["A labelled storage shelf", "An avoidable accident"],
+        "stem": "Which event would call for stopping work during a practical lesson?",
+        "options": ["Completion of a tool count", "A reported injury"],
         "answer": 1,
-        "explanation": "An incident may require work to stop."
+        "explanation": "The supervising adult must be able to respond to an injury."
       }
     ]
   },
@@ -10950,7 +10962,7 @@
     },
     "questions": [
       {
-        "stem": "Which belongs with millet?",
+        "stem": "Which item belongs in the same cereal group as millet?",
         "options": ["Cassava", "Maize"],
         "answer": 1,
         "explanation": "Both maize and millet are cereals."
@@ -11030,7 +11042,7 @@
     },
     "questions": [
       {
-        "stem": "Which shape describes slices?",
+        "stem": "Which shape describes ordinary slices of cucumber?",
         "options": ["Cubes", "Thin flat pieces"],
         "answer": 1,
         "explanation": "Slices are cut across a larger item."
@@ -11176,10 +11188,10 @@
         "explanation": "A bridge carries traffic across a gap."
       },
       {
-        "stem": "What is a wall’s enclosing function?",
-        "options": ["Separate spaces", "Measure rainfall"],
+        "stem": "What is the enclosing function of a wall?",
+        "options": ["Separate spaces", "Increase the floor area"],
         "answer": 0,
-        "explanation": "Walls form boundaries around rooms."
+        "explanation": "Partition walls divide one space from another."
       }
     ]
   },
@@ -11210,7 +11222,7 @@
     },
     "questions": [
       {
-        "stem": "Which base makes the same tower harder to tip?",
+        "stem": "With height and mass distribution fixed, which base makes a model tower harder to tip?",
         "options": ["A wider base", "A narrower base"],
         "answer": 0,
         "explanation": "A wider support area increases stability."
@@ -11290,7 +11302,7 @@
     },
     "questions": [
       {
-        "stem": "Which should be established before texture?",
+        "stem": "When sketching an unfamiliar object, which feature should be established before texture?",
         "options": ["Tiny scratches", "Overall shape"],
         "answer": 1,
         "explanation": "The larger form determines where details belong."
@@ -11350,8 +11362,8 @@
     },
     "questions": [
       {
-        "stem": "What changes when two more diners join?",
-        "options": ["Number of hours in a day", "Required portions"],
+        "stem": "What must be recalculated if two extra diners need the same serving size?",
+        "options": ["Length of each measuring spoon", "Number of portions"],
         "answer": 1,
         "explanation": "Each diner needs a serving."
       },
@@ -11531,9 +11543,9 @@
     "questions": [
       {
         "stem": "Which question checks demand directly?",
-        "options": ["What colour is the road?", "How many people need the service?"],
+        "options": ["Which tools does the workshop own?", "How many people need the service?"],
         "answer": 1,
-        "explanation": "Potential users indicate market size."
+        "explanation": "Potential customers indicate demand. Tools describe production capacity."
       },
       {
         "stem": "Why test a small batch first?",
@@ -11650,10 +11662,13 @@
     },
     "questions": [
       {
-        "stem": "Which test compares absorbency?",
-        "options": ["Equal drops on equal samples", "Counting printed letters"],
+        "stem": "Which procedure gives a fairer comparison of two fabrics’ absorbency?",
+        "options": [
+          "Equal areas, water volumes and contact times",
+          "Different cloth sizes and different water volumes"
+        ],
         "answer": 0,
-        "explanation": "Water uptake reveals absorbency."
+        "explanation": "Keep the area, time and water supplied equal so that any difference in uptake can be compared."
       },
       {
         "stem": "What does a lasting crease show?",
@@ -11696,8 +11711,8 @@
         "explanation": "A barrier should resist water passing through."
       },
       {
-        "stem": "What force compresses a supporting column?",
-        "options": ["Decorative surface colour", "Downward load from above"],
+        "stem": "Which load usually compresses an upright roof column?",
+        "options": ["A horizontal pull against its side", "Downward load from above"],
         "answer": 1,
         "explanation": "The supported weight squeezes the column."
       }
@@ -11970,7 +11985,7 @@
     },
     "questions": [
       {
-        "stem": "How much white accompanies 30 mL blue at 3 to 1?",
+        "stem": "A blue-to-white mixture uses three parts blue to one part white. How much white is needed with 30 mL of blue?",
         "options": ["90 mL", "10 mL"],
         "answer": 1,
         "explanation": "Divide the larger quantity by three."
@@ -12030,14 +12045,14 @@
     },
     "questions": [
       {
-        "stem": "What observation identifies the problem?",
+        "stem": "A class needs a storage solution for books that keep sliding across a desk. Which observation identifies the problem?",
         "options": ["A finished tray colour", "Books falling sideways"],
         "answer": 1,
         "explanation": "The observation describes the difficulty."
       },
       {
-        "stem": "Which test matches the design goal?",
-        "options": ["Weigh the empty classroom", "Check ten books for support"],
+        "stem": "A tray must support ten books upright. Which test matches this goal?",
+        "options": ["Measure the weight of the empty tray", "Check ten books for support"],
         "answer": 1,
         "explanation": "The test reproduces the intended use."
       }
@@ -12050,7 +12065,7 @@
     },
     "questions": [
       {
-        "stem": "How many equal sides result from this construction?",
+        "stem": "A triangle has a 5 cm base. Arcs of radius 5 cm from each end locate the third corner. How many sides have equal length?",
         "options": ["Two only", "Three"],
         "answer": 1,
         "explanation": "Both arcs use the same radius as the base."
@@ -12070,8 +12085,8 @@
     },
     "questions": [
       {
-        "stem": "What does the vertical axis usually represent?",
-        "options": ["Surface colour", "Height"],
+        "stem": "In an isometric sketch of an upright box, what does the vertical axis represent?",
+        "options": ["Depth along the floor", "Height"],
         "answer": 1,
         "explanation": "Height is measured in the upright direction."
       },
@@ -12090,7 +12105,7 @@
     },
     "questions": [
       {
-        "stem": "Which phrase states the need?",
+        "stem": "Which phrase states the need in a classroom storage brief?",
         "options": ["Prevent chalk loss", "Choose red paint"],
         "answer": 0,
         "explanation": "The need describes what must improve."
@@ -12156,8 +12171,8 @@
         "explanation": "Equal scales support a fair ranking."
       },
       {
-        "stem": "What could change if access becomes more important?",
-        "options": ["The weighting of that criterion", "The number of days in a week"],
+        "stem": "A group now values ease of access more highly than appearance. What could it change in its scoring chart?",
+        "options": ["The weighting of that criterion", "The recorded size of the prototype"],
         "answer": 0,
         "explanation": "Weights express priorities."
       }
@@ -12250,7 +12265,7 @@
     },
     "questions": [
       {
-        "stem": "How long is a 1 m door width at that scale?",
+        "stem": "A model uses a scale of 1 to 20. What width represents a 1 m doorway?",
         "options": ["5 cm", "20 cm"],
         "answer": 0,
         "explanation": "Convert 1 m to 100 cm before dividing by 20."
@@ -12310,7 +12325,7 @@
     },
     "questions": [
       {
-        "stem": "Which way should the dinner knife blade face?",
+        "stem": "In a conventional place setting with the knife to the right, which way should the blade face?",
         "options": ["Towards the plate", "Towards the next diner"],
         "answer": 0,
         "explanation": "The blade faces inward in this setting."
@@ -12453,10 +12468,10 @@
     },
     "questions": [
       {
-        "stem": "Which statement records a fact?",
+        "stem": "Which statement records an observed hazard rather than a guess about its cause?",
         "options": ["Someone must have been careless", "A cable crossed the doorway at noon"],
         "answer": 1,
-        "explanation": "The first claim describes an observation."
+        "explanation": "The cable’s location and time can be checked. A judgement about carelessness requires further evidence."
       },
       {
         "stem": "Should a near miss be reported?",
@@ -12479,7 +12494,7 @@
         "explanation": "Hearing protection reduces sound exposure."
       },
       {
-        "stem": "Why check a cracked protective lens?",
+        "stem": "Why should a cracked protective lens be reported and withdrawn from use?",
         "options": ["Cracks improve visibility", "Damage may reduce protection"],
         "answer": 1,
         "explanation": "The shield needs an intact protective surface."
@@ -12529,11 +12544,11 @@
   "Career Technology:B9.1.3.2.1": {
     "introduction": {
       "teaching": "Clean cooking aims to limit harmful emissions. Improved stove designs may increase heat transfer or reduce smoke, and performance depends on fuel and use.",
-      "worked": "Two stoves cook the same meal. One uses less fuel but smoke measurements are missing. The evidence supports fuel savings without establishing emissions performance."
+      "worked": "Two stoves cook the same meal with the same type of fuel under comparable conditions. One uses less fuel, but no emissions were measured. This supports a fuel-saving claim while leaving the effect on smoke uncertain."
     },
     "questions": [
       {
-        "stem": "Which observation measures efficiency for an equal meal?",
+        "stem": "Two stoves prepare an identical meal with the same fuel. What should the class measure to compare fuel use?",
         "options": ["Handle colour", "Fuel consumed"],
         "answer": 1,
         "explanation": "Reduced fuel for the same result suggests improvement."
@@ -12733,7 +12748,7 @@
     },
     "questions": [
       {
-        "stem": "Where is the next mark at the same spacing?",
+        "stem": "A row of marks begins at 10 mm, 35 mm and 60 mm from a reference edge. Where is the next equally spaced mark?",
         "options": ["75 mm", "85 mm"],
         "answer": 1,
         "explanation": "Add 25 mm to 60 mm."
@@ -12773,7 +12788,7 @@
     },
     "questions": [
       {
-        "stem": "What guides the final check?",
+        "stem": "What guides the final size check for a model part?",
         "options": ["A guess from a distance", "Specified dimensions"],
         "answer": 1,
         "explanation": "Measurements reveal whether the piece fits."
@@ -12953,7 +12968,7 @@
     },
     "questions": [
       {
-        "stem": "Which part receives the hand input?",
+        "stem": "A pupil turns a crank to drive a cam that lifts a figure. Which part receives the hand input?",
         "options": ["Paper figure", "Crank"],
         "answer": 1,
         "explanation": "The user turns the crank."
@@ -13056,7 +13071,7 @@
         "stem": "Which is a user requirement?",
         "options": ["Open the case with one hand", "Use a particular hinge without checking needs"],
         "answer": 0,
-        "explanation": "The first describes the required performance."
+        "explanation": "Opening a case with one hand describes the performance the user needs. The choice of hinge is a design decision."
       },
       {
         "stem": "Why observe the user in context?",
@@ -13073,8 +13088,8 @@
     },
     "questions": [
       {
-        "stem": "What clarifies a request for a light bag?",
-        "options": ["Choose the brightest colour", "Ask for maximum acceptable mass"],
+        "stem": "A customer wants a bag that is light to carry. Which question clarifies the requirement?",
+        "options": ["Which colour do you prefer?", "What is the maximum acceptable mass?"],
         "answer": 1,
         "explanation": "A mass limit specifies carrying weight."
       },
@@ -13113,7 +13128,7 @@
     },
     "questions": [
       {
-        "stem": "Why add clearance?",
+        "stem": "Why allow a small clearance between a container and its holder?",
         "options": ["Allow parts to fit and move", "Guarantee unlimited space"],
         "answer": 0,
         "explanation": "A small gap permits assembly."
@@ -13213,7 +13228,7 @@
     },
     "questions": [
       {
-        "stem": "What should remain constant when comparing spacing?",
+        "stem": "When comparing how spacing affects browning on two baking trays, which other factor should stay constant?",
         "options": ["Piece size", "The spacing itself"],
         "answer": 0,
         "explanation": "Size affects heating and could confuse the result."
@@ -13273,8 +13288,8 @@
     },
     "questions": [
       {
-        "stem": "Which skill supports remote orders?",
-        "options": ["Accurate digital communication", "Ignoring customer messages"],
+        "stem": "Which skill helps a tailor confirm orders from customers in another region?",
+        "options": ["Accurate digital communication", "Choosing cloth by touch alone"],
         "answer": 0,
         "explanation": "Orders require clear details across distances."
       },
@@ -13542,7 +13557,7 @@
         "stem": "Which identifies a design problem?",
         "options": ["The drawing has four colours.", "Pupils cannot find the water point."],
         "answer": 1,
-        "explanation": "The first identifies an unmet need."
+        "explanation": "Difficulty finding water is a problem that a direction sign could solve."
       },
       {
         "stem": "Which test suits a carrying basket?",
@@ -13634,7 +13649,7 @@
   },
   "Creative Arts and Design:B7.2.1.2.5": {
     "introduction": {
-      "teaching": "In movable solfa, do is the tonal home. Hand signs represent scale degrees and their relative heights help singers anticipate pitch changes.",
+      "teaching": "In movable solfa, do marks the tonic of a major scale. A teacher can show each step with a Curwen hand sign. Match the pitch first on a neutral syllable, then name the scale degree. The upper do sounds an octave above the lower do.",
       "worked": "A leader moves from do to mi. Count do as degree one and mi as three. The voice rises across a third even if the starting pitch changes."
     },
     "questions": [
@@ -13675,7 +13690,7 @@
   "Creative Arts and Design:B7.2.1.2.7": {
     "introduction": {
       "teaching": "Conduct simple metres by showing the first beat clearly and returning upward on the last beat. Keep the pulse even through changes of direction.",
-      "worked": "For simple triple time, move down on one, outward on two and up on three. Repeat steadily. The downward motion identifies each new bar."
+      "worked": "For duple time, move down and up. For triple, move down, outward and up. For quadruple, move down, inward, outward and up. Start each bar on the downward beat and let the final beat prepare the next one."
     },
     "questions": [
       {
@@ -13782,7 +13797,7 @@
         "stem": "Which comment gives visual evidence?",
         "options": ["It is simply good.", "The red cloth stands out against green."],
         "answer": 1,
-        "explanation": "The first identifies visible colours and their effect."
+        "explanation": "Naming red and green shows which colours create the visible contrast."
       },
       {
         "stem": "Which suggestion can a maker act on?",
@@ -13968,7 +13983,7 @@
         "stem": "Which question explores a musician’s purpose?",
         "options": ["What did you want listeners to remember?", "How many windows are here?"],
         "answer": 0,
-        "explanation": "The first asks about intention."
+        "explanation": "Asking what listeners should remember reveals the performer’s intention."
       },
       {
         "stem": "What should an interview record include?",
@@ -14690,8 +14705,8 @@
   },
   "Creative Arts and Design:B8.2.3.2.5": {
     "introduction": {
-      "teaching": "Compare three performance groups with a table of shared criteria. Include instruments, performers’ roles, occasion and changes from earlier practice.",
-      "worked": "Group A uses solo voice, B uses alternating voices and C combines voices with percussion. The table separates vocal organisation from the presence of instruments."
+      "teaching": "Appraise at least three Ghanaian indigenous and neotraditional ensembles using shared criteria. Compare instruments, performers’ roles, occasion and changes from earlier practice. Check how each group describes its own tradition.",
+      "worked": "Group A presents a solo voice, B alternates a leader and chorus, and C adds percussion beneath a chorus. Record the vocal arrangement in one column and instruments in another. Ask each group how these choices support the occasion before drawing conclusions."
     },
     "questions": [
       {
@@ -15045,7 +15060,7 @@
   },
   "Creative Arts and Design:B9.2.1.2.6": {
     "introduction": {
-      "teaching": "An ostinato repeats a pattern while another part can vary. Identify the roots in the given I, VI, IV and V bass exercise and choose notes that fit the harmony above each root.",
+      "teaching": "An ostinato is a repeating idea beneath a part that can vary. In the curriculum exercise, the numerals I, VI, IV and V identify bass scale degrees. If writing chord qualities in C major, use lowercase vi for the diatonic minor triad on the sixth degree.",
       "worked": "In C major the sixth scale degree is A. The diatonic triad on A contains A, C and E. A learner can try one of these notes above that bass and compare its sound with a passing note, then improvise an original answer."
     },
     "questions": [
@@ -15223,7 +15238,7 @@
   },
   "Creative Arts and Design:B9.2.2.2.5": {
     "introduction": {
-      "teaching": "A musical showcase needs a clear theme, permission to present the selected works, accurate credits and a programme order that supports listening. Introduce each work’s context briefly.",
+      "teaching": "A showcase about a public issue in Africa needs a clear theme, named creators and introductions that explain what each work contributes. Include an original class work alongside authorised examples by other African artists.",
       "worked": "A group plans a showcase about community care. It pairs an original school performance with a guest’s authorised work, gives each creator credit and schedules a pause for audience reflection. A rehearsal checks transitions and volume."
     },
     "questions": [
@@ -15246,7 +15261,7 @@
   },
   "Creative Arts and Design:B9.2.2.2.6": {
     "introduction": {
-      "teaching": "Appraise a musical work by connecting a listening observation to the composer’s intended issue. Compare the same feature across works and avoid treating a personal preference as a universal judgement.",
+      "teaching": "When reviewing African musical responses to a public issue, identify what the work asks listeners to notice. Compare your own work and another artist’s using the same evidence, such as how voices enter and whether the message comes through.",
       "worked": "Two original performances address cooperation. In one, a solo voice is answered by a group. In another, several voices enter together. A listener links the first to conversation and the second to collective action, citing the entries as evidence."
     },
     "questions": [
@@ -15427,7 +15442,7 @@
         "stem": "Which pair belongs in the dance-tradition group in this study?",
         "options": ["Highlife and hiplife", "Adowa and Agbadza"],
         "answer": 1,
-        "explanation": "The first pair identifies the dance traditions being compared."
+        "explanation": "Adowa and Agbadza name the dance traditions being compared."
       },
       {
         "stem": "What makes a comparison across six performances consistent?",
@@ -15912,8 +15927,8 @@
   },
   "Religious and Moral Education:B7.5.1.1.4": {
     "introduction": {
-      "teaching": "Compare Christian, Islamic and indigenous teachings about respectful conduct through their stated values and everyday applications. Avoid judging another person’s character from appearance alone.",
-      "worked": "A class hears a church teaching on self-control, a Muslim account of modest conduct and an elder’s advice on respectful speech. Pupils identify restraint as a possible common value while recording the distinct sources."
+      "teaching": "Compare teachings on courtesy, decency and chastity, including self-restraint in relationships. Distinguish the source of each teaching from an example of how someone might live by it. Personal experiences can remain private.",
+      "worked": "A class compares an Akan proverb valuing a good name, the Christian teaching on faithfulness in Exodus 20 and the warning against ridicule in Qur’an 49. Pupils link the first to integrity, the second to conduct in relationships and the third to respectful speech."
     },
     "questions": [
       {
@@ -15986,7 +16001,7 @@
         "stem": "Which response is a clear refusal to an unwanted offer?",
         "options": ["Perhaps if you insist.", "No, I do not want that."],
         "answer": 1,
-        "explanation": "The first response communicates the decision directly."
+        "explanation": "Saying “No” states the decision directly."
       },
       {
         "stem": "A friend is worried about repeated pressure. What shows care?",
@@ -16138,7 +16153,7 @@
         "stem": "Which question helps compare the roles at two naming ceremonies?",
         "options": ["Who announced the child’s name?", "Which building was taller?"],
         "answer": 0,
-        "explanation": "The first question identifies who carried out an important action."
+        "explanation": "Asking who announced the name identifies the person responsible for that part of the ceremony."
       },
       {
         "stem": "Does one family’s ceremony establish a rule for every Ghanaian family?",
@@ -16348,7 +16363,7 @@
   },
   "Religious and Moral Education:B8.4.1.1.2": {
     "introduction": {
-      "teaching": "A caliph led the Muslim community after the death of the Prophet Muhammad. Distinguish succession in community leadership from a claim to prophethood. The first four caliphs are often studied together.",
+      "teaching": "After the Prophet Muhammad’s death, caliphs took on responsibilities for community leadership. The title describes a leadership office and carries no claim to prophethood. The four early caliphs below follow the historical sequence used in this curriculum.",
       "worked": "Construct a timeline beginning with Abu Bakr, followed by Umar, Uthman and Ali. Add a note on public administration under Umar and the standardisation of written copies of the Qur’an under Uthman. This connects names with responsibilities."
     },
     "questions": [
@@ -16503,8 +16518,8 @@
   },
   "Religious and Moral Education:B8.6.1.1.4": {
     "introduction": {
-      "teaching": "Ghana’s Social Security and National Insurance Trust administers social security benefits for qualifying members and survivors. Distinguish retirement, invalidity and survivor protection. Each has conditions that must be checked with the scheme.",
-      "worked": "In a classroom exercise one fictional worker reaches retirement and another member dies leaving dependants. Sort the first enquiry under old-age pension and the second under survivor benefits. The category identifies what to investigate, without deciding eligibility."
+      "teaching": "Ghana’s Social Security and National Insurance Trust (SSNIT) administers benefits for eligible contributors and beneficiaries. Old-age and invalidity benefits support qualifying members. Survivors may qualify for a lump sum after a member dies. An emigration benefit can apply to qualifying non-Ghanaian members leaving Ghana permanently.",
+      "worked": "Consider three enquiries. A retiring contributor asks about an old-age pension. Dependants of a deceased member ask about survivor benefits. A non-Ghanaian member moving abroad permanently asks about emigration. The circumstances identify which benefit to investigate. SSNIT must check records and conditions in each case."
     },
     "questions": [
       {
@@ -16517,10 +16532,10 @@
         "explanation": "Survivor benefits address a member’s death and qualifying beneficiaries."
       },
       {
-        "stem": "What evidence helps check a worker’s participation in the scheme?",
-        "options": ["A neighbour’s guess about age", "Recorded contributions"],
+        "stem": "What record helps SSNIT assess whether a member meets the conditions for a pension?",
+        "options": ["A timetable of the worker’s travel plans", "Recorded contributions"],
         "answer": 1,
-        "explanation": "Official records help establish participation before conditions are assessed."
+        "explanation": "Recorded contributions document scheme participation. Age, membership and other conditions still need checking for the benefit requested."
       }
     ]
   },
@@ -16982,7 +16997,7 @@
         "stem": "A learner has 90 minutes and schedules tasks lasting 35 and 40 minutes. How many minutes are free?",
         "options": ["15", "25"],
         "answer": 0,
-        "explanation": "The tasks use 75 minutes altogether."
+        "explanation": "35 + 40 = 75 minutes. Subtracting 75 from the available 90 leaves 15 minutes free."
       },
       {
         "stem": "A project takes longer than planned every week. What change would improve the next timetable?",
@@ -17028,10 +17043,10 @@
         "stem": "Which question establishes sequence?",
         "options": ["What happened first?", "Who chose the cloth?"],
         "answer": 0,
-        "explanation": "First locates an event in time."
+        "explanation": "Asking what happened first establishes the order of events."
       },
       {
-        "stem": "What does abadintoɔ refer to here?",
+        "stem": "In an Akan family, what event may be called abadintoɔ?",
         "options": ["Harvesting maize", "Naming a child"],
         "answer": 1,
         "explanation": "The term names the ceremony."
@@ -17137,7 +17152,7 @@
         "explanation": "Kofi is a common male Friday name."
       },
       {
-        "stem": "Which name may be given to a Sunday-born girl?",
+        "stem": "In an Akan day-name tradition, which name may be given to a Sunday-born girl?",
         "options": ["Akosua", "Ama"],
         "answer": 0,
         "explanation": "Ama is associated with Saturday."
@@ -17191,7 +17206,7 @@
     },
     "questions": [
       {
-        "stem": "Which is a clan name in this account?",
+        "stem": "Which of these is an Akan clan name?",
         "options": ["Friday", "Oyoko"],
         "answer": 1,
         "explanation": "Oyoko identifies the lineage group."
@@ -17357,7 +17372,7 @@
         "explanation": "Me- indicates the first person."
       },
       {
-        "stem": "Which Twi word names the destination in that sentence?",
+        "stem": "Which Twi word names the destination in “Mekɔɔ sukuu”?",
         "options": ["sukuu", "kɔɔ"],
         "answer": 0,
         "explanation": "Sukuu means school."
@@ -17431,7 +17446,7 @@
     },
     "questions": [
       {
-        "stem": "What does ‘Me adwene’ introduce here?",
+        "stem": "What does “Me adwene ne sɛ…” introduce in a Twi discussion?",
         "options": ["My opinion", "A timetable"],
         "answer": 0,
         "explanation": "Adwene expresses a thought or view."
@@ -17454,7 +17469,7 @@
         "stem": "Which symbol is a Twi vowel?",
         "options": ["k", "ɛ"],
         "answer": 1,
-        "explanation": "The first represents a vowel sound."
+        "explanation": "In Twi, ɛ represents a vowel and k represents a consonant."
       },
       {
         "stem": "Which pair deserves separate attention in Twi spelling?",
@@ -17507,11 +17522,11 @@
   "Ghanaian Language:B7.2.4.1.1": {
     "introduction": {
       "teaching": "In a tone language, pitch on a syllable can distinguish meanings. Repeat the speaker’s pitch pattern at a comfortable volume.",
-      "worked": "A teacher says a syllable high, then low. Mark the first with an upward-positioned sign and the second with a lower one. Keep loudness steady to hear pitch."
+      "worked": "Ask a local speaker to say a high tone and a low tone on the same syllable. For practice, write má for a high pitch and mà for a low pitch. Keep loudness steady so the difference comes from pitch. Add a mid tone only if your language uses it."
     },
     "questions": [
       {
-        "stem": "What changes between high and low tones?",
+        "stem": "When a speaker says má then mà at the same volume, what changes?",
         "options": ["Pitch", "Letter size"],
         "answer": 0,
         "explanation": "Tone is a feature of speech melody."
@@ -17657,7 +17672,7 @@
         "explanation": "A simple sentence contains one main clause."
       },
       {
-        "stem": "Which includes dependence?",
+        "stem": "Which sentence contains a dependent clause?",
         "options": ["When Ama arrived, we sang.", "Ama arrived and we sang."],
         "answer": 0,
         "explanation": "When makes the first part dependent."
@@ -17697,10 +17712,10 @@
         "explanation": "Akosua names an individual."
       },
       {
-        "stem": "Which meaning indicates a collective noun?",
-        "options": ["A group of players", "One player’s shoe"],
+        "stem": "Which word names a group collectively?",
+        "options": ["Team", "Player"],
         "answer": 0,
-        "explanation": "A collective noun names members together."
+        "explanation": "Team can name a group of players as one unit."
       }
     ]
   },
@@ -17751,7 +17766,7 @@
     },
     "questions": [
       {
-        "stem": "Which action in this lesson takes food as its object?",
+        "stem": "In “Kofi di aduane”, which action takes food as its object?",
         "options": ["Eating", "Sleeping"],
         "answer": 0,
         "explanation": "Food is what a person eats."
@@ -17807,7 +17822,7 @@
   "Ghanaian Language:B7.4.3.1.4": {
     "introduction": {
       "teaching": "Position words can follow a noun in Twi. Keep the reference object and the location word together when translating.",
-      "worked": "‘Pon no so’ means on the table. So follows the table phrase, while English places on before it. The relationship is unchanged."
+      "worked": "“Akonnwa no so” means on the chair. So follows the noun phrase, while English puts on before it. Compare “akonnwa no ase”, under the chair. Changing the final word changes the location."
     },
     "questions": [
       {
@@ -17857,10 +17872,10 @@
         "explanation": "The vowel order distinguishes the words."
       },
       {
-        "stem": "Which correctly copies ‘ɔpon’?",
-        "options": ["opon", "ɔpon"],
+        "stem": "Which correctly copies the Twi word “ɔba”?",
+        "options": ["oba", "ɔba"],
         "answer": 1,
-        "explanation": "The model begins with ɔ."
+        "explanation": "The first vowel is ɔ. Replacing it with o changes the spelling."
       }
     ]
   },
@@ -17911,8 +17926,8 @@
     },
     "questions": [
       {
-        "stem": "Where should the main event be developed?",
-        "options": ["Writer’s name", "Middle paragraph"],
+        "stem": "In a three-paragraph narrative, where should the main event be developed?",
+        "options": ["Closing sentence only", "Middle paragraph"],
         "answer": 1,
         "explanation": "The body contains supporting detail."
       },
@@ -18011,7 +18026,7 @@
     },
     "questions": [
       {
-        "stem": "Which comparison uses the same criterion?",
+        "stem": "Which question uses the same criterion to compare two accounts of puberty rites?",
         "options": [
           "Who guides participants in each account?",
           "Who guides one and what colour is the other venue?"
@@ -18090,7 +18105,7 @@
   "Ghanaian Language:B8.1.2.1.3": {
     "introduction": {
       "teaching": "Modern naming choices may affect how family ties are recognised. Compare an official name with forms used at home.",
-      "worked": "A learner’s certificate gives a surname while relatives use a kinship term in conversation. The formal record identifies the learner and the home term expresses a relationship."
+      "worked": "A family once named children after grandparents. One parent now chooses a name from another language. A child listening to the name alone may miss a link to a forebear. Ask which kinship terms relatives still use to keep that link clear."
     },
     "questions": [
       {
@@ -18130,7 +18145,7 @@
   "Ghanaian Language:B8.1.2.1.5": {
     "introduction": {
       "teaching": "An appellation is an additional form of address that can praise a person, recall ancestry or mark office. Learn when it is appropriate.",
-      "worked": "A community announces a person’s name followed by praise for generosity. The second expression describes a valued quality and helps listeners recognise the honour intended."
+      "worked": "The curriculum pairs the Akan day name Kwadwo with the appellation Okoto, and Adwoa with Badwo. Say the name first and the accompanying title second. Ask a speaker when such titles are used locally."
     },
     "questions": [
       {
@@ -18140,10 +18155,10 @@
         "explanation": "Meaning and setting guide appropriate use."
       },
       {
-        "stem": "Which expression functions as praise?",
-        "options": ["A number on a receipt", "A title celebrating courage"],
+        "stem": "Which word is an accompanying appellation in the Akan example “Kwadwo – Okoto”?",
+        "options": ["Kwadwo", "Okoto"],
         "answer": 1,
-        "explanation": "The title honours a quality."
+        "explanation": "Kwadwo is the day name. Okoto is the appellation in this pair."
       }
     ]
   },
@@ -18217,7 +18232,7 @@
         "stem": "Which comparison concerns decision makers?",
         "options": ["What is each town’s population?", "Who considers complaints in each account?"],
         "answer": 1,
-        "explanation": "The first identifies authority."
+        "explanation": "Identifying who considers complaints tells you where authority lies in each account."
       },
       {
         "stem": "What can be concluded if both accounts describe a hearing?",
@@ -18234,8 +18249,8 @@
     },
     "questions": [
       {
-        "stem": "Which detail helps an unfamiliar listener?",
-        "options": ["An unexplained nickname", "An explanation of a local tool"],
+        "stem": "When describing a farm visit, what helps someone new to the work?",
+        "options": ["Using an unexplained nickname for the tool", "An explanation of a local tool"],
         "answer": 1,
         "explanation": "The explanation supplies missing knowledge."
       },
@@ -18414,7 +18429,7 @@
     },
     "questions": [
       {
-        "stem": "What does kɔkɔɔ describe here?",
+        "stem": "In the Twi phrase “ntoma kɔkɔɔ”, what does kɔkɔɔ describe?",
         "options": ["Colour", "Quantity"],
         "answer": 0,
         "explanation": "Kɔkɔɔ specifies the colour red."
@@ -18514,7 +18529,7 @@
     },
     "questions": [
       {
-        "stem": "Which situation suits this proverb?",
+        "stem": "Which situation suits “Ti koro nko agyina”, a saying about consulting others?",
         "options": ["Rejecting every suggestion", "Consulting others about a plan"],
         "answer": 1,
         "explanation": "The advice values collective thought."
@@ -18646,14 +18661,14 @@
           "All families believe exactly this."
         ],
         "answer": 0,
-        "explanation": "The first attributes the belief precisely."
+        "explanation": "“The family believes” identifies whose interpretation is being reported."
       }
     ]
   },
   "Ghanaian Language:B9.1.2.1.3": {
     "introduction": {
       "teaching": "A name may refer to a deity or a religious tradition. Identify the language, source and meaning with help from a knowledgeable speaker.",
-      "worked": "A family explains that a name expresses thanks for a blessing. Record their explanation and ask which part of the name carries that meaning. Similar names may have different histories."
+      "worked": "The curriculum gives Antoa as an Akan example and Afram as an Ewe example in its discussion of deity names. Ask each family what the name commemorates. Sharing a name need not imply sharing a belief."
     },
     "questions": [
       {
@@ -18697,7 +18712,7 @@
     },
     "questions": [
       {
-        "stem": "Which title can mean spokesperson in this example?",
+        "stem": "In an Akan chief’s court, which title may refer to a spokesperson?",
         "options": ["Ɔkyeame", "Ɔba"],
         "answer": 0,
         "explanation": "The ɔkyeame communicates on behalf of leadership."
@@ -18780,7 +18795,7 @@
         "stem": "Which statement offers advice?",
         "options": ["The route is long.", "You could plan the route earlier."],
         "answer": 1,
-        "explanation": "The first suggests an action."
+        "explanation": "“You could” introduces a suggested action. A comment on distance alone gives no advice."
       },
       {
         "stem": "What strengthens a recommendation?",
@@ -18840,7 +18855,7 @@
         "stem": "Which question invites evidence?",
         "options": ["Will you agree without reading?", "What words led you to that view?"],
         "answer": 1,
-        "explanation": "The first directs attention to the text."
+        "explanation": "Asking which words support a view directs the group back to the text."
       },
       {
         "stem": "How can a group handle two readings?",
@@ -18906,7 +18921,7 @@
         "stem": "Which is a finding?",
         "options": ["Six desks needed repair.", "Buy tools next week."],
         "answer": 0,
-        "explanation": "The first states an observed result."
+        "explanation": "The count of desks needing repair reports an observation. Buying tools would be a proposed action."
       }
     ]
   },
@@ -18996,14 +19011,14 @@
   "Ghanaian Language:B9.4.2.2.1": {
     "introduction": {
       "teaching": "Check the order of descriptive words in the language studied. Translate the meaning first and then place the modifiers where speakers expect them.",
-      "worked": "In Twi ‘dan kɛse no’, the noun comes before the size description and no marks the definite phrase at the end. English gives ‘the big house’."
+      "worked": "In the Twi phrase “dan kɛse fitaa no”, start with dan, the building. Kɛse gives size and fitaa gives colour. No marks the whole phrase as definite. In English the two adjectives come before the noun, as in “the big white building”. Compare the order in your local variety."
     },
     "questions": [
       {
-        "stem": "Which comes first in ‘dan kɛse no’?",
-        "options": ["Noun", "Definite marker"],
+        "stem": "In “dan kɛse fitaa no”, which description comes first after dan?",
+        "options": ["Size", "Colour"],
         "answer": 0,
-        "explanation": "Dan names the object being described."
+        "explanation": "Kɛse describes size before fitaa describes colour."
       },
       {
         "stem": "How should several adjectives be checked?",
@@ -19029,10 +19044,10 @@
         "explanation": "Tumi indicates what the speaker is able to do."
       },
       {
-        "stem": "In ‘I can swim’, which word names the action?",
-        "options": ["swim", "can"],
+        "stem": "In “Metumi kenkan”, which word names the action that the speaker can do?",
+        "options": ["kenkan", "tumi"],
         "answer": 0,
-        "explanation": "Can adds ability to swimming."
+        "explanation": "Kenkan names the act of reading. Tumi expresses ability."
       }
     ]
   },
@@ -19103,7 +19118,7 @@
     },
     "questions": [
       {
-        "stem": "Which device gives the storm a human role?",
+        "stem": "In the line “A storm came as a roaring guest”, what gives the storm a human role?",
         "options": ["Calling it a guest", "Measuring the rainfall"],
         "answer": 0,
         "explanation": "A guest is treated as a visiting person."
@@ -19123,13 +19138,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Bonsoir”?",
+        "stem": "An adult greets you with « Bonsoir ». What does the greeting mean?",
         "options": ["good evening", "good morning"],
         "answer": 0,
         "explanation": "Soir means evening."
       },
       {
-        "stem": "How would you interpret “À demain”?",
+        "stem": "A classmate calls « À demain ! » as you leave. When do they expect to see you?",
         "options": ["see you tonight", "see you tomorrow"],
         "answer": 1,
         "explanation": "Demain refers to tomorrow."
@@ -19523,13 +19538,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Je dors dans ma chambre”?",
+        "stem": "A visitor says « Je dors dans ma chambre ». What is the visitor telling you?",
         "options": ["I sleep in my bedroom", "I sleep outdoors"],
         "answer": 0,
         "explanation": "Chambre names a bedroom."
       },
       {
-        "stem": "How would you interpret “Je dors dans le salon”?",
+        "stem": "Your host explains « Je dors dans le salon ». What does this mean?",
         "options": ["I sleep in the living room", "I eat in the living room"],
         "answer": 0,
         "explanation": "Salon names the sitting room."
@@ -19923,13 +19938,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Prenez la première rue”?",
+        "stem": "A guide tells you « Prenez la première rue ». Which direction do you follow?",
         "options": ["take the first street", "take the third street"],
         "answer": 0,
         "explanation": "Première marks the first."
       },
       {
-        "stem": "How would you interpret “Prenez la deuxième rue”?",
+        "stem": "A driver hears « Prenez la deuxième rue ». What should the driver do?",
         "options": ["take the second street", "cross the second street"],
         "answer": 0,
         "explanation": "Deuxième marks the second."
@@ -20323,13 +20338,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Pas maintenant”?",
+        "stem": "When you ask to play, your brother says « Pas maintenant ». What does he mean?",
         "options": ["not now", "never"],
         "answer": 0,
         "explanation": "Pas denies permission for now."
       },
       {
-        "stem": "How would you interpret “Tout de suite”?",
+        "stem": "A coach calls « Tout de suite ! ». How soon does she mean?",
         "options": ["tomorrow", "right away"],
         "answer": 1,
         "explanation": "Tout de suite means immediately."
@@ -20723,13 +20738,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Je vis au Ghana”?",
+        "stem": "A new friend says « Je vis au Ghana ». How would you translate this?",
         "options": ["I live in Ghana", "I am visiting Ghana"],
         "answer": 0,
         "explanation": "Au places the speaker in Ghana."
       },
       {
-        "stem": "How would you interpret “Je viens du Ghana”?",
+        "stem": "A traveller tells you « Je viens du Ghana ». Which statement matches?",
         "options": ["I am going to Ghana", "I come from Ghana"],
         "answer": 1,
         "explanation": "Du expresses origin here."
@@ -21123,13 +21138,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Pour trois personnes”?",
+        "stem": "A guest requests a room « pour trois personnes ». What is the guest specifying?",
         "options": ["for three guests", "for three rooms"],
         "answer": 0,
         "explanation": "Personnes counts people."
       },
       {
-        "stem": "How would you interpret “Pour trois nuits”?",
+        "stem": "At reception you hear « pour trois nuits ». What booking detail does this give?",
         "options": ["for three weeks", "for three nights"],
         "answer": 1,
         "explanation": "Nuits counts nights."
@@ -21458,7 +21473,7 @@
   },
   "French:B8.8.1.1.2": {
     "introduction": {
-      "teaching": "The near future uses two verbs. The simple future adds endings to a stem. Tell a partner one plan in each form.",
+      "teaching": "For a plan, use aller plus an infinitive, as in nous allons voyager. In the simple future, add -ai for je or -ons for nous to the future stem. Tell a partner one plan in each form.",
       "worked": "Say « Je vais étudier » for a current plan. Say « J’étudierai » to express it in the simple future."
     },
     "questions": [
@@ -21823,13 +21838,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Selon les élèves”?",
+        "stem": "A class report begins « Selon les élèves… ». Whose view is being reported?",
         "options": ["according to the teachers", "according to the pupils"],
         "answer": 1,
         "explanation": "Élèves identifies the source."
       },
       {
-        "stem": "How would you interpret “Selon les parents”?",
+        "stem": "You hear « Selon les parents… ». How should you introduce this view in English?",
         "options": ["according to the neighbours", "according to the parents"],
         "answer": 1,
         "explanation": "Parents identifies the speakers."
@@ -22223,13 +22238,13 @@
     },
     "questions": [
       {
-        "stem": "Which meaning fits what you hear in “Je partage ton avis”?",
+        "stem": "In a debate you hear « Je partage ton avis ». What is the response?",
         "options": ["I share your view", "I ask your name"],
         "answer": 0,
         "explanation": "Partage expresses agreement."
       },
       {
-        "stem": "How would you interpret “Je conteste ton avis”?",
+        "stem": "Your partner says « Je conteste ton avis ». How would you explain this reply?",
         "options": ["I challenge your view", "I support your view"],
         "answer": 0,
         "explanation": "Conteste expresses opposition."
@@ -22492,7 +22507,7 @@
         "stem": "Which expands ‘I like art’?",
         "options": ["Yes, I do.", "Mixing colours helps me relax."],
         "answer": 1,
-        "explanation": "The first reply supplies a reason."
+        "explanation": "Explaining how mixing colours feels gives a reason for enjoying art."
       }
     ]
   },
@@ -22559,7 +22574,7 @@
   "English Language:B7.1.2.1.1": {
     "introduction": {
       "teaching": "Before listening, decide which facts you need. Record names, actions, times and places separately.",
-      "worked": "Hear ‘Netball players meet behind the hall at four.’ Note players, hall, four. Keeping ‘behind’ avoids confusion with an indoor meeting."
+      "worked": "Hear “Netball players meet behind the hall at four.” Note “netball players • behind the hall • four”. Keeping “behind” avoids confusion with an indoor meeting."
     },
     "questions": [
       {
@@ -22592,13 +22607,13 @@
         "stem": "Which reply supports longer breaks with a reason?",
         "options": ["I just agree.", "We could finish lunch calmly."],
         "answer": 1,
-        "explanation": "The first gives a likely benefit."
+        "explanation": "Time to eat without rushing is a likely benefit of longer breaks."
       }
     ]
   },
   "English Language:B7.1.3.1.1": {
     "introduction": {
-      "teaching": "A short pure vowel keeps one sound quality. Listen to the middle of familiar one-syllable words.",
+      "teaching": "A short pure vowel has a steady sound quality. Listen to the vowel in each word. The sound symbols here follow a standard British pronunciation model. Accents vary.",
       "worked": "Say ‘sit’ and ‘set’ slowly. The surrounding consonants stay fixed, so the change from /ɪ/ to /e/ distinguishes them."
     },
     "questions": [
@@ -22638,7 +22653,7 @@
   },
   "English Language:B7.1.3.1.3": {
     "introduction": {
-      "teaching": "A diphthong changes vowel quality within a single syllable. A closing glide moves towards a closer mouth position.",
+      "teaching": "A diphthong changes vowel quality in one syllable. A closing glide moves towards a closer mouth position. A centring glide moves towards the neutral sound /ə/.",
       "worked": "In ‘boy’ the voice glides from /ɔ/ towards /ɪ/. In a pronunciation of ‘near’ as /nɪə/, the glide ends centrally."
     },
     "questions": [
@@ -22649,10 +22664,10 @@
         "explanation": "Rain glides towards /ɪ/."
       },
       {
-        "stem": "How many syllables does ‘coin’ have?",
-        "options": ["One", "Two"],
+        "stem": "In a pronunciation of “near” as /nɪə/, which kind of glide do you hear?",
+        "options": ["Centring", "Closing"],
         "answer": 0,
-        "explanation": "The glide forms one vowel beat."
+        "explanation": "The glide ends in the central vowel /ə/."
       }
     ]
   },
@@ -22792,7 +22807,7 @@
         "stem": "Which response explains its evidence?",
         "options": ["The start was late.", "The late start leaves little practice time."],
         "answer": 1,
-        "explanation": "The first connects a detail to a consequence."
+        "explanation": "Less practice time is a consequence of starting late."
       }
     ]
   },
@@ -22943,7 +22958,7 @@
     },
     "questions": [
       {
-        "stem": "‘We stayed indoors … it rained.’",
+        "stem": "Which word gives the reason in “We stayed indoors … it rained”?",
         "options": ["although", "because"],
         "answer": 1,
         "explanation": "Rain gives the reason for staying inside."
@@ -23018,7 +23033,7 @@
   },
   "English Language:B7.3.1.3.1": {
     "introduction": {
-      "teaching": "A compound sentence joins two independent clauses with a coordinating conjunction. Test each side for a complete thought.",
+      "teaching": "A compound sentence has at least two independent clauses. One way to join them is with a coordinating conjunction. Test each side for a complete thought.",
       "worked": "‘We packed our bags, and the bus arrived.’ Each side has a subject and verb. The conjunction combines two events."
     },
     "questions": [
@@ -23026,7 +23041,7 @@
         "stem": "Which is compound?",
         "options": ["Jo sang, and I danced.", "Jo sang and danced."],
         "answer": 0,
-        "explanation": "The first has a separate subject in each clause."
+        "explanation": "“Jo sang” and “I danced” each have a subject and a complete verb. “Jo sang and danced” has one subject with two actions."
       },
       {
         "stem": "Which link shows contrast between ‘I called’ and ‘nobody answered’?",
@@ -23064,7 +23079,7 @@
     "questions": [
       {
         "stem": "‘If Ama … early, she will help.’",
-        "options": ["arrives", "will arrives"],
+        "options": ["arrives", "arrive"],
         "answer": 0,
         "explanation": "The if clause uses the present form."
       },
@@ -23118,7 +23133,7 @@
   },
   "English Language:B7.3.1.7.1": {
     "introduction": {
-      "teaching": "A question tag checks agreement. Repeat the helping verb, reverse its positive or negative form and replace the subject with a pronoun.",
+      "teaching": "For a usual confirmation tag, repeat the helping verb or a form of be, change from positive to negative or the reverse, and use a matching pronoun. Use do, does or did with ordinary simple verbs.",
       "worked": "‘The boys are ready, aren’t they?’ Are becomes aren’t and they stands for the boys."
     },
     "questions": [
@@ -23138,7 +23153,7 @@
   },
   "English Language:B7.3.2.1.1": {
     "introduction": {
-      "teaching": "End marks signal a statement, direct question or strong feeling. Commas separate items and mark pauses within sentences.",
+      "teaching": "Use a full stop after a statement, a question mark after a direct question and an exclamation mark for strong feeling. Commas separate list items and set off names in direct address.",
       "worked": "Write ‘Kojo, where is my book?’ The comma separates the person addressed and the question mark ends the enquiry."
     },
     "questions": [
@@ -23352,7 +23367,7 @@
         "stem": "Which suits a formal application?",
         "options": ["I wish to apply for the post.", "Give me the job now."],
         "answer": 0,
-        "explanation": "The first makes a respectful request."
+        "explanation": "“I wish to apply” politely states the purpose of the letter."
       }
     ]
   },
@@ -23552,7 +23567,7 @@
         "stem": "Which explains a preference for shade?",
         "options": ["It keeps the benches cool.", "Shade is best."],
         "answer": 0,
-        "explanation": "The first explains a practical effect."
+        "explanation": "Cooler benches explain a practical benefit of shade."
       }
     ]
   },
@@ -23759,7 +23774,7 @@
   "English Language:B8.2.1.1.3": {
     "introduction": {
       "teaching": "Turn a heading into a question. Scan for an answer, then read around it to check meaning and scope.",
-      "worked": "‘Causes of traffic delays’ becomes ‘What slows traffic?’ A paragraph naming roadworks answers only part of the question if it also mentions rain."
+      "worked": "Turn “Causes of traffic delays” into “What slows traffic?” A report mentions roadworks near the gate and flooding at the junction. Naming only the roadworks misses the second cause."
     },
     "questions": [
       {
@@ -23769,10 +23784,10 @@
         "explanation": "A maximum can be read from temperatures."
       },
       {
-        "stem": "A text gives two causes. What should an answer asking for both include?",
-        "options": ["Both causes", "Only the first cause"],
+        "stem": "“Lessons moved because the roof leaked and the floor was wet.” What answers “Which two problems led to the move?”",
+        "options": ["A leaking roof and a wet floor", "A leaking roof and a new timetable"],
         "answer": 0,
-        "explanation": "The wording sets the required scope."
+        "explanation": "Look after “because” and follow “and” to find both reasons."
       }
     ]
   },
@@ -23859,7 +23874,7 @@
   "English Language:B8.2.1.2.5": {
     "introduction": {
       "teaching": "A theme states an insight beyond one character’s situation. Apply it by finding the same choice in another setting.",
-      "worked": "A goalkeeper admits touching the ball despite losing a point. The theme of honesty under pressure also fits returning extra change."
+      "worked": "A player admits touching the ball last even though the other team gains possession. Honesty under pressure also applies to returning extra change at a shop."
     },
     "questions": [
       {
@@ -23899,7 +23914,7 @@
   "English Language:B8.2.1.2.7": {
     "introduction": {
       "teaching": "Derivation builds words by adding meaningful parts. Check whether an ending changes the word’s grammatical job.",
-      "worked": "Add -al to culture to form cultural. In ‘cultural festival’ the new adjective describes the kind of festival."
+      "worked": "Drop the final e in “culture” and add -al to form “cultural”. In “cultural festival” the new adjective describes the kind of festival."
     },
     "questions": [
       {
@@ -23978,7 +23993,7 @@
   },
   "English Language:B8.3.1.1.2": {
     "introduction": {
-      "teaching": "Relative pronouns introduce details about a noun. Who commonly refers to people, which to things and whose to possession.",
+      "teaching": "Use who for people, whom for people as objects in formal usage, which for things and whose for possession. That can introduce a defining clause about a person or thing.",
       "worked": "‘The pupil whose bag tore borrowed mine.’ Whose links the bag to its owner and avoids repeating the pupil’s name."
     },
     "questions": [
@@ -24098,7 +24113,7 @@
   },
   "English Language:B8.3.1.6.1": {
     "introduction": {
-      "teaching": "When there is no helping verb in a simple present or past statement, build its tag with do, does or did.",
+      "teaching": "With ordinary verbs in the simple present or past, use do, does or did for the tag. With be, repeat its form instead, as in “He is ready, isn’t he?”",
       "worked": "‘Naa plays chess, doesn’t she?’ The verb plays is present and singular. Does carries that agreement in the tag."
     },
     "questions": [
@@ -24119,7 +24134,7 @@
   "English Language:B8.3.2.1.1": {
     "introduction": {
       "teaching": "Use a colon to introduce a list after a complete clause. A semicolon can link related independent clauses. Apostrophes can mark ownership.",
-      "worked": "‘The girls’ uniforms dried.’ More than one girl owns a uniform, so place the apostrophe after the plural s."
+      "worked": "Write “The girls’ uniforms dried.” The uniforms belong to several girls, so place the apostrophe after the plural s."
     },
     "questions": [
       {
@@ -24209,8 +24224,8 @@
         "explanation": "Realised introduces a change in understanding."
       },
       {
-        "stem": "Which phrase places an event earlier?",
-        "options": ["By the following evening", "Before the race"],
+        "stem": "Which phrase clearly places an event earlier than the race?",
+        "options": ["After the race", "Before the race"],
         "answer": 1,
         "explanation": "Before positions it ahead of the event in time."
       }
@@ -24219,7 +24234,7 @@
   "English Language:B8.4.2.1.2": {
     "introduction": {
       "teaching": "Build a vivid place by selecting sensory details and precise verbs. Keep details consistent with the mood.",
-      "worked": "‘Salt stung my lips as waves slapped the canoe.’ Taste and sound place the reader close to the sea and suggest movement."
+      "worked": "“I tasted salt as waves slapped the canoe.” The taste of salt and the sound of the waves place the reader close to the sea and suggest movement."
     },
     "questions": [
       {
@@ -24246,7 +24261,7 @@
         "stem": "Which line gives a reason for a reading club?",
         "options": ["We want a club.", "Members can discuss difficult passages."],
         "answer": 1,
-        "explanation": "The first names a benefit."
+        "explanation": "Discussing difficult passages gives members a reason to attend."
       },
       {
         "stem": "Which ending asks for a decision?",
@@ -24403,7 +24418,7 @@
     },
     "questions": [
       {
-        "stem": "A character keeps the same central belief throughout. Which description fits?",
+        "stem": "A character’s personality and outlook stay unchanged throughout the story. Which description fits?",
         "options": ["Dynamic", "Static"],
         "answer": 1,
         "explanation": "The central attitude remains unchanged."
@@ -24526,7 +24541,7 @@
         "stem": "Jo asks for shade and Ali suggests trees. Which question connects them?",
         "options": ["Who likes swimming?", "Where would trees shade our seats?"],
         "answer": 1,
-        "explanation": "The first tests whether planting meets the need."
+        "explanation": "The position of the shade tests whether planting trees meets the need."
       },
       {
         "stem": "Two speakers give different totals. What should you ask?",
@@ -24552,7 +24567,7 @@
         "stem": "Which phrase avoids blaming a group?",
         "options": ["What barriers affect attendance?", "Why are all absentees lazy?"],
         "answer": 0,
-        "explanation": "The first leaves causes open to evidence."
+        "explanation": "Asking about barriers leaves the causes open to evidence."
       }
     ]
   },
@@ -24586,10 +24601,10 @@
         "stem": "A video reports a fall from 90 to 70. How large is the fall?",
         "options": ["70", "20"],
         "answer": 1,
-        "explanation": "Subtract the final value from the first."
+        "explanation": "Subtract 70 from 90 to find the decrease of 20."
       },
       {
-        "stem": "A graph shows weekly amounts. Can it directly establish a yearly total?",
+        "stem": "A graph shows sales for just one week. Can it establish the total sold that year?",
         "options": ["No, more coverage is needed.", "Yes, any week represents every week."],
         "answer": 0,
         "explanation": "One week may differ from others."
@@ -24606,7 +24621,7 @@
         "stem": "Which invites text-based discussion?",
         "options": ["Who agrees without reading?", "Which line supports your reading?"],
         "answer": 1,
-        "explanation": "The first asks for evidence others can check."
+        "explanation": "A line from the text provides evidence that other readers can check."
       },
       {
         "stem": "What helps conclude a group discussion?",
@@ -24621,7 +24636,7 @@
   },
   "English Language:B9.1.3.1.1": {
     "introduction": {
-      "teaching": "Contrast /l/ and /r/ using the same surrounding sounds. Practise first sounds and sounds inside familiar words.",
+      "teaching": "Compare /l/ and /r/ at the start of light and right and in the middle of belly and berry. Listen for final /l/ in bell. Some accents pronounce a final /r/ in car and others do not.",
       "worked": "Say ‘light’ then ‘right’. For /l/ the tongue tip touches behind the upper teeth. For a common English /r/ it approaches without making that contact."
     },
     "questions": [
@@ -24755,7 +24770,7 @@
         "stem": "Which develops ‘The market moved’?",
         "options": ["The market changed location.", "Traders now travel farther with goods."],
         "answer": 1,
-        "explanation": "The first adds a consequence."
+        "explanation": "The longer journey for traders adds a consequence of the move."
       }
     ]
   },
@@ -24978,7 +24993,7 @@
         "stem": "Which expands ‘kites’ into a detailed noun phrase?",
         "options": ["flew quickly", "three bright kites above us"],
         "answer": 1,
-        "explanation": "The first retains kites as its head."
+        "explanation": "“Three bright” gives number and colour, while “above us” locates the kites. The head noun remains “kites”."
       }
     ]
   },
@@ -25212,7 +25227,7 @@
         "stem": "Which supports ‘Walking saves fare money’?",
         "options": ["The wall is green.", "A walker pays no bus fare."],
         "answer": 1,
-        "explanation": "The first explains the saving."
+        "explanation": "Avoiding the bus fare explains the saving."
       },
       {
         "stem": "What should follow an unsupported claim?",
@@ -25312,7 +25327,7 @@
         "stem": "Which belongs in an explanation of shadows?",
         "options": ["How an object blocks light", "A demand to buy a lamp"],
         "answer": 0,
-        "explanation": "The first describes a cause."
+        "explanation": "Blocking light is the cause of a shadow."
       },
       {
         "stem": "Why define a technical term early?",
@@ -25338,7 +25353,7 @@
         "stem": "Which action record is more useful?",
         "options": ["Someone may do it.", "Yaw will send the list on Tuesday."],
         "answer": 1,
-        "explanation": "The first identifies responsibility and timing."
+        "explanation": "“Yaw” identifies who will act and “Tuesday” tells us when."
       }
     ]
   },
@@ -25358,7 +25373,7 @@
         "stem": "Which fits an email subject for cancelled practice?",
         "options": ["Friday practice cancelled", "Important things"],
         "answer": 0,
-        "explanation": "The first identifies the exact change."
+        "explanation": "The subject names the activity, day and change of plan."
       }
     ]
   },
@@ -25405,7 +25420,7 @@
   "English Language:B9.4.3.1.1": {
     "introduction": {
       "teaching": "Narrow a research topic to a question answerable with available evidence. Record sources, compare findings and explain limits.",
-      "worked": "‘How many pupils visited our library each day last week?’ Count entries by day and name the register as the source. The results describe only that week."
+      "worked": "“How many different pupils visited our library each day last week?” Count each pupil once per day in the register and report the daily totals. They describe only that week."
     },
     "questions": [
       {
@@ -25415,7 +25430,7 @@
           "What is everything about waste?"
         ],
         "answer": 0,
-        "explanation": "The first specifies group, measure and time."
+        "explanation": "The question names a group, an item to count and a day to examine."
       },
       {
         "stem": "Why record the source of a figure?",
@@ -25448,7 +25463,7 @@
   "English Language:B9.5.1.1.2": {
     "introduction": {
       "teaching": "Give a stage speaker a clear goal. Let a monologue reveal private conflict and dialogue show how another character changes the decision.",
-      "worked": "A pupil alone wonders whether to confess. A friend enters and asks ‘Who broke the cup?’ The new voice forces the pupil to respond."
+      "worked": "Alone, Jo says, “If I tell, they may laugh. If I hide it, Esi may be blamed.” Esi enters and asks, “Who broke the cup?” Jo replies, “I did.” The dialogue resolves Jo’s private struggle."
     },
     "questions": [
       {
@@ -25527,7 +25542,7 @@
   },
   "Arabic:B7.1.1.1.1": {
     "introduction": {
-      "teaching": "Arabic has 28 basic letters. A vowel mark changes the sound attached to a consonant without changing the letter itself.",
+      "teaching": "Read the 28 letters in groups. Say ا ب ت ث ج ح خ then د ذ ر ز س ش ص then ض ط ظ ع غ ف ق and finally ك ل م ن ه و ي. A vowel mark changes the sound after a consonant. Ask a partner to read a letter with different vowels while you identify both.",
       "worked": "Say بَ then بُ. The consonant stays b while the mark changes the vowel from a to u. Sort the sounds separately."
     },
     "questions": [
@@ -25552,16 +25567,16 @@
     },
     "questions": [
       {
-        "stem": "How would you understand the spoken words “سَمَك”?",
-        "options": ["fish", "milk"],
+        "stem": "A partner reads سَمَك. Which sound begins the word?",
+        "options": ["s as in س", "sh as in ش"],
         "answer": 0,
-        "explanation": "The first letter is sīn."
+        "explanation": "The first letter has no dots, so it is sīn."
       },
       {
-        "stem": "What does the speaker mean by “مَلَك”?",
-        "options": ["angel", "king"],
+        "stem": "Listen to a partner contrast مَلَك and مَلِك. What changes after the l sound?",
+        "options": ["a changes to i", "i changes to u"],
         "answer": 0,
-        "explanation": "The opening m changes the word."
+        "explanation": "Fatḥa on ل in the word for angel becomes kasra in the word for king."
       }
     ]
   },
@@ -26227,7 +26242,7 @@
   },
   "Arabic:B7.2.1.4.4": {
     "introduction": {
-      "teaching": "Organise thirty familiar words by their jobs in a sentence. Use one group for people, one for actions and another for time or place.",
+      "teaching": "Organise thirty familiar words by their jobs in a sentence. Use one group for people, one for actions and another for time or place. People include أب (father), أم (mother), أخ (brother), أخت (sister), تلميذ (schoolboy), تلميذة (schoolgirl), معلم (male teacher), معلمة (female teacher), صديق (male friend), صديقة (female friend). Actions include يكتب (he writes), يقرأ (he reads), يجلس (he sits), يلعب (he plays), يرسم (he draws), يسأل (he asks), يجيب (he answers), يأكل (he eats), يشرب (he drinks), ينام (he sleeps). Places include بيت (house), فصل (classroom), مدرسة (school), مكتبة (library), ملعب (playing field), مطبخ (kitchen), حديقة (garden), غرفة (room), سوق (market), قرية (village).",
       "worked": "Build three groups of ten words for people, actions and places. Combine one from each in « يلعب علي في الحديقة » to report that Ali plays in the garden."
     },
     "questions": [
@@ -26532,14 +26547,14 @@
     },
     "questions": [
       {
-        "stem": "What do you understand by “دَرَسَ”?",
-        "options": ["he travelled", "he studied"],
+        "stem": "Read دَرَسَ aloud. Which pronunciation means “he studied”?",
+        "options": ["darrasa", "darasa"],
         "answer": 1,
         "explanation": "The single r gives darasa."
       },
       {
-        "stem": "What does the writer mean by “دَرَّسَ”?",
-        "options": ["he wrote", "he taught"],
+        "stem": "Choose the pronunciation of دَرَّسَ meaning “he taught”.",
+        "options": ["darāsa", "darrasa"],
         "answer": 1,
         "explanation": "The doubled r gives darrasa."
       }
@@ -26872,16 +26887,16 @@
     },
     "questions": [
       {
-        "stem": "Which line means “on Sunday”?",
+        "stem": "Read « وصلت هدى يوم الأحد ». How would you answer متى وصلت هدى؟",
         "options": ["يوم الجمعة", "يوم الأحد"],
         "answer": 1,
-        "explanation": "الأحد names Sunday."
+        "explanation": "The answer repeats the arrival day, Sunday."
       },
       {
-        "stem": "Which wording expresses “on Saturday”?",
+        "stem": "Read « وصل علي يوم السبت وسافر يوم الاثنين ». When did Ali arrive?",
         "options": ["يوم السبت", "يوم الاثنين"],
         "answer": 0,
-        "explanation": "السبت names Saturday."
+        "explanation": "وصل identifies arrival on Saturday. سافر reports a later journey on Monday."
       }
     ]
   },
@@ -27218,7 +27233,7 @@
         "explanation": "اسمح requests permission."
       },
       {
-        "stem": "Listen to the words أعتذر. What is the speaker saying?",
+        "stem": "Ask a partner to read أعتذر aloud. What is the speaker saying?",
         "options": ["I apologise", "I promise"],
         "answer": 0,
         "explanation": "أعتذر introduces an apology."
@@ -27347,15 +27362,15 @@
   },
   "Arabic:B8.2.1.2.3": {
     "introduction": {
-      "teaching": "To vary a home routine, keep the action frame and change the object, location or time. Two places and five times can generate ten descriptions.",
-      "worked": "Start with « أرتب غرفتي ». Add صباحًا to place tidying in the morning. Substitute مساءً to move it to evening."
+      "teaching": "Choose a class activity and a home duty. Build five sentences about each by adding a time, a place, a companion, an object or a reason. Use the first-person verb to keep yourself as speaker.",
+      "worked": "Start with « أقرأ قصة » and add « في الفصل » to describe reading a story in class. For a home duty say « أغسل الصحون بعد العشاء ». The final phrase adds the time, after dinner."
     },
     "questions": [
       {
-        "stem": "Which expression communicates “I clean the kitchen”?",
-        "options": ["أنظف الحديقة", "أنظف المطبخ"],
+        "stem": "How do you describe reading aloud in class?",
+        "options": ["أكتب في الفصل", "أقرأ بصوت عالٍ في الفصل"],
         "answer": 1,
-        "explanation": "المطبخ gives the location."
+        "explanation": "أقرأ means I read. بصوت عالٍ tells how you read."
       },
       {
         "stem": "Which spoken form means “I wash dishes”?",
@@ -27367,7 +27382,7 @@
   },
   "Arabic:B8.2.1.3.1": {
     "introduction": {
-      "teaching": "Organise fifty game words into sets for players, places, equipment, actions and scores. Build commentary by linking one player to an action and a result.",
+      "teaching": "Organise fifty game words into sets for players, places, equipment, actions and scores. Build commentary by linking one player to an action and a result. People include لاعب (player), حارس (goalkeeper), مدافع (defender), مهاجم (forward), مدرب (coach), حكم (referee), قائد (captain), مشجع (supporter), زميل (teammate), خصم (opponent). Places and markings include ملعب (pitch), مرمى (goal), خط (line), زاوية (corner), وسط (centre), مدرج (stand), مقعد (seat), ساحة (court), أرض (ground), منطقة (area). Equipment and kit include كرة (ball), شبكة (net), صفارة (whistle), راية (flag), حذاء (shoe), جورب (sock), قميص (shirt), سروال (shorts or trousers), بطاقة (card), ساعة (watch). Actions include ركض (he ran), مرر (he passed), سدد (he shot), قفز (he jumped), تصدى (he made a save), هاجم (he attacked), دافع (he defended), سجل (he scored), فاز (he won), خسر (he lost). Match and result words include فريق (team), مباراة (match), شوط (half), هدف (goal scored), نقطة (point), تعادل (draw), فوز (win), خسارة (loss), نتيجة (result), كأس (cup).",
       "worked": "« مرر علي الكرة فسجل عمر » connects Ali’s pass with Umar’s score. The letter ف marks the immediate result."
     },
     "questions": [
@@ -27387,7 +27402,7 @@
   },
   "Arabic:B8.2.1.3.2": {
     "introduction": {
-      "teaching": "Group a tour vocabulary of fifty words by planning, transport, places, observations and return. Use a past verb with نا to report what the group did.",
+      "teaching": "Group a tour vocabulary of fifty words by planning, transport, places, observations and return. Use a past verb with نا to report what the group did. Planning words include رحلة (trip), خطة (plan), موعد (appointment), تذكرة (ticket), إذن (permission), حقيبة (bag), خريطة (map), معلم (teacher), تلميذ (pupil), مجموعة (group). Travel words include حافلة (bus), سائق (driver), طريق (road), محطة (station), مقعد (seat), نافذة (window), عجلة (wheel), جسر (bridge), سيارة (car), قطار (train). Destinations include مدينة (city), قرية (village), متحف (museum), حديقة (garden), غابة (forest), نهر (river), شاطئ (beach), سوق (market), مزرعة (farm), قلعة (castle). Activities include زرنا (we visited), رأينا (we saw), سمعنا (we heard), صورنا (we photographed), تعلمنا (we learnt), كتبنا (we wrote), سألنا (we asked), مشينا (we walked), أكلنا (we ate), شربنا (we drank). Return journey words include عودة (return), مساء (evening), تعب (tiredness), فرح (joy), ذكرى (memory), هدية (gift), تقرير (report), مدرسة (school), بيت (home), وصلنا (we arrived).",
       "worked": "« زرنا المتحف وشاهدنا الصور » combines a museum visit with looking at pictures. Both endings نا keep the group as subject."
     },
     "questions": [
@@ -27427,7 +27442,7 @@
   },
   "Arabic:B8.2.1.3.4": {
     "introduction": {
-      "teaching": "Build a ten-sentence account of a school show by naming two things about each stage, from preparation through audience response. Use ثم to advance the story.",
+      "teaching": "For a ten-sentence account of a school show, write two sentences on each stage. Describe rehearsals, the opening, the performance, the audience reaction and the closing. Use ثم to link actions in order.",
       "worked": "« صعد الممثل ثم بدأ العرض » puts the actor on stage first. Then the show starts. Reverse the clauses to change the timeline."
     },
     "questions": [
@@ -27672,14 +27687,14 @@
     },
     "questions": [
       {
-        "stem": "What message do you read in “قَالَ”?",
-        "options": ["he said", "he measured"],
+        "stem": "Say قَالَ, “he said”. Which sound begins the word?",
+        "options": ["q as in qāla", "k as in kāla"],
         "answer": 0,
         "explanation": "Qāf begins qāla."
       },
       {
-        "stem": "What do you understand by “كَانَ”?",
-        "options": ["he returned", "he was"],
+        "stem": "Read كَانَ aloud. Which pronunciation keeps its opening consonant?",
+        "options": ["qāna", "kāna"],
         "answer": 1,
         "explanation": "Kāf begins kāna."
       }
@@ -27692,14 +27707,14 @@
     },
     "questions": [
       {
-        "stem": "What does the writer mean by “مُدَرِّس”?",
-        "options": ["school", "teacher"],
+        "stem": "Which reading holds the doubled sound in مُدَرِّس?",
+        "options": ["mudāris", "mudarris"],
         "answer": 1,
         "explanation": "The doubled r identifies mudarris."
       },
       {
-        "stem": "Which interpretation fits “بَاب”?",
-        "options": ["father", "door"],
+        "stem": "Say بَاب. Which reading lengthens the vowel?",
+        "options": ["bab", "bāb"],
         "answer": 1,
         "explanation": "Alif gives bāb a long vowel."
       }
@@ -27792,16 +27807,16 @@
     },
     "questions": [
       {
-        "stem": "What does the writer mean by “صغير لا كبير”?",
-        "options": ["small rather than large", "large and heavy"],
+        "stem": "Read « هذا البيت صغير لا كبير ». What does صغير tell you about the house?",
+        "options": ["It is small.", "It is large."],
         "answer": 0,
-        "explanation": "لا rejects the second description."
+        "explanation": "لا rules out كبير, large. The description صغير means small."
       },
       {
-        "stem": "Which interpretation fits “قريب لا بعيد”?",
-        "options": ["near rather than far", "far and wide"],
+        "stem": "Read « المسجد قريب لا بعيد ». What should you infer about the mosque?",
+        "options": ["It is nearby.", "It is far away."],
         "answer": 0,
-        "explanation": "بعيد gives the opposite of قريب."
+        "explanation": "The writer rules out بعيد, far away. That contrast helps you read قريب as near."
       }
     ]
   },
@@ -28772,13 +28787,13 @@
     },
     "questions": [
       {
-        "stem": "What would you say to express “what is your evidence?”?",
+        "stem": "A classmate makes a claim. How do you ask for evidence?",
         "options": ["ما دليلك؟", "ما اسمك؟"],
         "answer": 0,
         "explanation": "دليل means evidence."
       },
       {
-        "stem": "How would you say “what a surprise!”?",
+        "stem": "You did not expect that result. How do you express surprise?",
         "options": ["هل توافق؟", "يا للعجب!"],
         "answer": 1,
         "explanation": "العجب expresses wonder."
@@ -28887,7 +28902,7 @@
   },
   "Arabic:B9.2.1.4.1": {
     "introduction": {
-      "teaching": "Organise thirty independence words into groups for history, symbols and activities. Combine one term from each group when describing a school celebration.",
+      "teaching": "Organise thirty independence words into groups for history, symbols and activities. Combine one term from each group when describing a school celebration. History words include استقلال (independence), وطن (homeland), حرية (freedom), بلد (country), شعب (people), تاريخ (history), قائد (leader), سلام (peace), وحدة (unity), أمة (nation). Symbols and ceremony words include عَلَم (flag), نشيد (anthem), شعار (emblem), نجمة (star), لون (colour), منصة (platform), زي (uniform), طبل (drum), صورة (picture), خطاب (speech). Actions include رفعنا (we raised), غنينا (we sang), أنشدنا (we chanted), احتفلنا (we celebrated), استمعنا (we listened), شاركنا (we participated), رقصنا (we danced), صفقنا (we applauded), شاهدنا (we watched), تذكرنا (we remembered).",
       "worked": "« رفعنا العلم في عيد الاستقلال » reports raising the flag on Independence Day. العلم is the symbol and رفعنا is the group action."
     },
     "questions": [
@@ -28907,7 +28922,7 @@
   },
   "Arabic:B9.2.1.4.2": {
     "introduction": {
-      "teaching": "Build an Eid vocabulary list around greetings, gatherings and acts of sharing. Use an expression such as في أسرتي to distinguish family practice from a universal claim.",
+      "teaching": "Build an Eid vocabulary list around greetings, gatherings and acts of sharing. Use an expression such as في أسرتي to distinguish family practice from a universal claim. Greetings and feelings include عيد (festival), مبارك (blessed), سعيد (happy), فرح (joy), سلام (peace), تهنئة (congratulation), ابتسامة (smile), محبة (love), شكر (thanks), دعاء (supplication). Gathering words include أسرة (family), أقارب (relatives), أصدقاء (friends), جيران (neighbours), ضيوف (guests), أطفال (children), بيت (home), مسجد (mosque), صلاة (prayer), زيارة (visit). Sharing words include هدية (gift), طعام (food), أرز (rice), لحم (meat), تمر (dates), حلوى (sweets), فاكهة (fruit), ماء (water), صدقة (charity), ملابس (clothes).",
       "worked": "Say « في أسرتي نزور الأقارب في العيد ». This describes visiting relatives during Eid in the speaker’s family. Ask a partner about theirs."
     },
     "questions": [
@@ -29072,14 +29087,14 @@
     },
     "questions": [
       {
-        "stem": "What message do you read in “خَال”?",
-        "options": ["a condition", "maternal uncle"],
+        "stem": "Pronounce خَال, meaning maternal uncle. What is the first sound?",
+        "options": ["ḥ", "kh"],
         "answer": 1,
         "explanation": "The dot above خ identifies khāʾ."
       },
       {
-        "stem": "What do you understand by “حَال”?",
-        "options": ["a maternal uncle", "a state or condition"],
+        "stem": "Read حَال, meaning a state. Which sound comes first?",
+        "options": ["j", "ḥ"],
         "answer": 1,
         "explanation": "Undotted ح begins ḥāl."
       }
@@ -29092,14 +29107,14 @@
     },
     "questions": [
       {
-        "stem": "What does the writer mean by “مِفْتَاح”?",
-        "options": ["book", "key"],
+        "stem": "How do you read مِفْتَاح without adding a vowel after f?",
+        "options": ["mi-fi-tāḥ", "mif-tāḥ"],
         "answer": 1,
         "explanation": "The first syllable closes with f in miftāḥ."
       },
       {
-        "stem": "Which interpretation fits “اِسْتَمَعَ”?",
-        "options": ["he listened", "he travelled"],
+        "stem": "How should you divide اِسْتَمَعَ into syllables?",
+        "options": ["is-ta-ma-ʿa", "i-sa-ta-ma-ʿa"],
         "answer": 0,
         "explanation": "Read is then ta then ma then ʿa."
       }
@@ -29172,8 +29187,8 @@
     },
     "questions": [
       {
-        "stem": "What message do you read in “هما يلعبان”?",
-        "options": ["the two boys play", "the boys played yesterday"],
+        "stem": "Read « هما يلعبان ». What do the pronoun and verb tell you?",
+        "options": ["Two people play.", "Several people played yesterday."],
         "answer": 0,
         "explanation": "ان marks the dual here."
       },
@@ -29192,16 +29207,16 @@
     },
     "questions": [
       {
-        "stem": "What does the writer mean by “سافروا”?",
+        "stem": "Read « الأولاد سافروا أمس ». What does the verb tell you?",
         "options": ["they will travel", "they travelled, a male group"],
         "answer": 1,
-        "explanation": "وا marks the masculine plural."
+        "explanation": "أمس puts the event in the past. The ending وا refers back to the boys."
       },
       {
-        "stem": "Which interpretation fits “وصلنا”?",
+        "stem": "How do you interpret « نحن وصلنا أمس »?",
         "options": ["we arrived", "I arrived"],
         "answer": 0,
-        "explanation": "نا identifies the group including the speaker."
+        "explanation": "نحن and the suffix نا both include the speaker. أمس places the arrival yesterday."
       }
     ]
   },
@@ -29212,10 +29227,10 @@
     },
     "questions": [
       {
-        "stem": "How should you read “اجلسوا”?",
-        "options": ["sit down, a mixed group", "the boys sat down"],
+        "stem": "A teacher tells a mixed group « اجلسوا ». What should the class do?",
+        "options": ["Sit down together.", "Stand up together."],
         "answer": 0,
-        "explanation": "وا is the ending for a group of male or mixed listeners."
+        "explanation": "اجلس means sit and وا addresses the whole group."
       },
       {
         "stem": "What message do you read in “اقرئي”?",
@@ -29327,21 +29342,21 @@
   },
   "Arabic:B9.3.4.2.3": {
     "introduction": {
-      "teaching": "Authors can place a familiar action beside an unexpected subject to create figurative meaning. Ask whether the subject could perform that action literally.",
-      "worked": "In « ابتسم الصباح », morning smiles like a person. The phrase suggests a pleasant dawn. In « ابتسم الطفل » a real child smiles."
+      "teaching": "A writer may give an animal a human role so that a story points to a lesson about people. Separate what happens in the plot from what the character represents.",
+      "worked": "Read « منع الأسد الحيوانات من الماء وقال أنا الملك ». The lion denies the animals water and calls himself king. His control over a shared resource can represent a ruler abusing power."
     },
     "questions": [
       {
-        "stem": "What do you understand by “بكى الغمام”?",
-        "options": ["the clouds wept", "the child wept"],
+        "stem": "In « أخذ الذئب كل الطعام وترك الصغار جياعًا », what could the wolf represent?",
+        "options": ["Greed", "Generosity"],
         "answer": 0,
-        "explanation": "A human action suggests falling rain."
+        "explanation": "Taking all the food while the young go hungry suggests selfishness."
       },
       {
-        "stem": "What does the writer mean by “فتح الرجل الباب”?",
-        "options": ["the man opened the door", "the door sang"],
+        "stem": "« حملت النملات الحبة معًا ». What lesson do the ants model?",
+        "options": ["Cooperation", "Working alone"],
         "answer": 0,
-        "explanation": "This is a literal physical action."
+        "explanation": "معًا means together. The ants share the effort of carrying the grain."
       }
     ]
   },
@@ -29352,16 +29367,16 @@
     },
     "questions": [
       {
-        "stem": "Which word for lion begins with hamza above alif?",
-        "options": ["أَسَد", "إِبْرَة"],
+        "stem": "Write the word for lion, asad. Which spelling follows the opening vowel?",
+        "options": ["أَسَد", "إَسَد"],
         "answer": 0,
         "explanation": "Initial a puts hamza above alif."
       },
       {
-        "stem": "Which spelling means imam and begins with hamza below alif?",
+        "stem": "Choose the spelling for imām, the person leading prayers.",
         "options": ["إِمَام", "أَمَام"],
         "answer": 0,
-        "explanation": "Initial i puts hamza below alif."
+        "explanation": "An initial i requires hamza below alif. أَمَام means in front of."
       }
     ]
   },
@@ -29372,14 +29387,14 @@
     },
     "questions": [
       {
-        "stem": "Which word for believer uses a medial hamza on wāw?",
-        "options": ["مُعَلِّم", "مُؤْمِن"],
+        "stem": "Which spelling of muʾmin, believer, fits the preceding vowel?",
+        "options": ["مُأْمِن", "مُؤْمِن"],
         "answer": 1,
-        "explanation": "The preceding ḍamma supports ؤ before a still hamza."
+        "explanation": "The u before the hamza with sukūn calls for a wāw seat."
       },
       {
-        "stem": "Which form of “he asked” uses a hamza between two a sounds?",
-        "options": ["سَأَلَ", "سَمِعَ"],
+        "stem": "Write saʾala, he asked. Which seat fits the two a sounds?",
+        "options": ["سَأَلَ", "سَؤَلَ"],
         "answer": 0,
         "explanation": "Two fatḥas favour the alif seat."
       }
@@ -29392,14 +29407,14 @@
     },
     "questions": [
       {
-        "stem": "Which word for pearls ends with a hamza on wāw?",
-        "options": ["مَاء", "لُؤْلُؤ"],
+        "stem": "How do you write the final hamza in luʾluʾ, pearls?",
+        "options": ["لُؤْلُئ", "لُؤْلُؤ"],
         "answer": 1,
         "explanation": "The final hamza follows ḍamma and sits on wāw."
       },
       {
-        "stem": "Which word for shelter ends in hamza above alif?",
-        "options": ["مَلْجَأ", "قَارِئ"],
+        "stem": "Choose the standard spelling of maljaʾ, shelter.",
+        "options": ["مَلْجَأ", "مَلْجَؤ"],
         "answer": 0,
         "explanation": "The preceding fatḥa favours alif."
       }
@@ -29555,7 +29570,7 @@
         "stem": "Which part of a yam and egg meal supplies most of its starch?",
         "options": ["Egg", "Yam"],
         "answer": 1,
-        "explanation": "Yam is a starchy root crop."
+        "explanation": "Yam is a starchy tuber. Eggs supply protein and fat."
       },
       {
         "stem": "Which nutrient helps the body build and repair muscle tissue?",
@@ -29567,7 +29582,7 @@
   },
   "Physical Education and Health:B7.1.2.1.1": {
     "introduction": {
-      "teaching": "Sedentary behaviour includes long periods of sitting while awake. Physical inactivity means getting too little physical activity. Research links low activity with greater risk of conditions such as type 2 diabetes and heart disease.",
+      "teaching": "Sedentary behaviour involves very low energy use while awake and sitting, reclining or lying down. Physical inactivity means getting too little activity. In adults, research links insufficient activity with higher risks of type 2 diabetes and heart disease.",
       "worked": "A pupil reads a public health report comparing activity patterns across groups. She writes that inactive groups can face greater risk. She avoids predicting that one person will develop a disease from a single day of sitting."
     },
     "questions": [
@@ -29745,7 +29760,7 @@
     "questions": [
       {
         "stem": "What does repeating a controlled effort over time mainly illustrate?",
-        "options": ["Muscular endurance", "Colour recognition"],
+        "options": ["Muscular endurance", "A single effort at maximum force"],
         "answer": 0,
         "explanation": "Endurance concerns sustaining or repeating muscular work."
       },
@@ -29766,7 +29781,7 @@
       {
         "stem": "Which task mainly observes balance?",
         "options": [
-          "Naming the muscles of the arm",
+          "Measuring how far a seated pupil can reach",
           "Holding a steady position with support available"
         ],
         "answer": 1,
@@ -29837,7 +29852,10 @@
       },
       {
         "stem": "Which goal measures accuracy in a rolling game?",
-        "options": ["Number of pupils watching", "Number of rolls stopping inside a marked circle"],
+        "options": [
+          "Number of rolls attempted without recording their landing positions",
+          "Number of rolls stopping inside a marked circle"
+        ],
         "answer": 1,
         "explanation": "Target hits measure the stated skill directly."
       }
@@ -29877,7 +29895,10 @@
       },
       {
         "stem": "What can a group count to measure passing cooperation?",
-        "options": ["The height of a wall", "Consecutive completed passes"],
+        "options": [
+          "Individual sprints completed without the ball",
+          "Consecutive completed passes"
+        ],
         "answer": 1,
         "explanation": "A completed pass requires both sender and receiver to contribute."
       }
@@ -30389,7 +30410,7 @@
       {
         "stem": "How can a sports organiser support hydration during play?",
         "options": [
-          "Lock the water away until dismissal",
+          "Provide water only after the session",
           "Provide regular chances to drink safe water"
         ],
         "answer": 1,
@@ -30420,7 +30441,7 @@
   "Physical Education and Health:B9.1.3.1.1": {
     "introduction": {
       "teaching": "At an injury, stop play, check the area for danger and get a trained adult. Have someone call emergency services for a serious injury. Avoid moving a casualty with a possible neck or spine injury unless immediate danger demands it.",
-      "worked": "A player seems confused after a collision. The captain stops the game, signals the teacher and directs teammates to clear space. The player stays out for the day and needs assessment and medical clearance before returning."
+      "worked": "A player seems confused after a collision. The captain stops the game and alerts the teacher, who seeks urgent medical help. With a suspected concussion the player stays out for the rest of the day. A healthcare professional must assess the injury and clear any return to sport."
     },
     "questions": [
       {
@@ -30436,7 +30457,7 @@
           "Keep the pupil out and get medical assessment"
         ],
         "answer": 1,
-        "explanation": "Symptoms can change after a head impact."
+        "explanation": "Symptoms may change. A suspected concussion rules out same-day return, even if symptoms seem to have cleared."
       }
     ]
   },
@@ -30520,7 +30541,7 @@
     "questions": [
       {
         "stem": "Which result best shows improved muscular endurance at the same resistance?",
-        "options": ["More controlled repetitions", "A brighter exercise mat"],
+        "options": ["More controlled repetitions", "One faster repetition"],
         "answer": 0,
         "explanation": "Repeating the same effort for longer tests endurance."
       },
@@ -30568,8 +30589,8 @@
         "explanation": "A broad base gives more room to shift weight safely."
       },
       {
-        "stem": "When should a pupil shorten a stretch?",
-        "options": ["Only after a competition ends", "When the movement starts to hurt"],
+        "stem": "When should a pupil stop a stretch and alert the teacher?",
+        "options": ["Only when the lesson ends", "When the movement starts to hurt"],
         "answer": 1,
         "explanation": "Stretching should remain comfortable and controlled."
       }
@@ -30604,7 +30625,7 @@
   "Physical Education and Health:B9.2.3.1.2": {
     "introduction": {
       "teaching": "In jumping, approach speed must be controlled so the take-off foot reaches the intended spot. A balanced landing absorbs force through bending joints. In throwing events wait for the teacher’s signal and keep the landing area clear.",
-      "worked": "A jumper repeatedly reaches the take-off line a step too early. The teacher marks a slightly longer run-up. The jumper keeps the rhythm steady and checks the foot position on two practice approaches before jumping."
+      "worked": "A jumper consistently passes the take-off line before the intended final stride. With the teacher, the jumper moves the start mark a little farther back and checks the new approach at the same rhythm. The foot now arrives closer to the line."
     },
     "questions": [
       {

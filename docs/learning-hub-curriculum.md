@@ -28,7 +28,13 @@ Social Studies references include [Parliament’s history](https://library.parli
 
 Pages count from the PDF cover. Codes use B7, B8 and B9. Count indicator rows once, excluding cross-references in examples, continuation headers and repeated pages. The table heading and surrounding sequence disambiguate repeated codes and incorrect grade prefixes. The bank records these cases under `printedCode`. For example, Computing page 39 repeats B7.2.1.1.3 for a later outcome recorded as B7.2.1.1.7. French page 161 prints B9.9.31.4 for B9.9.3.1.4. Spacing, missing separators and obvious transcription errors such as B982.1.1.1 on Computing page 57 are normalised.
 
-After an edit, run `npm run grading:generate` and release the generated grading bank, lesson catalogue and skill index together. Keep existing indicator IDs and question meanings stable for saved work.
+### Review of JHS content
+
+The review matched the 1,510 subject and indicator pairs to their source pages, including the numbering exceptions above. These indicators have 9,633 multiple-choice questions and 1,363 teacher tasks. The other 45 questions belong to the 15 older standard-level lessons. Reviewers compared objectives, explanations, examples, response choices and feedback, using extracted curriculum text and targeted checks of the original passages. This was an automated and AI-assisted review. It did not include classroom trials or independent teacher and native-speaker approval.
+
+When comparing full pension eligibility at age 60, see the [SSNIT teaching guide, PDF page 22](https://www.ssnit.org.gh/wp-content/uploads/2026/04/TG-JHS-Read.pdf#page=22). For children’s rights, see [articles 25 and 28 of Ghana’s Constitution](https://www.aanma.gov.gh/documents/1992%20Constitution%20of%20Ghana.pdf#page=18). Health lessons also use [WHO guidance on adolescence](https://www.who.int/health-topics/adolescent-health) and the [CDC activity intensity guide](https://www.cdc.gov/physical-activity-basics/measuring/).
+
+After an edit, run `npm run grading:generate` and release the generated grading bank, lesson catalogue and skill index together. Keep existing indicator IDs and question meanings stable for saved work. Check that a learner has all required information in the question or choices, that explanations still work with shuffled options and that both halves of a paired response require a decision.
 
 ## Original Mathematics and Science lessons, October 2026
 

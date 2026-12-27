@@ -36,6 +36,12 @@ describe('Learning Hub curriculum integrity', () => {
     const jhsQuestions = naccaQuestions.filter((question) => /^B[789]$/.test(question.level));
     expect(jhsIndicators).toHaveLength(1525);
     expect(jhsQuestions).toHaveLength(11041);
+    const prompts = jhsQuestions.filter(
+      (q) => q.type === 'mcq' && q.indicator_code.split('.').length >= 5,
+    );
+    expect(new Set(prompts.map((q) => q.stem.normalize().trim().toLowerCase())).size).toBe(
+      prompts.length,
+    );
     expect(naccaLevels.filter((level) => /^B[789]$/.test(level.name))).toHaveLength(3);
     const subjects = new Set(jhsIndicators.map((i) => i.subject));
     expect(subjects.size).toBe(12);
@@ -147,6 +153,14 @@ describe('Learning Hub curriculum integrity', () => {
           .slice(1, 5)
           .map((line) => line.split(' → '));
         const correct = new Map(lesson.questions.map((q) => [q.id, q.options[q.answer]]));
+        const paired = lesson.questions.find((q) => q.id === lesson.id + '-q3')!;
+        expect(paired.prompt.startsWith(item.sub_strand + ' · ')).toBe(false);
+        expect(paired.options.filter((option) => option.startsWith(third[1] + ' • '))).toHaveLength(
+          2,
+        );
+        expect(paired.options.filter((option) => option.endsWith(' • ' + first[1]))).toHaveLength(
+          2,
+        );
         expect(correct.get(lesson.id + '-q1')).toBe(first[1]);
         expect(correct.get(lesson.id + '-q2')).toBe(second[0]);
         expect(correct.get(lesson.id + '-q3')).toBe(third[1] + ' • ' + first[1]);
@@ -155,6 +169,24 @@ describe('Learning Hub curriculum integrity', () => {
         expect(lesson.practiceQuestionCount).toBe(lesson.questions.length + 2);
       }
     }
+  });
+  it('keeps JHS feedback independent of shuffled option positions', () => {
+    const positional =
+      /\b(?:the (?:first|second) (?:option|wording|choice|answer|comment|contribution)|the (?:first|second) (?:identifies|attributes|suggests|directs|states|multiplies))\b/i;
+    expect(
+      naccaQuestions
+        .filter((q) => q.lessonCheck && positional.test(q.explanation!))
+        .map((q) => q.id),
+    ).toEqual([]);
+  });
+  it('supplies the data needed for a frequency table and the correct digit when rounding', () => {
+    const lesson = (code: string) =>
+      naccaHubLessons.find((l) => l.subject === 'Mathematics' && l.standard === code)!;
+    expect(lesson('B8.4.1.1.3').body[0]).toContain('1, 2, 2, 2, 3, 3');
+    const rounding = lesson('B7.1.1.1.3').introduction!.worked;
+    const count = 1284942376;
+    expect(rounding).toContain('hundred-thousands digit is ' + (Math.floor(count / 100000) % 10));
+    expect(rounding).toContain((Math.round(count / 100000) * 100000).toLocaleString('en-GB'));
   });
   it('includes the 49 supplied Basic 2 English indicators and only scores authentic MCQs', () => {
     expect(basicTwoEnglishLessons).toHaveLength(49);

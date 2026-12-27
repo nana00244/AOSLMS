@@ -437,6 +437,15 @@ async function expectIndicatorQuestion(page: Page, subject: string, code: string
   ).toContain(await stem.innerText());
 }
 
+test('JHS frequency lesson supplies the observations needed to interpret its counts', async ({
+  page,
+}) => {
+  await setup(page, 'Student');
+  await page.goto('/#/learning-hub?tab=Courses&lesson=nacca-mathematics-b8-4-1-1-3');
+  await expect(page.locator('.lh-reading')).toContainText('The observations are 1, 2, 2, 2, 3, 3.');
+  await expect(page.locator('.lh-reading')).toContainText('count of 2 → three');
+});
+
 test('JHS course opens its cited curriculum page and subject-specific practice', async ({
   page,
 }) => {

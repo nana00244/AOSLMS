@@ -115,7 +115,7 @@
         ]
       },
       {
-        "guide": "The exponent counts equal factors. Dividing a nonzero power by itself gives 1, which explains the zero exponent.",
+        "guide": "For a positive whole-number exponent, count the equal factors. A nonzero number divided by itself gives 1. Applying the quotient rule gives aⁿ ÷ aⁿ = a⁰ = 1 when a ≠ 0.",
         "examples": [
           ["3 × 3 × 3", "3³"],
           ["four factors of 2", "2⁴"],
@@ -256,7 +256,8 @@
             "title": "Counting portions",
             "objective": "Determine the result of dividing a quantity (i.e. money or objects) or a fraction by a fraction."
           }
-        ]
+        ],
+        "context": "Count the equal portions that fit."
       },
       {
         "guide": "Find one unit before scaling. If 3 items cost 12 cedis, one costs 4, so five cost 20. Percent uses a base of 100.",
@@ -291,10 +292,11 @@
             "title": "Percent of a total",
             "objective": "Find a percentage of a quantity using a rate per hundred."
           }
-        ]
+        ],
+        "context": "Use ratios, rates or percentages as appropriate."
       },
       {
-        "guide": "Check each input against the same rule. For y = 2x + 1 the outputs start 1, 3, 5 at x = 0, 1, 2. Plot input first.",
+        "guide": "Check each input against the same rule. The outputs start 1, 3, 5 at x = 0, 1, 2. Plot input first.",
         "examples": [
           ["next after 1, 3, 5", "7"],
           ["output at x = 5", "11"],
@@ -365,7 +367,7 @@
         ]
       },
       {
-        "guide": "A balanced equation stays equal when both sides undergo the same operation. Undo an added fee before dividing by the number of groups.",
+        "guide": "Keep an equation balanced by adding or subtracting the same amount on each side, or multiplying or dividing both sides by the same nonzero number. Undo a fixed fee before dividing by the number of groups.",
         "examples": [
           ["3 packs of x and 2 extras total 17", "3x + 2 = 17"],
           ["x + 8 = 11, find x", "3"],
@@ -397,7 +399,8 @@
             "title": "Solving for x",
             "objective": "Solve linear equations in one variable."
           }
-        ]
+        ],
+        "context": "Use a linear equation with one unknown."
       },
       {
         "guide": "A right angle totals 90°, a straight angle 180°. At a crossing opposite angles match. Choose the relationship before subtracting.",
@@ -487,7 +490,7 @@
         ]
       },
       {
-        "guide": "Walk around the outside once and add edge lengths. For a circle multiply diameter by π. Use π = 22/7 for these measurements.",
+        "guide": "Walk around the outside once and add edge lengths. For a circle multiply diameter by π.",
         "examples": [
           ["square of side 5 cm", "20 cm"],
           ["rectangle 7 cm by 4 cm", "22 cm"],
@@ -682,10 +685,11 @@
             "title": "Ordered middle",
             "objective": "Calculate the median for a given ungrouped data and use it to solve problems."
           }
-        ]
+        ],
+        "context": "Order the data to find the middle."
       },
       {
-        "guide": "Divide favourable outcomes by all equally likely outcomes. Imagine a fair six-sided die numbered 1 to 6.",
+        "guide": "Divide the number of favourable outcomes by the total number of equally likely outcomes.",
         "examples": [
           ["rolling 7", "0"],
           ["rolling exactly 5", "1/6"],
@@ -880,7 +884,8 @@
             "title": "Repeated growth",
             "objective": "Solve real life problems involving powers of natural numbers."
           }
-        ]
+        ],
+        "context": "Work with whole-number powers."
       },
       {
         "guide": "Convert mixed numbers to improper fractions. Multiply or divide before adding, unless brackets group a sum.",
@@ -909,7 +914,8 @@
             "title": "Sharing quantities",
             "objective": "Review word problems involving basic operations on fractions and related concepts."
           }
-        ]
+        ],
+        "context": "Use the order of operations for fractions."
       },
       {
         "guide": "Speed is distance divided by time. On a distance–time graph the gradient gives speed. Convert units before dividing.",
@@ -941,7 +947,7 @@
         ]
       },
       {
-        "guide": "In y = kx, divide each nonzero output by its input to check for a constant ratio. The graph passes through the origin.",
+        "guide": "For y = kx, divide each output by its corresponding nonzero input. Every ratio must equal k and a zero input must give zero.",
         "examples": [
           ["k when x = 4 and y = 20", "5"],
           ["y if k = 3 and x = 7", "21"],
@@ -1014,10 +1020,11 @@
             "title": "Algebraic factors",
             "objective": "Factorise given expressions involving the four operations and use the experiences gained to solve problems."
           }
-        ]
+        ],
+        "context": "Check the expression by expanding or substituting."
       },
       {
-        "guide": "At least includes equality. Reverse the sign when dividing by a negative. A filled endpoint includes its value.",
+        "guide": "At least includes equality. Reverse the inequality sign when multiplying or dividing both sides by a negative number. A closed point includes the endpoint.",
         "examples": [
           ["at least five", "x ≥ 5"],
           ["x + 3 < 7", "x < 4"],
@@ -1066,15 +1073,16 @@
             "title": "Triangle angle sums",
             "objective": "Determine the values of angles in a triangle using knowledge of the sum of interior angles in a triangle and other properties."
           }
-        ]
+        ],
+        "context": "Use the angle rules for parallel lines and triangles."
       },
       {
-        "guide": "Mark equal distances using one compass opening. Two fixed distances locate a vertex at an arc intersection. A locus describes every position satisfying a rule.",
+        "guide": "Start with a straight angle of 180°. Subtract a known angle to construct its supplement. Use a compass to bisect the new opening into two equal angles.",
         "examples": [
           ["half of 135°", "67.5°"],
-          ["equal distance from two fixed points", "perpendicular bisector"],
-          ["fixed distance from one point", "circle"],
-          ["three unequal sides", "scalene triangle"]
+          ["supplement of 60°", "120°"],
+          ["bisect a 105° angle", "52.5° per part"],
+          ["halfway between 120° and 180°", "150°"]
         ],
         "indicators": [
           {
@@ -1103,12 +1111,12 @@
         ]
       },
       {
-        "guide": "Mark equal distances using one compass opening. Two fixed distances locate a vertex at an arc intersection. A locus describes every position satisfying a rule.",
+        "guide": "A locus is the set of all points meeting a condition. A point meeting two conditions must lie where both loci intersect.",
         "examples": [
-          ["half of 135°", "67.5°"],
-          ["equal distance from two fixed points", "perpendicular bisector"],
-          ["fixed distance from one point", "circle"],
-          ["three unequal sides", "scalene triangle"]
+          ["equidistant from two given points", "perpendicular bisector of the segment"],
+          ["exactly 4 cm from one point", "circle of radius 4 cm"],
+          ["equidistant from two intersecting lines", "both angle bisectors"],
+          ["exactly 3 cm from a straight line", "two parallel lines, one on each side"]
         ],
         "indicators": [
           {
@@ -1120,7 +1128,7 @@
         ]
       },
       {
-        "guide": "Circumference uses diameter, but area uses radius squared. For radius 7 cm and π = 22/7, compare the units.",
+        "guide": "Circumference uses diameter, but area uses radius squared. Compare the units.",
         "examples": [
           ["diameter", "14 cm"],
           ["circumference", "44 cm"],
@@ -1138,12 +1146,12 @@
         "context": "Use radius 7 cm and π = 22/7."
       },
       {
-        "guide": "The square of the longest side equals the sum of the other two squares. In a 3 by 4 rectangle the diagonal is √25.",
+        "guide": "In a right triangle the square of the hypotenuse equals the sum of the squares of the legs. In a 3 by 4 rectangle the diagonal is √(9 + 16) = 5.",
         "examples": [
           ["hypotenuse with legs 6 and 8", "10"],
           ["missing leg with hypotenuse 13 and leg 5", "12"],
           ["area of right triangle with legs 3 and 4", "6"],
-          ["diagonal with sides 8 and 15", "17"]
+          ["diagonal of a rectangle with sides 8 and 15", "17"]
         ],
         "indicators": [
           {
@@ -1164,10 +1172,11 @@
             "title": "Area from a diagonal",
             "objective": "Use the Pythagoras theorem to calculate the area of a triangle in real life problems."
           }
-        ]
+        ],
+        "context": "Use a right triangle to model the lengths."
       },
       {
-        "guide": "For an acute angle identify opposite, adjacent and hypotenuse. With respective lengths 3, 4 and 5, divide the indicated pair.",
+        "guide": "Label the sides relative to the acute angle before dividing. Sine uses opposite over hypotenuse, cosine uses adjacent over hypotenuse and tangent uses opposite over adjacent.",
         "examples": [
           ["sine", "3/5"],
           ["cosine", "4/5"],
@@ -1208,7 +1217,7 @@
         ]
       },
       {
-        "guide": "A turn about the origin preserves distance. For a quarter turn anticlockwise replace (x, y) by (−y, x). Start at (3, 1).",
+        "guide": "A turn about the origin preserves distance. For a quarter turn anticlockwise replace (x, y) by (−y, x).",
         "examples": [
           ["90° anticlockwise", "(−1, 3)"],
           ["180°", "(−3, −1)"],
@@ -1249,7 +1258,7 @@
         ]
       },
       {
-        "guide": "Sample without favouring any group. Tally each value once and check the total frequency against the number of observations.",
+        "guide": "Sample without favouring any group. Add one tally for each observation, including repetitions. Check the total frequency against the number of observations.",
         "examples": [
           ["count of 1", "one"],
           ["count of 2", "three"],
@@ -1273,7 +1282,7 @@
         "context": "The observations are 1, 2, 2, 2, 3, 3."
       },
       {
-        "guide": "For 1, 2, 2, 7 the total is 12. The large endpoint pulls the mean up. The median follows the centre and mode follows repetition.",
+        "guide": "The high observation pulls the mean up. The median follows the centre and the mode follows repetition.",
         "examples": [
           ["mean", "3"],
           ["median and mode", "2"],
@@ -1338,7 +1347,7 @@
         ]
       },
       {
-        "guide": "A union collects all elements once. An intersection takes shared elements. Let A = {1,2,3}, B = {2,3,4}.",
+        "guide": "A union collects all elements once. An intersection takes shared elements.",
         "examples": [
           ["A intersect B", "{2,3}"],
           ["A union B", "{1,2,3,4}"],
@@ -1428,7 +1437,8 @@
             "title": "Calculations in context",
             "objective": "Solve word problems using all four operations and round results to the requested precision."
           }
-        ]
+        ],
+        "context": "Check which operation comes first."
       },
       {
         "guide": "Extract perfect square factors. For example √45 = √9 × √5 = 3√5. Neighbouring squares bound an irrational root.",
@@ -1495,12 +1505,12 @@
         ]
       },
       {
-        "guide": "A price of 6 per unit gives y = 6x. A discount multiplies the whole price by the fraction retained. Constant rate lines start at zero.",
+        "guide": "A proportional cost graph passes through the origin. For a discount multiply the full price by the fraction retained.",
         "examples": [
-          ["gradient", "6"],
-          ["cost of 8 units", "48"],
-          ["units bought for 72", "12"],
-          ["cost of 10 after 20% off", "48 cedis"]
+          ["gradient in cedis per item", "6"],
+          ["cost of 8 items", "GH₵48"],
+          ["items bought for GH₵72", "12"],
+          ["cost of 10 items after 25% off", "GH₵45"]
         ],
         "indicators": [
           {
@@ -1513,12 +1523,12 @@
         "context": "Use y = 6x for the cost of x items in cedis."
       },
       {
-        "guide": "Find the price for one unit before scaling. A journey that takes 3 hours at 50 km/h covers 3 × 50 = 150 km.",
+        "guide": "Work in the order the price changes. At each stage multiply the current price by the fraction kept or added. A 20% reduction leaves 80% of that price.",
         "examples": [
-          ["80 km in 2 hours", "40 km/h"],
-          ["90 minutes at 60 km/h", "90 km"],
-          ["250 km at 50 km/h", "5 hours"],
-          ["GH₵24 for six units", "GH₵4 per unit"]
+          ["discount amount", "GH₵30"],
+          ["discounted price", "GH₵120"],
+          ["service charge", "GH₵6"],
+          ["final price", "GH₵126"]
         ],
         "indicators": [
           {
@@ -1527,7 +1537,8 @@
             "title": "Multistep rates",
             "objective": "Use proportional relationships to solve multistep ratio and percent problems, examples: simple interest, tax, discount and commissions, NHIL, depreciation, insurance, etc."
           }
-        ]
+        ],
+        "context": "A bag costs GH₵150. A seller takes 20% off, then adds a 5% service charge to the reduced price."
       },
       {
         "guide": "A percentage contribution is the base multiplied by the rate divided by 100. Use illustrative rates to practise the arithmetic of a pension record.",
@@ -1548,12 +1559,12 @@
         "context": "Use hypothetical amounts in cedis for a pension exercise."
       },
       {
-        "guide": "A price of 6 per unit gives y = 6x. A discount multiplies the whole price by the fraction retained. Constant rate lines start at zero.",
+        "guide": "A proportional graph is a straight line through (0, 0). Divide vertical change by horizontal change to obtain its unit rate.",
         "examples": [
-          ["gradient", "6"],
-          ["cost of 8 units", "48"],
-          ["units bought for 72", "12"],
-          ["cost of 10 after 20% off", "48 cedis"]
+          ["gradient", "6 km/h"],
+          ["distance in 8 hours", "48 km"],
+          ["time for 72 km", "12 hours"],
+          ["vertical intercept", "0 km"]
         ],
         "indicators": [
           {
@@ -1563,10 +1574,10 @@
             "objective": "Recognise and graph proportional relationships, interpreting the unit rate as the slope of the graph and use these to solve problems."
           }
         ],
-        "context": "Use y = 6x for the cost of x items in cedis."
+        "context": "Plot time in hours horizontally and distance in kilometres vertically for d = 6t."
       },
       {
-        "guide": "For y = 2x + 1 and y = x + 4, equal outputs occur when 2x + 1 = x + 4. Subtract x then 1.",
+        "guide": "For equal outputs set the two expressions equal. Subtract x from both sides, then subtract 1. Check the result on both lines.",
         "examples": [
           ["first intercept", "1"],
           ["second intercept", "4"],
@@ -1677,12 +1688,12 @@
         ]
       },
       {
-        "guide": "Compare corresponding sides and angles. Equal sides give congruence. A common scale factor gives similarity.",
+        "guide": "For triangles, three equal corresponding side lengths establish congruence. Three sides in the same ratio establish similarity. State which triangle is the original when describing a scale factor.",
         "examples": [
           ["three equal matching sides", "SSS"],
           ["two sides and included angle equal", "SAS"],
           ["two matching angles equal, sizes unknown", "AA similarity"],
-          ["length 6 corresponding to 3", "scale factor 2"]
+          ["original length 3 enlarged to 6", "scale factor 2"]
         ],
         "indicators": [
           {
@@ -1743,15 +1754,16 @@
             "title": "Triangular prism surfaces",
             "objective": "Use a triangular prism net to determine its surface area."
           }
-        ]
+        ],
+        "context": "Use the faces in the net of the solid."
       },
       {
-        "guide": "A position vector starts at the origin. Parallel vectors are scalar multiples. A quarter turn swaps components and changes one sign.",
+        "guide": "A position vector starts at the origin. To find a displacement, subtract the starting position vector from the finishing position vector.",
         "examples": [
-          ["twice (2, 3)", "(4, 6)"],
-          ["quarter turn anticlockwise of (2, 3)", "(−3, 2)"],
-          ["(2, 3) plus (1, 4)", "(3, 7)"],
-          ["opposite of (2, 3)", "(−2, −3)"]
+          ["position vector of A", "(2, 3)"],
+          ["position vector of B", "(5, 1)"],
+          ["displacement from A to B", "(3, −2)"],
+          ["displacement from B to A", "(−3, 2)"]
         ],
         "indicators": [
           {
@@ -1760,7 +1772,8 @@
             "title": "Position vectors",
             "objective": "Express points in the Cartesian plane as position vectors."
           }
-        ]
+        ],
+        "context": "Take A(2, 3) and B(5, 1)."
       },
       {
         "guide": "A nonzero scalar multiple gives a parallel vector. A quarter turn takes (a, b) to (−b, a) and gives a perpendicular direction.",
@@ -1780,12 +1793,12 @@
         ]
       },
       {
-        "guide": "A position vector starts at the origin. Parallel vectors are scalar multiples. A quarter turn swaps components and changes one sign.",
+        "guide": "Add displacements by joining the second arrow to the end of the first. The arrow from the start to the final point is the resultant.",
         "examples": [
-          ["twice (2, 3)", "(4, 6)"],
-          ["quarter turn anticlockwise of (2, 3)", "(−3, 2)"],
-          ["(2, 3) plus (1, 4)", "(3, 7)"],
-          ["opposite of (2, 3)", "(−2, −3)"]
+          ["u + v", "(3, 7)"],
+          ["u − v", "(1, −1)"],
+          ["v − u", "(−1, 1)"],
+          ["u + 2v", "(4, 11)"]
         ],
         "indicators": [
           {
@@ -1794,10 +1807,11 @@
             "title": "Combining movements",
             "objective": "Apply the triangular and parallelogram laws of addition to resolve vectors."
           }
-        ]
+        ],
+        "context": "Use u = (2, 3) and v = (1, 4)."
       },
       {
-        "guide": "Multiply each displacement from the centre by the scale factor. Length changes by k and area by k². Use scale factor 3.",
+        "guide": "Multiply each displacement from the centre by the scale factor k. For positive k, lengths scale by k and areas by k².",
         "examples": [
           ["length 4 becomes", "12"],
           ["area 4 becomes", "36"],
@@ -1856,7 +1870,7 @@
         ]
       },
       {
-        "guide": "A single extreme value affects the mean more than the median. Compare 1, 2, 3 with 1, 2, 12 from the same sample.",
+        "guide": "A single extreme value can affect the mean more than the median. Compare the centre and spread before and after the revision.",
         "examples": [
           ["first mean", "2"],
           ["revised mean", "5"],
@@ -1886,7 +1900,7 @@
         "context": "Compare 1, 2, 3 with the revised data 1, 2, 12."
       },
       {
-        "guide": "With two red and three green balls, keep the first draw out. The second draw has four possibilities. Multiply conditional chances along a path.",
+        "guide": "Keep the first ball out. The second draw has four possible balls left. Multiply conditional chances along a path.",
         "examples": [
           ["red first", "2/5"],
           ["red after red", "1/4"],
@@ -1921,7 +1935,7 @@
         "examples": [
           ["reusable container", "prevention"],
           ["separate bins", "sorting"],
-          ["rotting plant matter", "composting"],
+          ["controlled breakdown of organic waste to improve soil", "composting"],
           ["blocked channel", "flood risk"]
         ],
         "indicators": [
@@ -1939,7 +1953,7 @@
           ["moving water", "hydro"],
           ["sunlight", "solar"],
           ["moving air", "wind"],
-          ["buried ancient fuel", "coal"]
+          ["solid fossil fuel formed mainly from ancient plant matter", "coal"]
         ],
         "indicators": [
           {
@@ -2073,9 +2087,9 @@
         "guide": "The Watson inquiry examined the disturbances. The Coussey Committee proposed reforms. Nkrumah formed the CPP in 1949. Ghana became independent in 1957 and a republic in 1960.",
         "examples": [
           ["investigated the 1948 disturbances", "Watson Commission"],
-          ["recommended constitutional reform", "Coussey Committee"],
+          ["committee that drafted proposals after the Watson inquiry", "Coussey Committee"],
           ["party formed by Nkrumah in 1949", "CPP"],
-          ["head of government at independence", "Prime Minister"]
+          ["office held by Nkrumah at independence", "Prime Minister"]
         ],
         "indicators": [
           {
@@ -2142,10 +2156,11 @@
             "title": "Disasters and resilience",
             "objective": "Discuss natural disasters."
           }
-        ]
+        ],
+        "context": "Distinguish short-term conditions, long-term patterns and responses to weather hazards."
       },
       {
-        "guide": "Contour lines connect places of equal height. Close spacing means elevation changes rapidly over a short distance.",
+        "guide": "Contours join places of equal height. For the same map scale and contour interval, a shorter distance between contours means a steeper slope. Use the map key to check how water features are shown.",
         "examples": [
           ["close contours", "steep slope"],
           ["wide spacing", "gentle slope"],
@@ -2221,7 +2236,7 @@
       {
         "guide": "Rights protect participation and dignity. Consider how a rule affects people with different circumstances.",
         "examples": [
-          ["same criteria for everyone", "equality"],
+          ["same selection criteria for equally qualified applicants", "equality"],
           ["expressing a view", "freedom of expression"],
           ["protecting personal correspondence", "privacy"],
           ["following a chosen faith", "religious freedom"]
@@ -2409,7 +2424,7 @@
           ["local development planning body", "District Assembly"],
           ["move decisions closer to residents", "decentralisation"],
           ["neutral help in a dispute", "mediation"],
-          ["predictable peaceful government", "stability"]
+          ["orderly changes of government and continuity of public institutions", "stability"]
         ],
         "indicators": [
           {
@@ -2433,7 +2448,7 @@
         ]
       },
       {
-        "guide": "Compare the older pension framework and the later three-tier structure. Use sample records to distinguish a scheme, its contributions and the eventual benefits.",
+        "guide": "Under the framework introduced by Act 766, the first tier provides basic social security, the second is occupational and the third allows voluntary saving. Use example records to compare contributions with later benefits.",
         "examples": [
           ["PNDC Law 247", "earlier framework"],
           ["Act 766", "three-tier framework"],
@@ -2527,19 +2542,19 @@
             "code": "B7.1.1.1.2",
             "page": 31,
             "title": "Input devices",
-            "objective": "Demonstrate understanding in the use of input devices(barcode, scanner, etc.)."
+            "objective": "Show how input devices such as barcode readers and scanners capture data."
           },
           {
             "code": "B7.1.1.1.3",
             "page": 32,
             "title": "Producing output",
-            "objective": "Examine the uses of the output devices: graphing plotter,data and multimedia projectors as well as pico projector."
+            "objective": "Compare the uses of graph plotters, data projectors, multimedia projectors and pocket-sized pico projectors."
           },
           {
             "code": "B7.1.1.1.4",
             "page": 32,
             "title": "External storage",
-            "objective": "Examine full-sized external hard drives, hard drive speed, disk caching, Storage portable hard drives, Optical Discs and Drives."
+            "objective": "Compare full-sized and portable external drives with optical discs and drives. Explain drive speed and disk caching."
           }
         ]
       },
@@ -2556,7 +2571,7 @@
             "code": "B7.1.1.2.1",
             "page": 33,
             "title": "Windows workspace",
-            "objective": "Discover the latest Windows Operating System (Start screen, Use of tiles, Taskbar buttons, Preview thumbnails), temporal peeking into a window on a taskbar."
+            "objective": "Explore Windows desktop controls and taskbar previews. Compare these with the tiled Start screen in Windows 8."
           },
           {
             "code": "B7.1.1.2.2",
@@ -2579,7 +2594,7 @@
             "code": "B7.1.2.1.2",
             "page": 34,
             "title": "Tools for lessons",
-            "objective": "Demonstrate uses of at least three technology tools in the community."
+            "objective": "Show how three technology tools can work together on a community project."
           },
           {
             "code": "B7.1.2.1.3",
@@ -2602,7 +2617,7 @@
             "code": "B7.1.2.1.4",
             "page": 35,
             "title": "Electronic waste",
-            "objective": "Examine the negative impact of computers and computeruse on the environment."
+            "objective": "Examine the effects of computer use and disposal on the environment."
           },
           {
             "code": "B7.1.2.1.5",
@@ -2614,7 +2629,7 @@
             "code": "B7.1.2.1.6",
             "page": 35,
             "title": "Reusing parts",
-            "objective": "Create a component from disposed computer parts."
+            "objective": "Design a model using clean, detached computer parts provided by a teacher."
           }
         ]
       },
@@ -2702,7 +2717,7 @@
             "code": "B7.2.1.1.4",
             "page": 38,
             "title": "Proofreading",
-            "objective": "Demonstrate how to spell check, carry out content translation, language setting."
+            "objective": "Set the document language, check spelling and review a translation."
           }
         ]
       },
@@ -2761,7 +2776,7 @@
             "code": "B7.2.2.1.3",
             "page": 40,
             "title": "Inserting symbols",
-            "objective": "Demonstrate how to use Special Characters. Design a 7-slide presentation in MS-PowerPoint using the tools under the Insert ribbon."
+            "objective": "Use special characters and other Insert tools in a seven-slide PowerPoint presentation."
           }
         ]
       },
@@ -2785,7 +2800,7 @@
             "code": "B7.2.2.2.3",
             "page": 41,
             "title": "Slide masters",
-            "objective": "Demonstrate the use of the Slide Master, design template, and be able to give a 5-slide presentation in MS-PowerPoint using the tools of the ribbons studied.",
+            "objective": "Apply a template and use Slide Master to design and deliver a five-slide presentation.",
             "printedCode": "B7.2.2.1.3"
           }
         ]
@@ -2815,7 +2830,7 @@
             "code": "B7.2.3.1.3",
             "page": 42,
             "title": "Data formats",
-            "objective": "Demonstrate how to set the cell datatype (General, Number, Currency, etc.)."
+            "objective": "Choose an appropriate spreadsheet cell format, such as General, Number or Currency."
           },
           {
             "code": "B7.2.3.1.4",
@@ -2873,7 +2888,7 @@
             "code": "B7.3.1.1.2",
             "page": 45,
             "title": "Network scale",
-            "objective": "Describe types of networks [Personal Area Network (PAN),Local Area Network (LAN), Metropolitan Area Network (MAN), Wide Area Network (WAN)]."
+            "objective": "Compare personal, local, metropolitan and wide area networks by the distances they cover."
           },
           {
             "code": "B7.3.1.1.3",
@@ -2896,13 +2911,13 @@
             "code": "B7.3.2.1.1",
             "page": 46,
             "title": "Social platforms",
-            "objective": "Identify the various types and uses of Social Media sites such as those for Social Networking (Facebook, LinkedIn, WhatsApp) and Microblogging (Twitter, Tumblr)."
+            "objective": "Identify the uses of social networking and microblogging platforms."
           },
           {
             "code": "B7.3.2.1.2",
             "page": 46,
             "title": "Email tools",
-            "objective": "Demonstrate the use of the following features of Electronic mail:Attachment and Address book."
+            "objective": "Use the email address book and attach a file to a message."
           }
         ]
       },
@@ -2931,7 +2946,7 @@
             "code": "B7.3.3.1.3",
             "page": 47,
             "title": "Digital evidence",
-            "objective": "Evaluate information security forensic auditing and criminal laws against offenders."
+            "objective": "Explain how authorised investigations use audit records and why reporting suspected offences through proper channels matters."
           }
         ]
       },
@@ -2994,7 +3009,7 @@
         ]
       },
       {
-        "guide": "Linear search checks one entry at a time and stops at the first match. Count from position one in this example.",
+        "guide": "Compare each name with the target in the order Ama, Jo, Kofi. Stop at the first match or report no match after all three comparisons.",
         "examples": [
           ["find Ama", "one comparison"],
           ["find Jo", "two comparisons"],
@@ -3024,7 +3039,7 @@
             "code": "B7.4.3.1.1",
             "page": 51,
             "title": "Robots at work",
-            "objective": "Review the various applications of robotic machines insociety."
+            "objective": "Examine how society uses robots for different tasks."
           }
         ]
       },
@@ -3058,25 +3073,25 @@
             "code": "B8.1.1.1.1",
             "page": 53,
             "title": "New computing models",
-            "objective": "Discuss the fifth generation of computers with emphasisof on quantum computing."
+            "objective": "Discuss fifth-generation computers and explore the idea of quantum computing."
           },
           {
             "code": "B8.1.1.1.2",
             "page": 53,
             "title": "Direct input",
-            "objective": "Demonstrate understanding of direct data entry devices (graphic tablet, Magnetic Card Reader, Optical Card Reader, QR code reader, Radio Frequency Identification (RFID) Readers)."
+            "objective": "Describe how graphics tablets and magnetic card, optical card, QR code and radio-frequency identification readers capture data."
           },
           {
             "code": "B8.1.1.1.3",
             "page": 54,
             "title": "Accessible output",
-            "objective": "Examine the uses of the output devices: Braille printers, Impact, Inkjet, Thermal, Wax, 3D printers."
+            "objective": "Compare the uses of Braille embossers and impact, inkjet, thermal, wax and 3D printers."
           },
           {
             "code": "B8.1.1.1.4",
             "page": 54,
             "title": "Storage technology",
-            "objective": "Describe storage devices: Flash Memory Storage Systems, Embedded Flash Memory Cards and Readers, USB Flash Drives, Solid State Drives and Hybrid hard drives."
+            "objective": "Compare embedded flash storage, memory cards and readers, USB drives, solid-state drives and hybrid drives."
           }
         ]
       },
@@ -3093,7 +3108,7 @@
             "code": "B8.1.1.2.1",
             "page": 54,
             "title": "Control shortcuts",
-            "objective": "Explore the use of the Charms bar."
+            "objective": "Identify the functions of the Windows 8 Charms bar."
           },
           {
             "code": "B8.1.1.2.2",
@@ -3116,7 +3131,7 @@
             "code": "B8.1.2.1.2",
             "page": 55,
             "title": "Portable computing",
-            "objective": "Describe how portable computing devices affect oureveryday lives."
+            "objective": "Describe how portable computing devices affect everyday life."
           },
           {
             "code": "B8.1.2.1.3",
@@ -3176,7 +3191,8 @@
             "title": "Page setup",
             "objective": "Demonstrate how to format a page (e.g. page adjustment, inserting header and footer, page numbers, breaks and orientations)."
           }
-        ]
+        ],
+        "context": "A pupil is formatting a document with a table in Word."
       },
       {
         "guide": "Keep an original image. Crop unwanted edges, then align captions and shapes. Group finished objects to move them together.",
@@ -3203,7 +3219,7 @@
             "code": "B8.2.2.1.3",
             "page": 58,
             "title": "Arranging objects",
-            "objective": "Demonstrate how to add text to shapes and arrangeshapes."
+            "objective": "Add labels to shapes and arrange the shapes on a drawing canvas."
           }
         ]
       },
@@ -3240,7 +3256,8 @@
             "title": "Page design",
             "objective": "Change the orientation and margins of a document."
           }
-        ]
+        ],
+        "context": "A club is preparing a printed flyer in Publisher."
       },
       {
         "guide": "Give the headline first priority. Group details below it and keep important text away from trim edges.",
@@ -3331,7 +3348,7 @@
             "code": "B8.3.2.1.1",
             "page": 63,
             "title": "Sharing media",
-            "objective": "Identify the various types of Social Media sites such as Photo sharing (Instagram, Snapchat, Pinterest) and Video sharing (YouTube, Facebook Live,Periscope, Vimeo)."
+            "objective": "Compare social media platforms used for photo sharing and video sharing."
           }
         ]
       },
@@ -3354,7 +3371,7 @@
             "code": "B8.3.3.1.2",
             "page": 64,
             "title": "Matching protective measures",
-            "objective": "Map the protection methods to each of the four identified data threats (Authorisation, Authentications, Encryption and Decryption)."
+            "objective": "Match protections to interruption, interception, modification and fabrication. Distinguish authorisation, authentication, encryption and decryption."
           }
         ]
       },
@@ -3394,13 +3411,13 @@
             "code": "B8.4.2.1.1",
             "page": 66,
             "title": "Assignment statements",
-            "objective": "Apply variables, expressions, assignment statements and operator precedence order (BODMAS rule) to process and store numbers and text in a programme."
+            "objective": "Use variables, expressions and assignment to store numbers and text. Apply the order of operations to calculations."
           },
           {
             "code": "B8.4.2.1.2",
             "page": 66,
             "title": "Control flow",
-            "objective": "Describe and use sequence, selection and iteration statements in a programme. Understand the difference between variables and constants and be able to choose appropriate naming conventions when writing statements."
+            "objective": "Use sequence, selection and iteration in a program. Choose clear names for variables and constants."
           }
         ]
       },
@@ -3434,7 +3451,7 @@
             "code": "B9.1.1.1.1",
             "page": 70,
             "title": "Emerging systems",
-            "objective": "Discuss the trends in the next generation of computers."
+            "objective": "Discuss emerging trends in computing and the needs they address."
           },
           {
             "code": "B9.1.1.1.2",
@@ -3446,7 +3463,7 @@
             "code": "B9.1.1.1.3",
             "page": 70,
             "title": "Wearable displays",
-            "objective": "Discuss the uses of Output devices such as wearable displays, E-Paper, E-Books, Kindle."
+            "objective": "Describe uses of wearable displays, electronic paper and e-book readers."
           },
           {
             "code": "B9.1.1.1.4",
@@ -3492,7 +3509,7 @@
             "code": "B9.1.2.1.1",
             "page": 72,
             "title": "Community needs",
-            "objective": "Evaluate problems in the community that can be solvedwith technology."
+            "objective": "Evaluate community problems that technology could help solve."
           },
           {
             "code": "B9.1.2.1.2",
@@ -3527,7 +3544,7 @@
             "code": "B9.1.3.1.2",
             "page": 73,
             "title": "Checking risk controls",
-            "objective": "Evaluate Safety Risk Reduction at issues at workstations."
+            "objective": "Evaluate the effectiveness of measures to reduce workstation risks."
           }
         ]
       },
@@ -3660,7 +3677,7 @@
             "code": "B9.3.1.1.2",
             "page": 79,
             "title": "Remote learning",
-            "objective": "Justify eLearning potentials."
+            "objective": "Explain the benefits and limitations of online learning."
           }
         ]
       },
@@ -3683,7 +3700,7 @@
             "code": "B9.3.3.1.2",
             "page": 80,
             "title": "Recognising online deception",
-            "objective": "Explain ten (10) information hacking techniques on the Internet environment."
+            "objective": "Recognise ten warning signs of online threats and explain protective actions with a trusted adult."
           }
         ]
       },
@@ -3729,13 +3746,13 @@
             "code": "B9.4.1.1.2",
             "page": 82,
             "title": "Coding tools",
-            "objective": "Identify the different tools which are accessible in Integrated Development Environment (IDE) to aid the development of codes."
+            "objective": "Identify tools in an integrated development environment and explain how they help programmers."
           },
           {
             "code": "B9.4.2.1.1",
             "page": 83,
             "title": "Algorithm design",
-            "objective": "Write a programme using flowchart and Pseudocode algorithm that includes sequence, selection and iteration choices in problem-solving."
+            "objective": "Use a flowchart and pseudocode to plan a program with sequence, selection and iteration."
           },
           {
             "code": "B9.4.2.1.2",
@@ -3758,7 +3775,7 @@
             "code": "B9.4.3.1.1",
             "page": 84,
             "title": "Building a model robot",
-            "objective": "Construct a robot artefact using available lab componentsand tools or emulator/simulator software pack."
+            "objective": "Build a robot model with approved classroom components or simulation software."
           }
         ]
       }
@@ -3947,7 +3964,7 @@
           ["starch digestion begins", "mouth"],
           ["final starch product", "glucose"],
           ["protein building blocks", "amino acids"],
-          ["products of fat digestion", "fatty acids and glycerol"]
+          ["products of fat digestion", "fatty acids and monoglycerides"]
         ],
         "indicators": [
           {
@@ -4202,12 +4219,12 @@
         ]
       },
       {
-        "guide": "Match each defect to the part that needs attention before a tool is used.",
+        "guide": "Tools with cracked handles or loose heads should stay out of use until a responsible adult has repaired and checked them.",
         "examples": [
-          ["split handle", "replace grip section"],
+          ["split handle", "withdraw for handle replacement"],
           ["mud on blade", "clean surface"],
           ["residual moisture", "dry before storage"],
-          ["loose head", "withdraw for repair"]
+          ["loose head", "withdraw for head repair"]
         ],
         "indicators": [
           {
@@ -4260,7 +4277,7 @@
             "code": "B7.5.2.2.1",
             "page": 83,
             "title": "Viral illness",
-            "objective": "Explain the nature of viral diseases with special emphasis on corona virus (COVID-19) /Ebola/H1N1 disease its causes, symptoms, effects on humans and its prevention."
+            "objective": "Compare the causes, effects and prevention of viral diseases such as COVID-19, Ebola and H1N1 influenza."
           }
         ]
       },
@@ -4277,7 +4294,7 @@
             "code": "B7.5.3.1.1",
             "page": 84,
             "title": "Science careers",
-            "objective": "Discover and explain how careers in science can improve human conditions and relate these careers to the work of great national and international scientists and science educators."
+            "objective": "Relate work by scientists in Ghana and elsewhere to how research and science education can improve people’s lives."
           },
           {
             "code": "B7.5.4.1.1",
@@ -4300,7 +4317,7 @@
             "code": "B7.5.5.1.1",
             "page": 86,
             "title": "Local biodiversity",
-            "objective": "List and describe the different types of plants and animals that live in different land forms such as plateau plain, mountain valley and others (with emphasis on land forms in Ghana)."
+            "objective": "Compare plants and animals found on Ghana’s plains, plateaux, mountains and valley floors."
           },
           {
             "code": "B7.5.5.1.2",
@@ -4376,7 +4393,7 @@
       {
         "guide": "Follow carbon atoms between the atmosphere, living tissue and long-term stores.",
         "examples": [
-          ["photosynthesis", "carbon dioxide enters plant sugars"],
+          ["photosynthesis", "carbon from air enters plant sugars"],
           ["respiration", "cells release carbon dioxide"],
           ["combustion", "burning releases stored carbon"],
           ["burial over geological time", "possible fossil fuel formation"]
@@ -4391,7 +4408,7 @@
         ]
       },
       {
-        "guide": "Anopheles develops through four stages. Infected female mosquitoes can transmit malaria parasites.",
+        "guide": "Anopheles mosquitoes develop through four stages. Infected adult females can transmit malaria parasites.",
         "examples": [
           ["egg", "first stage"],
           ["larva", "feeding aquatic stage"],
@@ -4411,7 +4428,8 @@
             "title": "Malaria and people",
             "objective": "Discuss the impact of the Anopheles mosquito on humans and how it can be controlled."
           }
-        ]
+        ],
+        "context": "Follow the stages of a mosquito’s life cycle."
       },
       {
         "guide": "Bed height affects drainage. Compare like crops at the same age using the same units.",
@@ -4570,12 +4588,12 @@
         ]
       },
       {
-        "guide": "Distinguish stored energy from energy in transit. At fixed power a higher transmission voltage lowers current and reduces heating losses.",
+        "guide": "For the same transmitted power, increasing voltage reduces current and hence heating losses in a line of fixed resistance.",
         "examples": [
-          ["temperature reading", "degrees Celsius"],
-          ["heat transferred", "joules"],
-          ["step-up transformer", "higher voltage"],
-          ["charging capacitor", "energy stored in electric field"]
+          ["step-up transformer", "raises alternating voltage"],
+          ["step-down transformer", "reduces alternating voltage"],
+          ["transmission lines", "carry power over distance"],
+          ["smaller current at fixed line resistance", "less energy lost per second as heat"]
         ],
         "indicators": [
           {
@@ -4690,11 +4708,11 @@
         ]
       },
       {
-        "guide": "Transmission depends on a route between hosts. Different illnesses can have similar symptoms.",
+        "guide": "Communicable diseases involve infectious agents and routes of transmission. A shared symptom alone cannot identify the cause.",
         "examples": [
           ["cholera", "bacterial disease linked to contaminated water"],
-          ["influenza", "respiratory virus"],
-          ["malaria", "mosquito-borne parasite"],
+          ["influenza", "viral respiratory illness"],
+          ["malaria", "illness caused by mosquito-borne parasites"],
           ["shared unsafe water source", "common exposure"]
         ],
         "indicators": [
@@ -4714,7 +4732,7 @@
             "code": "B8.5.2.2.1",
             "page": 117,
             "title": "Bacterial illness",
-            "objective": "Explain the nature of bacterial diseases with special emphasis on food poisoning/gonorrhoea/ meningitis their causes, symptoms, effects on humans and prevention."
+            "objective": "Explain how bacterial disease affects people, using food poisoning, gonorrhoea and bacterial meningitis as examples."
           }
         ]
       },
@@ -4818,7 +4836,7 @@
             "code": "B9.1.2.1.2",
             "page": 127,
             "title": "Plant cell adaptations",
-            "objective": "Examine the functions of specialised cells in dicotyledonous plants such as epidermal, guard cells, cambium, xylem in relation to the existence of the plants."
+            "objective": "Relate epidermal cells, guard cells, cambium and xylem in dicot plants to their functions."
           },
           {
             "code": "B9.1.2.1.3",
@@ -4872,7 +4890,8 @@
             "title": "Crop damage",
             "objective": "Examine how the activities of the grasshopper affect humans."
           }
-        ]
+        ],
+        "context": "A class is studying grasshoppers in a crop field."
       },
       {
         "guide": "Record the date each crop reaches the condition needed for its intended use.",
@@ -4957,7 +4976,7 @@
             "code": "B9.3.1.1.2",
             "page": 139,
             "title": "Breathing and respiration",
-            "objective": "Explain the concept of respiration and show how the respiratory and circulatory systems complement each other. (Note that respiration is a chemical reaction that releases carbon dioxide (CO2), water (H2O) and energy from glucose and oxygen)."
+            "objective": "Explain how breathing and circulation supply oxygen for aerobic respiration and remove carbon dioxide."
           }
         ]
       },
@@ -5028,7 +5047,8 @@
             "title": "Why efficiency matters",
             "objective": "Explain the importance of energy conservation in daily life."
           }
-        ]
+        ],
+        "context": "Calculate energy use in kilowatt-hours."
       },
       {
         "guide": "A lens bends light to a focus. An opaque body blocks rays and forms a shadow.",
@@ -5066,12 +5086,12 @@
         ]
       },
       {
-        "guide": "A diode passes current mainly in one direction. Track useful energy and unwanted heating together.",
+        "guide": "Trace the current through each path. Charge flows at the same rate through components in series, while current divides among parallel branches.",
         "examples": [
-          ["forward-biased conducting LED", "light and heat"],
-          ["reverse bias below breakdown", "tiny leakage current"],
-          ["motor shaft", "rotation"],
-          ["100 J input and 70 J useful", "30 J other transfers"]
+          ["single series loop", "one path for current"],
+          ["parallel branches of 1 A and 3 A", "4 A total"],
+          ["motor turning a fan", "mechanical output"],
+          ["glowing lamp", "light and heat"]
         ],
         "indicators": [
           {
@@ -5095,17 +5115,17 @@
             "code": "B9.4.2.2.1",
             "page": 146,
             "title": "Diode direction",
-            "objective": "Describe forward bias and reverse bias and explain the relationship among the components, such as: LEDs, Diodes, Resistors and Capacitors, in an electronic circuit."
+            "objective": "Explain forward and reverse bias and the roles of diodes, LEDs, resistors and capacitors in a circuit."
           }
         ]
       },
       {
-        "guide": "A diode passes current mainly in one direction. Track useful energy and unwanted heating together.",
+        "guide": "Track useful output and energy transferred to the surroundings. The sum of all outputs equals the input when stored energy stays constant.",
         "examples": [
-          ["forward-biased conducting LED", "light and heat"],
-          ["reverse bias below breakdown", "tiny leakage current"],
-          ["motor shaft", "rotation"],
-          ["100 J input and 70 J useful", "30 J other transfers"]
+          ["90 J input and 70 J useful", "20 J other transfers"],
+          ["30 J useful from 60 J", "50% efficiency"],
+          ["battery discharging", "chemical store decreases"],
+          ["falling ball gaining speed", "kinetic energy increases"]
         ],
         "indicators": [
           {
@@ -5120,10 +5140,11 @@
             "title": "Conservation in devices",
             "objective": "Describe how conversion and conservation of energy are applied in life."
           }
-        ]
+        ],
+        "context": "Track useful and other energy transfers in a system."
       },
       {
-        "guide": "Interaction forces act on different bodies and are equal and opposite. Add only forces on the same object to find its acceleration.",
+        "guide": "Interaction forces act on different bodies and are equal and opposite. To predict an object’s acceleration, find the resultant force on that object and divide by its mass.",
         "examples": [
           ["coasting with zero resultant", "first law"],
           ["F = ma", "second law"],
@@ -5235,10 +5256,11 @@
             "code": "B9.5.2.2.3",
             "page": 154,
             "title": "Fungal infection",
-            "objective": "Explain the nature of fungal diseases with special emphasis on Ringworm/candidiasis/fingernail, and toe nail infection, their causes, symptoms, effects on humans and its prevention.",
+            "objective": "Describe fungal diseases including ringworm, candidiasis and fungal nail infections, their effects and how spread can be reduced.",
             "printedCode": "B9.5.2.2.1"
           }
-        ]
+        ],
+        "context": "Classify each condition by its cause or how it spreads."
       },
       {
         "guide": "Trace raw materials through a process to a useful product. Compare hand production with powered equipment.",
@@ -5624,7 +5646,7 @@
           ["number eating", "portion count"],
           ["shopping limit", "budget"],
           ["stewing", "slow cooking in little liquid"],
-          ["steaming", "cooking above water"]
+          ["boiling", "cooking in actively bubbling liquid"]
         ],
         "indicators": [
           {
@@ -5753,7 +5775,7 @@
             "code": "B8.1.3.2.1",
             "page": 84,
             "title": "Household waste",
-            "objective": "Identify proper management and disposal of household and industrial waste Research the proper management and disposal of household and industrial waste, in groups."
+            "objective": "Research how households and industries can sort, recover and dispose of different waste materials responsibly."
           }
         ]
       },
@@ -5899,7 +5921,7 @@
       {
         "guide": "Follow the specified ratio for a finish. Select edge treatments according to fraying and appearance.",
         "examples": [
-          ["2 to 1 ratio", "two parts to one"],
+          ["2 parts blue to 1 part white with 12 mL blue", "6 mL white"],
           ["test patch", "check colour"],
           ["overcasting", "threads wrap raw edge"],
           ["binding", "separate strip encloses edge"]
@@ -5923,7 +5945,7 @@
         "guide": "Sketch a model in three dimensions and measure the flat faces needed to build it.",
         "examples": [
           ["isometric view", "three axes 120° apart"],
-          ["rectangle", "four right angles"],
+          ["rectangle", "opposite sides equal and four right angles"],
           ["compasses", "equal radii"],
           ["scale 1 to 2", "half-size drawing"]
         ],
@@ -5946,7 +5968,8 @@
             "title": "Pictorial drawing",
             "objective": "Draw objects in pictorial using instruments."
           }
-        ]
+        ],
+        "context": "Use the conventions of a scaled technical drawing."
       },
       {
         "guide": "Translate observations into testable requirements before choosing a design.",
@@ -5978,9 +6001,9 @@
         ]
       },
       {
-        "guide": "A template transfers a design. Test the completed model against the original dimensions.",
+        "guide": "Start from measured dimensions and mark the required outline. For direct fabric cutting, transfer the measurements and allowances to the cloth itself.",
         "examples": [
-          ["card outline", "template"],
+          ["measurements marked directly on fabric", "pattern-free layout"],
           ["grain arrow", "fabric alignment"],
           ["trial load", "strength check"],
           ["changed width", "design revision"]
@@ -6084,7 +6107,7 @@
       {
         "guide": "Compare businesses by work performed, staff and resources. MSME describes three sizes of enterprise.",
         "examples": [
-          ["M in micro enterprise", "smallest category"],
+          ["first M in MSME", "micro"],
           ["S in MSME", "small"],
           ["second M in MSME", "medium"],
           ["apprenticeship", "workplace training"]
@@ -6179,8 +6202,8 @@
         "examples": [
           ["fabric drape", "how cloth hangs"],
           ["beam stiffness", "resists bending"],
-          ["seasoning timber", "reduces moisture"],
-          ["card model", "tests form"]
+          ["brittleness", "risk of sudden fracture"],
+          ["light-sensitive model", "tests response to light"]
         ],
         "indicators": [
           {
@@ -6198,7 +6221,7 @@
           {
             "code": "B9.2.2.1.2",
             "page": 125,
-            "title": "Material treatment",
+            "title": "Handling resistant materials",
             "objective": "Discuss the reasons why resistant materials require particular techniques and tools for their safe handling and use."
           },
           {
@@ -6311,12 +6334,13 @@
             "title": "Labour-saving equipment",
             "objective": "Demonstrate understanding of using mechanical or labour-saving kitchen essentials."
           }
-        ]
+        ],
+        "context": "Choose a kitchen tool by its purpose or running cost."
       },
       {
         "guide": "A finish protects an exposed surface or prevents an edge from unravelling.",
         "examples": [
-          ["varnish", "clear coating"],
+          ["clear varnish", "transparent protective film"],
           ["polish", "surface shine"],
           ["hem", "folded fabric edge"],
           ["zigzag stitch", "limits fraying"]
@@ -6421,7 +6445,8 @@
             "title": "Refining a design",
             "objective": "Develop the selected solution."
           }
-        ]
+        ],
+        "context": "Consider the steps in designing a handle for a user."
       },
       {
         "guide": "Select the heat source and courses after checking the diner’s needs.",
@@ -6470,12 +6495,12 @@
         ]
       },
       {
-        "guide": "Select a cooking method according to the heating medium and the texture required. Plan the task with your teacher.",
+        "guide": "In dry-heat cooking, compare indirect heating in an oven with direct radiant heat at a grill. Even sizes and spacing help a supervised class compare results.",
         "examples": [
-          ["moving hot air in an oven", "baking"],
-          ["direct radiant heat", "grilling"],
-          ["vapour above water", "steaming"],
-          ["slow cooking in a little liquid", "stewing"]
+          ["bread in an oven", "baking"],
+          ["exposed food beneath radiant heat", "grilling"],
+          ["unequal thickness", "different cooking times"],
+          ["clear gaps between pieces", "improved air circulation"]
         ],
         "indicators": [
           {
@@ -6492,7 +6517,7 @@
           ["hook", "draws yarn through loops"],
           ["chain", "linked foundation loops"],
           ["stitch marker", "tracks position"],
-          ["gauge swatch", "checks finished size"]
+          ["gauge swatch", "checks stitches per unit length"]
         ],
         "indicators": [
           {
@@ -6566,7 +6591,7 @@
         "examples": [
           ["edge of a leaf", "line"],
           ["outline of a pot", "shape"],
-          ["rough bark", "texture"],
+          ["repeated leaf shapes in a border", "rhythm"],
           ["digital fill tool", "area colour"]
         ],
         "indicators": [
@@ -6579,13 +6604,13 @@
           {
             "code": "B7.1.1.1.2",
             "page": 46,
-            "title": "Collecting ideas",
+            "title": "Elements observed in nature",
             "objective": "Research to identify and record what constitutes the ‘elements of design’ in nature and as building blocks for creative expression of design ideas."
           },
           {
             "code": "B7.1.1.1.3",
             "page": 48,
-            "title": "Observing surroundings",
+            "title": "Principles in everyday designs",
             "objective": "Research to identify and record in writing what constitutes the principles of design and describe how they are used to organise the elements of design into building blocks for creative expression of design in nature and the manmade environment."
           },
           {
@@ -6657,10 +6682,10 @@
       {
         "guide": "Separate pitch from duration. In simple time with a crotchet beat, count beats between strong downbeats.",
         "examples": [
-          ["semibreve", "four crotchet beats"],
+          ["upper do", "octave above the lower tonic"],
           ["minim", "two crotchet beats"],
           ["simple triple", "three beats per bar"],
-          ["upper do", "octave above tonic"]
+          ["semibreve", "four crotchet beats"]
         ],
         "indicators": [
           {
@@ -6799,7 +6824,7 @@
           ["dated mural", "visual record"],
           ["spoken account", "oral source"],
           ["pace of music", "tempo"],
-          ["contrasting sound colours", "timbre"]
+          ["difference in tone colour", "timbre"]
         ],
         "indicators": [
           {
@@ -6828,7 +6853,7 @@
           ["spoken exchange", "dialogue"],
           ["silent acting", "mime"],
           ["objects handled", "props"],
-          ["performers moving together", "unison"]
+          ["performers doing the same action at the same instant", "unison"]
         ],
         "indicators": [
           {
@@ -6851,7 +6876,7 @@
           ["light beside dark", "contrast"],
           ["equal visual weight", "balance"],
           ["repeated window shapes", "rhythm"],
-          ["one oversized figure", "emphasis"]
+          ["copy an icon on screen", "duplicate"]
         ],
         "indicators": [
           {
@@ -6875,10 +6900,11 @@
           {
             "code": "B8.1.2.1.2",
             "page": 84,
-            "title": "Drawing digitally",
+            "title": "Digital drawing and colour",
             "objective": "Demonstrate skills in using available digital tools, materials and techniques for 2-D drawing, shading and colouring to create designs from lines, simple shapes and forms."
           }
-        ]
+        ],
+        "context": "Study a digital design based on a building façade."
       },
       {
         "guide": "Creativity suggests possibilities. Innovation puts a useful idea into practice and checks the result.",
@@ -6916,12 +6942,12 @@
         ]
       },
       {
-        "guide": "Prints transfer a design from a surface. Compare their edges with marks drawn by hand.",
+        "guide": "Printing transfers an image to another surface. Artists can also draw a subject they see or remember, invent details and interlace strips to express a design in a woven form.",
         "examples": [
           ["raised block", "relief print"],
-          ["cut openings", "stencil"],
-          ["looking at a sitter", "observation"],
-          ["paper pieces pasted down", "collage"]
+          ["drawing a bowl after it is removed", "memory"],
+          ["interlacing paper strips", "weaving"],
+          ["adding an invented wing to a bus", "imagination"]
         ],
         "indicators": [
           {
@@ -6933,13 +6959,13 @@
           {
             "code": "B8.2.1.1.3",
             "page": 89,
-            "title": "Drawing from memory",
+            "title": "Drawing from observation, memory and imagination",
             "objective": "Apply techniques of drawing direct observation/memory and imagination to make own visual artworks."
           },
           {
             "code": "B8.2.1.1.4",
             "page": 90,
-            "title": "Mixed media",
+            "title": "Weaving with available materials",
             "objective": "Experiment with available media and techniques for weaving to create visual artworks."
           }
         ]
@@ -6993,7 +7019,7 @@
       {
         "guide": "Connect an artwork to its setting and credit the traditions studied. Arrange it so details can be seen.",
         "examples": [
-          ["woven pattern study", "source sketch"],
+          ["drawing made while studying a woven pattern", "source sketch"],
           ["artist credit", "attribution"],
           ["space between works", "layout"],
           ["reasoned judgement", "critique"]
@@ -7053,7 +7079,7 @@
         "examples": [
           ["entrance cue", "when to appear"],
           ["blocking", "stage positions"],
-          ["dress rehearsal", "final trial in costume"],
+          ["full rehearsal in performance clothing", "dress rehearsal"],
           ["audience discussion", "response"]
         ],
         "indicators": [
@@ -7098,14 +7124,15 @@
             "title": "Design approaches",
             "objective": "Determine the creative design approaches and processes used by visual artists in creating artworks that reflect the history, culture, environment and topical issues."
           }
-        ]
+        ],
+        "context": "Imagine a gallery guide discussing a painting."
       },
       {
         "guide": "Compare purpose, performers and musical features across examples. Explain which sound supports each claim.",
         "examples": [
           ["speed", "tempo"],
           ["beat grouping", "metre"],
-          ["quality of sound", "timbre"],
+          ["distinctive tone colour", "timbre"],
           ["volume changes", "dynamics"]
         ],
         "indicators": [
@@ -7121,7 +7148,8 @@
             "title": "Comparative listening",
             "objective": "Appreciate and appraise at least three (3) indigenous and neo-traditional groups within the nation based on their style, instruments, song themes, dance movements, etc."
           }
-        ]
+        ],
+        "context": "Compare the sounds of two performances."
       },
       {
         "guide": "Use a performance log to link a moment on stage with the issue discussed afterwards.",
@@ -7149,10 +7177,10 @@
       {
         "guide": "Observe proportions first. Compare a hand sketch with a digital drawing made from the same subject.",
         "examples": [
-          ["pencil", "manual line"],
-          ["grid", "proportion aid"],
-          ["layer", "separate editable part"],
-          ["zoom", "change screen view"]
+          ["texture of a leaf surface", "natural design element"],
+          ["balanced arrangement across an axis", "symmetrical design"],
+          ["pencil cross-hatching on the dark side of a cube", "manual shading"],
+          ["editing a shadow separately on screen", "digital layer"]
         ],
         "indicators": [
           {
@@ -7221,9 +7249,9 @@
         "guide": "Casting copies a cavity, folding changes a sheet and construction joins parts.",
         "examples": [
           ["mould", "negative shape"],
-          ["cast", "positive replica"],
-          ["crease", "fold line"],
-          ["slot joint", "interlocking parts"]
+          ["creased paper model", "folding"],
+          ["slot joint", "interlocking parts"],
+          ["solid copy formed in a mould", "cast"]
         ],
         "indicators": [
           {
@@ -7247,7 +7275,7 @@
         ]
       },
       {
-        "guide": "Build a diatonic triad by taking alternate scale degrees above a root. In C major use the white keys.",
+        "guide": "For a diatonic triad in C major, start on a scale note and take two more notes, skipping one scale step each time. On a piano these are alternate white keys. Compare singing the notes separately and hearing them together.",
         "examples": [
           ["tonic triad", "C E G"],
           ["subdominant triad", "F A C"],
@@ -7305,7 +7333,7 @@
           ["shared issue", "exhibition theme"],
           ["entry panel", "introduction"],
           ["object label", "individual details"],
-          ["exit survey", "visitor response"]
+          ["exit survey", "visitor feedback"]
         ],
         "indicators": [
           {
@@ -7349,7 +7377,8 @@
             "title": "Listening panel",
             "objective": "Organise an appreciation and appraisal of own original musical works and those of others on the African continent that promote and sensitise the public on emerging topical issues."
           }
-        ]
+        ],
+        "context": "A school concert encourages people to save water."
       },
       {
         "guide": "Record one specific action, its effect on the audience and a change to test in rehearsal.",
@@ -7401,7 +7430,8 @@
             "title": "Artists and change",
             "objective": "Examine and reflect on how African visual artists use their influence and personal responses to connect with other creative arts and subjects in Africa."
           }
-        ]
+        ],
+        "context": "Study a sculpture made from discarded metal."
       },
       {
         "guide": "Compare performances on their own terms. Ask about language, occasion and relationships among parts.",
@@ -7447,7 +7477,8 @@
             "title": "Performance review",
             "objective": "Conduct a performance review."
           }
-        ]
+        ],
+        "context": "Trace the dramatic action in a stage play."
       }
     ]
   },
@@ -7799,7 +7830,7 @@
         ]
       },
       {
-        "guide": "In early Islamic history the first four caliphs led the Muslim community after the Prophet Muhammad. Compare their responsibilities and examples of service.",
+        "guide": "The early caliphs held leadership responsibilities after the Prophet Muhammad. The historical order used here helps us study their contributions. Compare the trust involved in organising a public treasury with the responsibility of preserving written texts.",
         "examples": [
           ["Abu Bakr", "first caliph"],
           ["Umar", "second caliph"],
@@ -7810,24 +7841,24 @@
           {
             "code": "B8.4.1.1.2",
             "page": 71,
-            "title": "Religious messengers",
+            "title": "The mission of the early caliphs",
             "objective": "Outline the mission and exemplary lives of the Caliphs."
           },
           {
             "code": "B8.4.1.1.3",
             "page": 72,
-            "title": "Learning from leaders",
+            "title": "Lessons from prophets and caliphs",
             "objective": "Examine lessons from the lives of the prophets and Caliphs."
           }
         ]
       },
       {
-        "guide": "Compare the message, audience and response in each account. Link a moral principle to an everyday action.",
+        "guide": "A principle comes to life through a decision. Identify the need in the situation and ask which conduct would put the teaching into practice.",
         "examples": [
-          ["one who delivers a teaching", "messenger"],
-          ["people addressed", "audience"],
-          ["sharing with a hungry neighbour", "kindness"],
-          ["returning lost money", "integrity"]
+          ["inviting a pupil left out of a game", "inclusion"],
+          ["replacing a book you damaged", "making amends"],
+          ["bringing back a borrowed tool on time", "keeping a promise"],
+          ["sharing a meal with a hungry visitor", "hospitality"]
         ],
         "indicators": [
           {
@@ -7839,10 +7870,10 @@
         ]
       },
       {
-        "guide": "Track how income is earned, allocated and used. Pension schemes such as SSNIT support income security in retirement.",
+        "guide": "Compare earning, budgeting and planning for future income. SSNIT administers social security benefits for qualifying people. A bribe is an improper attempt to influence a decision.",
         "examples": [
           ["payment for work", "wages"],
-          ["planned expenses", "budget"],
+          ["plan for income and spending", "budget"],
           ["retirement income", "pension"],
           ["payment to unfairly influence a decision", "bribe"]
         ],
@@ -7863,7 +7894,7 @@
             "code": "B8.6.1.1.4",
             "page": 80,
             "title": "Pension purposes",
-            "objective": "Explain the purposes and benefits of the SSNIT pension scheme."
+            "objective": "Explain SSNIT benefits for qualifying members and survivors, including the circumstances each benefit addresses."
           },
           {
             "code": "B8.6.2.1.2",
@@ -8042,7 +8073,7 @@
         "examples": [
           ["who attends", "participants"],
           ["what happens first", "sequence"],
-          ["why a name is chosen", "meaning"],
+          ["what the name stands for", "meaning"],
           ["what differs today", "change"]
         ],
         "indicators": [
@@ -8073,10 +8104,10 @@
         ]
       },
       {
-        "guide": "Distinguish names linked to birthdays from names linked to birth order. These Akan examples may differ from your community’s forms.",
+        "guide": "During a naming role play, distinguish the greeting, birth order and day name. In these Akan examples a day name tells the weekday of birth. Ask which terms apply in your community.",
         "examples": [
-          ["Kofi", "Friday boy"],
-          ["Ama", "Saturday girl"],
+          ["Akwaaba", "welcome"],
+          ["Piesie in a birth-order account", "firstborn"],
           ["Kwame", "Saturday boy"],
           ["Akosua", "Sunday girl"]
         ],
@@ -8198,7 +8229,7 @@
         "guide": "Use a clear voice and pauses. When listening, distinguish the speaker’s words from your interpretation.",
         "examples": [
           ["loudness", "volume"],
-          ["looking towards listeners", "eye contact"],
+          ["looking at a listener’s eyes", "eye contact"],
           ["stated time", "explicit detail"],
           ["what I think", "opinion"]
         ],
@@ -8259,12 +8290,12 @@
         ]
       },
       {
-        "guide": "Listen to a school-day account. Keep the main event and important time clues when retelling it. Compare these Twi time words.",
+        "guide": "In a Twi account, put the time clues in order. Anɔpa yɛkɔ sukuu. Yɛba fie anwummere. The main idea is a school day. In your summary keep both the departure and the return.",
         "examples": [
           ["anɔpa", "morning"],
           ["awia", "daytime"],
-          ["anwummere", "evening"],
-          ["anadwo", "night"]
+          ["Anɔpa yɛkɔ sukuu", "in the morning we go to school"],
+          ["Yɛba fie anwummere", "we come home in the evening"]
         ],
         "indicators": [
           {
@@ -8293,7 +8324,7 @@
           ["one independent clause alone", "simple"],
           ["two independent clauses joined equally", "compound"],
           ["main and dependent clause", "complex"],
-          ["Kɔ he?", "question"]
+          ["Worekɔ he?", "question"]
         ],
         "indicators": [
           {
@@ -8349,8 +8380,8 @@
         "guide": "In Twi a location word can follow the noun. Compare the links and positions in these expressions with your language.",
         "examples": [
           ["ɛnnɛ", "today"],
-          ["na in joining two nouns", "and"],
-          ["ɛpono no so", "on the table"],
+          ["ne in Kofi ne Ama", "and"],
+          ["akonnwa no so", "on the chair"],
           ["dan no mu", "inside the room"]
         ],
         "indicators": [
@@ -8385,7 +8416,7 @@
         "examples": [
           ["fie", "home"],
           ["sukuu", "school"],
-          ["?", "ends a direct question"],
+          ["Worekɔ he?", "ends a direct question"],
           ["topic sentence", "states paragraph focus"]
         ],
         "indicators": [
@@ -8471,7 +8502,8 @@
             "title": "Changes in rites",
             "objective": "Discuss the changes that has occurred in puberty rites performance over time."
           }
-        ]
+        ],
+        "context": "Compare two accounts of a coming-of-age ceremony."
       },
       {
         "guide": "Map relations before translating them. Some languages use one kinship term for several relatives. Compare these Twi examples.",
@@ -8564,7 +8596,7 @@
         "guide": "Listen twice to a short local dialogue. Note how voice pitch and context help identify words and intentions.",
         "examples": [
           ["person talking", "speaker"],
-          ["change of speaker", "turn"],
+          ["one person’s contribution before yielding the floor", "turn"],
           ["pitch pattern on a word", "tone"],
           ["surrounding words", "context"]
         ],
@@ -8593,14 +8625,15 @@
             "title": "Tone and meaning",
             "objective": "Establish the meaning of words when the tone on the syllables in a word changes."
           }
-        ]
+        ],
+        "context": "Listen to a short exchange between two people."
       },
       {
         "guide": "Tell the story in order. Keep the cause and result even when shortening it.",
         "examples": [
           ["opening situation", "beginning"],
           ["reason for action", "cause"],
-          ["what followed", "effect"],
+          ["result of the action", "effect"],
           ["brief restatement", "summary"]
         ],
         "indicators": [
@@ -8708,8 +8741,8 @@
       {
         "guide": "Record the explanation a family gives for a name. Distinguish a circumstance of birth from a family belief about ancestry.",
         "examples": [
-          ["day of birth", "calendar link"],
-          ["second child", "birth order"],
+          ["families moving away from clan meetings", "migration"],
+          ["a child named for a journey", "birth circumstance"],
           ["belief in a returning ancestor", "reincarnation link"],
           ["reference to a deity", "religious link"]
         ],
@@ -8805,10 +8838,10 @@
         ]
       },
       {
-        "guide": "Practise a spoken argument with a local speaker, checking word tone. Record agreed findings in a group report.",
+        "guide": "In a group presentation, distinguish a recommendation from a finding. Listen for the tones your language uses to distinguish words. Support your preferred course of action with a reason.",
         "examples": [
-          ["purpose of discussion", "aim"],
-          ["what the group did", "method"],
+          ["I believe … followed by a reason", "persuasion"],
+          ["word pitch in context", "tone"],
           ["what the group learned", "findings"],
           ["proposed action", "recommendation"]
         ],
@@ -8837,7 +8870,8 @@
             "title": "Group reports",
             "objective": "Compose their own group report on some topical issues."
           }
-        ]
+        ],
+        "context": "Consider the language of a group presentation."
       },
       {
         "guide": "Choose the main claim and essential supporting points. Restate them within the given limit.",
@@ -8860,15 +8894,16 @@
             "title": "Sentence limits",
             "objective": "Summarise passages read in given number of sentences."
           }
-        ]
+        ],
+        "context": "You are shortening a report without losing its meaning."
       },
       {
         "guide": "Ask a fluent speaker to model a sentence with several modifiers. Mark which words describe the noun and which modify the action.",
         "examples": [
-          ["colour term describing cloth", "adjective"],
-          ["verb helping main verb", "auxiliary"],
-          ["word answering when", "time adverb"],
-          ["word answering how", "manner adverb"]
+          ["kɛse in dan kɛse", "adjective"],
+          ["tumi in Metumi kenkan", "helping verb"],
+          ["ɛnnɛ in Ɔbaa ha ɛnnɛ", "time adverb"],
+          ["ha in Ɔbaa ha ɛnnɛ", "place adverb"]
         ],
         "indicators": [
           {
@@ -8906,7 +8941,8 @@
             "title": "Drum speech and praise",
             "objective": "Explore drum language/appellations and war songs respectively."
           }
-        ]
+        ],
+        "context": "Compare praise poetry, drumming and ceremonial songs."
       }
     ]
   },
@@ -8990,10 +9026,10 @@
         ]
       },
       {
-        "guide": "Put ne and pas around the verb to express dislike. Before a vowel ne becomes n’.",
+        "guide": "To say you do not like something, place ne before aime and pas after it. Ne loses its vowel before aime, giving n’aime pas. Détester means to hate.",
         "examples": [
           ["J’aime lire", "I like reading"],
-          ["Je n’aime pas courir", "I dislike running"],
+          ["Je n’aime pas courir", "I do not like running"],
           ["Je préfère danser", "I prefer dancing"],
           ["J’adore le foot", "I love football"]
         ],
@@ -9324,8 +9360,8 @@
       {
         "guide": "Place à before a clock time. Use le lundi for a repeated Monday activity.",
         "examples": [
-          ["lundi", "Monday"],
-          ["le lundi", "on Mondays"],
+          ["Je pars lundi prochain", "I leave next Monday"],
+          ["Je joue le lundi", "I play on Mondays"],
           ["à huit heures", "at eight"],
           ["demain matin", "tomorrow morning"]
         ],
@@ -9661,7 +9697,7 @@
         ]
       },
       {
-        "guide": "Distinguish a departure time from an arrival time on a timetable.",
+        "guide": "Read the time beside départ to find when the journey starts and arrivée to see when it ends. En train and à pied tell you how a traveller gets there.",
         "examples": [
           ["départ", "departure"],
           ["arrivée", "arrival"],
@@ -9900,12 +9936,12 @@
         ]
       },
       {
-        "guide": "Use a present form of aller plus an infinitive for plans.",
+        "guide": "For the near future, put an infinitive after a present form of aller. For the simple future of jouer, add the ending directly to jouer. Venir changes its stem to viendr-.",
         "examples": [
           ["Je vais lire", "I am going to read"],
           ["Tu vas partir", "you are going to leave"],
-          ["Nous allons jouer", "we are going to play"],
-          ["Ils vont venir", "they are going to come"]
+          ["Nous jouerons demain", "we will play tomorrow"],
+          ["Ils viendront en mai", "they will come in May"]
         ],
         "indicators": [
           {
@@ -10026,7 +10062,7 @@
         "examples": [
           ["J’ai joué", "I played"],
           ["Elle est partie", "she left"],
-          ["Nous avons lu", "we read in the past"],
+          ["Nous avons lu hier", "we read yesterday"],
           ["Ils sont venus", "they came"]
         ],
         "indicators": [
@@ -10125,7 +10161,7 @@
         "examples": [
           ["Bonne année", "happy new year"],
           ["Bon voyage", "have a good trip"],
-          ["Bon courage", "best of luck with the effort"],
+          ["Bon courage", "keep going, you can do it"],
           ["Je souhaite réussir", "I wish to succeed"]
         ],
         "indicators": [
@@ -10158,9 +10194,9 @@
       {
         "guide": "Name a feeling with être or avoir and give a reason with parce que.",
         "examples": [
-          ["Je suis triste", "I am sad"],
+          ["Je suis triste parce que tu pars", "I am sad because you are leaving"],
           ["J’ai peur", "I am afraid"],
-          ["Je suis ravie", "I am delighted"],
+          ["Je suis ravie parce que tu es là", "I am delighted because you are here"],
           ["parce que", "because"]
         ],
         "indicators": [
@@ -10369,10 +10405,10 @@
       {
         "guide": "Listen to this account. Ama arrived at six with a basket. I think she was excited. Separate reported details from interpretation.",
         "examples": [
-          ["Ama", "person"],
           ["six", "arrival time"],
+          ["excitement", "speaker’s impression"],
           ["basket", "object"],
-          ["excitement", "speaker’s impression"]
+          ["Ama", "person"]
         ],
         "indicators": [
           {
@@ -10391,7 +10427,7 @@
         "context": "Listen to this account. Ama arrived at six with a basket. I think she was excited. Separate reported details from interpretation."
       },
       {
-        "guide": "Listen to the middle sound, not the spelling. A diphthong moves between vowel positions within one syllable.",
+        "guide": "Listen for the vowel sound in each word. The examples use a standard British pronunciation model. In a diphthong the vowel quality changes within one syllable.",
         "examples": [
           ["ship", "short /ɪ/"],
           ["sheep", "long /iː/"],
@@ -10422,10 +10458,10 @@
       {
         "guide": "Read this report. Heavy rain filled the drain so the path flooded. Workers cleared the drain the next day. Trace causes and predict a result.",
         "examples": [
-          ["heavy rain", "initial cause"],
-          ["flooded path", "effect"],
-          ["clearing the drain", "response"],
-          ["water may drain faster", "prediction"]
+          ["flooded path", "stated effect"],
+          ["water may drain faster", "prediction"],
+          ["Why did the path flood?", "question about a cause"],
+          ["so", "link introducing a result"]
         ],
         "indicators": [
           {
@@ -10458,10 +10494,10 @@
       {
         "guide": "Read the school report. The library gained 40 books and two shelves. It is now our finest room. Check opinions against details.",
         "examples": [
-          ["40 books", "stock increase"],
-          ["two shelves", "storage detail"],
           ["finest room", "judgement"],
-          ["library improvements", "central idea"]
+          ["two shelves", "evidence of extra storage"],
+          ["The library gained books and shelves.", "brief factual summary"],
+          ["library improvements", "central topic"]
         ],
         "indicators": [
           {
@@ -10564,12 +10600,12 @@
         "context": "Study the sentence. The boys ran quickly across town because rain threatened. Find each word’s function."
       },
       {
-        "guide": "An independent clause can stand alone. Join equal clauses with and, or introduce a condition with if.",
+        "guide": "Find the subject and predicate of each clause. An independent clause can stand alone. Join two complete clauses with “and” or introduce a condition with “if”.",
         "examples": [
-          ["Ama in Ama sings", "subject"],
-          ["sings in Ama sings", "predicate"],
-          ["Ama sings and Kojo dances", "compound sentence"],
-          ["If it rains, we will wait", "possible future condition"]
+          ["Ama in “Ama sings”", "subject"],
+          ["Ama sings and Kojo dances.", "compound sentence"],
+          ["when Ama sings", "dependent clause"],
+          ["If it rains, we will wait.", "possible future condition"]
         ],
         "indicators": [
           {
@@ -10604,7 +10640,7 @@
           ["The ball was kicked by Jo", "passive voice"],
           ["Jo said he was ready", "reported speech"],
           ["Are you ready?", "direct question"],
-          ["What a goal!", "exclamation"]
+          ["goal in “The striker scored a goal.”", "point scored in a match"]
         ],
         "indicators": [
           {
@@ -10741,7 +10777,7 @@
       {
         "guide": "Observe how meaning reaches the audience. Notice repeated initial consonant sounds when reading aloud.",
         "examples": [
-          ["labelled picture", "visual source"],
+          ["column headed “Mass in kg”", "measurement and unit"],
           ["tale told by an elder", "oral narrative"],
           ["published novel", "written prose"],
           ["busy bees buzz", "alliteration"]
@@ -10870,9 +10906,9 @@
         "guide": "Read the scene. Dark clouds rose and the wind rattled a loose shutter. Abena hurried indoors. Separate textual clues from forecasts.",
         "examples": [
           ["dark clouds", "visual detail"],
-          ["rattled", "sound clue"],
-          ["Abena hurried indoors", "stated action"],
-          ["rain may follow", "prediction"]
+          ["rain may follow", "prediction"],
+          ["Why did Abena hurry?", "question about motive"],
+          ["rattled", "clue to the sound made by the shutter"]
         ],
         "indicators": [
           {
@@ -10905,10 +10941,10 @@
       {
         "guide": "Kofi shared his last pencil with a newcomer. By Friday they studied together. Use the action to infer a theme and connect it to another story.",
         "examples": [
-          ["Kofi", "giver"],
-          ["pencil", "shared object"],
-          ["studying together", "later event"],
-          ["kindness can start friendship", "theme"]
+          ["Kofi", "person who helped"],
+          ["shared his last pencil", "evidence of generosity"],
+          ["kindness can start friendship", "theme"],
+          ["a similar tale about sharing food", "link with another story"]
         ],
         "indicators": [
           {
@@ -10939,12 +10975,12 @@
         "context": "Kofi shared his last pencil with a newcomer. By Friday they studied together. Use the action to infer a theme and connect it to another story."
       },
       {
-        "guide": "Find the base of a word and check how a suffix changes its job. Use related words to locate the topic of a paragraph.",
+        "guide": "Read the lines. Educators teach. They prepare educational materials. Their work supports education. Notice how the related words point to a central idea.",
         "examples": [
           ["educate", "base verb"],
-          ["education", "process noun"],
-          ["educator", "person noun"],
-          ["educational", "adjective"]
+          ["educator", "person who teaches"],
+          ["how teachers support learning", "central idea"],
+          ["educational", "adjective describing materials"]
         ],
         "indicators": [
           {
@@ -10970,7 +11006,7 @@
       {
         "guide": "Look for clues about number, comparison and time before choosing a form.",
         "examples": [
-          ["one child, several …", "children"],
+          ["one schoolchild, several …", "schoolchildren"],
           ["the pupil … scored", "who"],
           ["taller … me", "than"],
           ["tomorrow we … travel", "will"]
@@ -10979,7 +11015,7 @@
           {
             "code": "B8.3.1.1.1",
             "page": 86,
-            "title": "Irregular plurals",
+            "title": "Plural compound nouns",
             "objective": "Use an increasing range of singular and plural forms of compound nouns correctly and appropriately in sentences."
           },
           {
@@ -11040,7 +11076,7 @@
       {
         "guide": "Link ideas by meaning. Check whether a new sentence adds information, explains, contrasts or continues an event.",
         "examples": [
-          ["moreover", "addition"],
+          ["“request” in a business letter", "formal word choice"],
           ["however", "contrast"],
           ["for instance", "illustration"],
           ["afterwards", "sequence"]
@@ -11078,7 +11114,7 @@
           ["sharp smell", "sensory detail"],
           ["I believe we need change", "opinion"],
           ["litter blocks entry", "problem"],
-          ["install bins near the gate", "solution"]
+          ["visitor guide with a bin map", "information brochure"]
         ],
         "indicators": [
           {
@@ -11114,7 +11150,7 @@
           ["byline", "author credit"],
           ["speaker labels", "dialogue turns"],
           ["welcome to our guests", "speech opening"],
-          ["vertical axis label", "measured quantity"]
+          ["“Number of pupils” beside the vertical axis", "quantity being counted"]
         ],
         "indicators": [
           {
@@ -11146,7 +11182,7 @@
       {
         "guide": "Look at who speaks, how language is arranged and when events occur. A flashback interrupts chronological order.",
         "examples": [
-          ["four-line stanza", "quatrain"],
+          ["poem telling a story", "narrative poem"],
           ["long solo speech", "monologue"],
           ["a million years of waiting", "hyperbole"],
           ["return to an earlier scene", "flashback"]
@@ -11216,10 +11252,10 @@
       {
         "guide": "Listen to a campaign report. On Monday 30 pupils cleaned the park. Join them next week to keep it clean. Separate evidence from appeal.",
         "examples": [
-          ["Monday", "reported day"],
           ["30", "participant count"],
+          ["join them", "call to action"],
           ["park", "location"],
-          ["join them", "call to action"]
+          ["Monday", "reported day"]
         ],
         "indicators": [
           {
@@ -11240,10 +11276,10 @@
       {
         "guide": "Listen for /r/ and /l/ at the start of words. A cluster can have several consonants but no extra vowel beat.",
         "examples": [
-          ["right", "starts with /r/"],
           ["light", "starts with /l/"],
           ["street", "starts with /str/"],
-          ["paper", "two syllables with initial /p/"]
+          ["paper", "two syllables with stress on the first"],
+          ["right", "starts with /r/"]
         ],
         "indicators": [
           {
@@ -11269,9 +11305,9 @@
       {
         "guide": "Check who produced a message, what evidence is offered and whose perspective is missing.",
         "examples": [
-          ["author’s experience", "expertise"],
+          ["personal account written each day", "diary"],
           ["publication date", "currency"],
-          ["linked survey", "supporting source"],
+          ["spoken updates broadcast live", "radio news"],
           ["excluded interviewees", "missing voices"]
         ],
         "indicators": [
@@ -11302,12 +11338,12 @@
         ]
       },
       {
-        "guide": "Read two reports. Both record longer library queues before exams. One calls for more desks. Limit conclusions to the observations.",
+        "guide": "Read two reports. Both record longer library queues before exams. Just one calls for more desks. Limit conclusions to these observations.",
         "examples": [
-          ["longer queues", "shared finding"],
-          ["before exams", "time pattern"],
-          ["more desks", "proposal"],
-          ["queues may grow next exam", "prediction"]
+          ["queues may grow next exam", "prediction"],
+          ["queues tend to lengthen around exams in these reports", "limited generalisation"],
+          ["more desks", "proposal in one report only"],
+          ["some pupils may have to wait longer", "inference from the longer queues"]
         ],
         "indicators": [
           {
@@ -11335,15 +11371,15 @@
             "objective": "Read silently and answer more complex comprehension questions on texts /passages."
           }
         ],
-        "context": "Read two reports. Both record longer library queues before exams. One calls for more desks. Limit conclusions to the observations."
+        "context": "Read two reports. Both record longer library queues before exams. Just one calls for more desks. Limit conclusions to these observations."
       },
       {
         "guide": "Check a word’s meaning against its neighbours. Look for the picture or feeling a phrase creates.",
         "examples": [
+          ["I felt uneasy as the door creaked.", "reader response"],
           ["a sea of faces", "metaphor"],
-          ["as still as stone", "simile"],
-          ["the wind whispered", "personification"],
-          ["evidence supporting a claim", "justification"]
+          ["hypothesis", "proposed explanation to be tested"],
+          ["hot compared with scorching", "difference in intensity"]
         ],
         "indicators": [
           {
@@ -11373,11 +11409,11 @@
         ]
       },
       {
-        "guide": "In a summary keep the central event. Read this line. The small old bus broke down. Keep the phrasal verb together.",
+        "guide": "Read the report. The small old bus broke down. The trip was delayed. Summarise the cause and effect, then analyse how the bus and the fault are described.",
         "examples": [
+          ["A bus fault delayed the trip.", "objective summary"],
           ["the small old bus", "whole noun phrase"],
-          ["small", "size adjective"],
-          ["old", "age adjective"],
+          ["small before old", "size before age"],
           ["broke down", "stopped working"]
         ],
         "indicators": [
@@ -11406,7 +11442,7 @@
             "objective": "Use more complex phrasal verbs accurately in speech and writing."
           }
         ],
-        "context": "In a summary keep the central event. Read this line. The small old bus broke down. Keep the phrasal verb together."
+        "context": "Read the report. The small old bus broke down. The trip was delayed. Summarise the cause and effect, then analyse how the bus and the fault are described."
       },
       {
         "guide": "Find the main verb, then ask who or what the clause is about and which details can be removed.",
@@ -11441,14 +11477,15 @@
             "title": "Passive choices",
             "objective": "Use passive forms appropriately in speech and in writing."
           }
-        ]
+        ],
+        "context": "Identify the grammatical function in each example."
       },
       {
         "guide": "Use punctuation to show relationships. Keep a reported idea distinct from an example added by the writer.",
         "examples": [
           ["she explained that", "introduces reported speech"],
           ["well-known", "hyphenated adjective"],
-          ["an abrupt break in thought", "dash"],
+          ["“current” in “a strong river current”", "flow of water"],
           ["such as", "signals examples"]
         ],
         "indicators": [
@@ -11551,8 +11588,8 @@
       {
         "guide": "Research a topic and adapt the findings for different audiences. Track when events occur and who speaks.",
         "examples": [
-          ["list of sources", "references"],
           ["direct audience greeting", "speech opening"],
+          ["list of sources", "references"],
           ["instruction to actors", "stage direction"],
           ["ordered events", "plot sequence"]
         ],
@@ -11581,15 +11618,16 @@
             "title": "Plot comparisons",
             "objective": "Compare the sequence of events in autobiography, biography, narrative and drama."
           }
-        ]
+        ],
+        "context": "Review the features of speeches, research and drama."
       },
       {
         "guide": "A theme is a larger idea supported by details. Compare sensory images before drawing a conclusion across texts.",
         "examples": [
           ["scent of cocoa", "smell"],
-          ["rough rope", "touch"],
+          ["friendship survives distance in both stories", "shared theme"],
           ["bell ringing", "hearing"],
-          ["friendship survives distance", "theme"]
+          ["rough rope", "touch"]
         ],
         "indicators": [
           {
@@ -11752,7 +11790,7 @@
         "context": "Read each noun first alone and then with ال. Before a sun letter the sound of ل merges into the following consonant."
       },
       {
-        "guide": "Listen as a partner describes a classroom. Repeat each description as a question with هل and compare the intonation.",
+        "guide": "Read « الكتاب ثقيل » as a statement. Add هل at the start to ask « هل الكتاب ثقيل؟ ». Take turns listening and identifying questions about weight, size, weather and shapes.",
         "examples": [
           ["باب طويل", "tall door"],
           ["كتاب ثقيل", "heavy book"],
@@ -11798,9 +11836,9 @@
         ]
       },
       {
-        "guide": "Listen to the sentence نظفت مريم الفصل. Say who did the work and what changed. Add another action to the account.",
+        "guide": "Listen to a partner read « نَظَّفَتْ مريم الفصل ». Identify the person and the place. Why would النظافة be a suitable title? Add another action that fits it.",
         "examples": [
-          ["نظفت", "she cleaned"],
+          ["نَظَّفَتْ", "she cleaned"],
           ["مريم", "Maryam"],
           ["الفصل", "the classroom"],
           ["النظافة", "cleanliness"]
@@ -11841,9 +11879,9 @@
         "guide": "Choose the wish to fit the occasion. Practise the words of the greeting and a thankful reply.",
         "examples": [
           ["عيد مبارك", "blessed Eid"],
-          ["سنة سعيدة", "happy year"],
+          ["سنة جديدة سعيدة", "happy new year"],
           ["رحلة سعيدة", "happy journey"],
-          ["بالشفاء", "get well"]
+          ["أتمنى لك الشفاء", "I wish you a speedy recovery"]
         ],
         "indicators": [
           {
@@ -11855,12 +11893,12 @@
         ]
       },
       {
-        "guide": "Take turns greeting and responding. Match the time of day and observe respectful gestures used by the speakers.",
+        "guide": "Act out a welcome or farewell. Match your movement to the spoken greeting and choose a gesture respectful of local customs and personal space.",
         "examples": [
-          ["صباح الخير", "good morning"],
-          ["مساء الخير", "good evening"],
-          ["أهلاً", "welcome"],
-          ["مع السلامة", "goodbye"]
+          ["ابتسامة", "a smile"],
+          ["تلويح باليد", "a wave"],
+          ["إيماءة بالرأس", "a nod"],
+          ["مصافحة", "a handshake"]
         ],
         "indicators": [
           {
@@ -11901,12 +11939,12 @@
         ]
       },
       {
-        "guide": "Say the opening consonant clearly. Point to people and objects in a drawing of a home.",
+        "guide": "Say each syllable, keeping the final vowel short. Notice how moving from the lips to the tongue changes the consonant. Then try each with kasra and ḍamma.",
         "examples": [
-          ["أب", "father"],
-          ["أم", "mother"],
-          ["باب", "door"],
-          ["سرير", "bed"]
+          ["بَ", "ba"],
+          ["مَ", "ma"],
+          ["تَ", "ta"],
+          ["نَ", "na"]
         ],
         "indicators": [
           {
@@ -11915,7 +11953,8 @@
             "title": "Consonant practice",
             "objective": "Demonstrate the ability to produce the phonemic representation of Arabic consonants and vowels, and their various groupings."
           }
-        ]
+        ],
+        "context": "Say the syllable aloud and listen for the consonant."
       },
       {
         "guide": "Point to a body part and say its name, then add ي to indicate that it belongs to you.",
@@ -11958,12 +11997,12 @@
         ]
       },
       {
-        "guide": "Say the emotion with an appropriate expression and mime the action words for a partner.",
+        "guide": "Describe how a boy feels with هو and an adjective. Repeat with a girl as subject by using هي and the feminine form, as in هي سعيدة.",
         "examples": [
           ["سعيد", "happy"],
           ["حزين", "sad"],
-          ["اجلس", "sit down"],
-          ["قف", "stand up"]
+          ["خائف", "afraid"],
+          ["غاضب", "angry"]
         ],
         "indicators": [
           {
@@ -11992,12 +12031,12 @@
         ]
       },
       {
-        "guide": "Say the emotion with an appropriate expression and mime the action words for a partner.",
+        "guide": "Give one command to a male classmate and ask him to mime it. For a female listener change the ending, as in اجلسي.",
         "examples": [
-          ["سعيد", "happy"],
-          ["حزين", "sad"],
-          ["اجلس", "sit down"],
-          ["قف", "stand up"]
+          ["كُلْ", "eat"],
+          ["نَمْ", "sleep"],
+          ["اِجْلِسْ", "sit down"],
+          ["قِفْ", "stand up"]
         ],
         "indicators": [
           {
@@ -12156,15 +12195,16 @@
             "title": "Long vowel reading",
             "objective": "Demonstrate the ability to pronounce the result of combining long vowels with each consonant."
           }
-        ]
+        ],
+        "context": "Read each syllable and check the vowel length."
       },
       {
-        "guide": "A doubled vowel ending can add an n sound in connected reading. A shadda doubles the consonant.",
+        "guide": "Read the tanwīn endings aloud as if another word follows. Contrast the final n sound of each noun with the doubled b in the verb أَحَبَّ.",
         "examples": [
-          ["بٌ", "bun"],
-          ["بٍ", "bin"],
-          ["بًا", "ban"],
-          ["بَّ", "bba"]
+          ["كِتَابٌ", "kitābun"],
+          ["كِتَابٍ", "kitābin"],
+          ["كِتَابًا", "kitāban"],
+          ["أَحَبَّ", "aḥabba"]
         ],
         "indicators": [
           {
@@ -12214,15 +12254,16 @@
             "title": "Question and answer",
             "objective": "Demonstrate the skill of using the question-answer relationship strategy to improve the understanding of a text."
           }
-        ]
+        ],
+        "context": "Choose a question word to ask about a story."
       },
       {
         "guide": "Read ذهب علي إلى السوق بفرح. Locate the person, action, destination and feeling.",
         "examples": [
           ["علي", "Ali"],
-          ["ذهب", "went"],
+          ["ذَهَبَ", "he went"],
           ["السوق", "the market"],
-          ["فرح", "joy"]
+          ["فَرَح", "joy"]
         ],
         "indicators": [
           {
@@ -12262,7 +12303,8 @@
             "title": "Pronouns in sanitation texts",
             "objective": "Identify pronouns in a short passage on sanitation."
           }
-        ]
+        ],
+        "context": "Read the pronouns in a passage about keeping the school clean."
       },
       {
         "guide": "Read فاطمة تغسل يديها. هي تستعمل الصابون. Identify who uses the soap and how the pronoun links the two sentences.",
@@ -12279,7 +12321,8 @@
             "title": "Pronouns in health texts",
             "objective": "Explain what each pronoun refers to in a passage about health."
           }
-        ]
+        ],
+        "context": "Read “فاطمة تغسل يديها. هي تستعمل الصابون.”"
       },
       {
         "guide": "Read from right to left. Copy ب in different positions and check the single dot below.",
@@ -12359,7 +12402,7 @@
             "code": "B7.4.2.2.2",
             "page": 65,
             "title": "Written replies",
-            "objective": "Demonstrate ability to provide correct answers to questions from simple comprehension texts with familiar."
+            "objective": "Write correct answers to questions about simple texts that use familiar vocabulary."
           },
           {
             "code": "B7.4.3.1.1",
@@ -12391,7 +12434,8 @@
             "title": "Verb patterns",
             "objective": "Demonstrate understanding of the semi-complex verb forms and their sound patterns."
           }
-        ]
+        ],
+        "context": "Listen for differences in the vowels of the verb forms."
       },
       {
         "guide": "Have a partner dictate nouns. Keep the written ل even when the next consonant absorbs its sound.",
@@ -12423,12 +12467,12 @@
         ]
       },
       {
-        "guide": "Sort the words you hear by household action, food or clothing.",
+        "guide": "Listen as a partner reads « أغسل الصحون وأكنس الغرفة ». Name the two chores. Swap roles and change the objects to make a new list of duties.",
         "examples": [
           ["غسل الصحون", "washing dishes"],
-          ["تفاح", "apples"],
-          ["جزر", "carrots"],
-          ["قميص", "shirt"]
+          ["غسل الملابس", "washing clothes"],
+          ["كنس الغرفة", "sweeping the room"],
+          ["مسح الأثاث", "wiping furniture"]
         ],
         "indicators": [
           {
@@ -12457,12 +12501,12 @@
         ]
       },
       {
-        "guide": "Sort the words you hear by household action, food or clothing.",
+        "guide": "A partner reads « اشتريت قميصًا وبصلًا ». Say which purchase belongs in a kitchen and which in a wardrobe. Repeat with different items.",
         "examples": [
-          ["غسل الصحون", "washing dishes"],
-          ["تفاح", "apples"],
-          ["جزر", "carrots"],
-          ["قميص", "shirt"]
+          ["بَصَل", "onions"],
+          ["تُفَّاح", "apples"],
+          ["تَنُّورَة", "skirt"],
+          ["قَمِيص", "shirt"]
         ],
         "indicators": [
           {
@@ -12521,7 +12565,7 @@
             "code": "B8.1.2.3.3",
             "page": 72,
             "title": "Predicting a story",
-            "objective": "Predict and connect the main ideas of a story told by the teacher or taken from an audio-visual."
+            "objective": "Predict and connect the main ideas of a story told by the teacher or taken from an audiovisual source."
           },
           {
             "code": "B8.1.2.3.4",
@@ -12591,7 +12635,7 @@
             "code": "B8.2.1.2.3",
             "page": 78,
             "title": "Substitution practice",
-            "objective": "Incorporate modelled structures to produce ten s one home activity."
+            "objective": "Use modelled structures to produce ten sentences about one favourite class activity and one home activity."
           }
         ]
       },
@@ -12600,7 +12644,7 @@
         "examples": [
           ["كرة", "ball"],
           ["لاعب", "player"],
-          ["مرمى", "goal mouth"],
+          ["مرمى", "goal on the pitch"],
           ["حكم", "referee"]
         ],
         "indicators": [
@@ -12636,12 +12680,12 @@
         ]
       },
       {
-        "guide": "Extend a word list by naming each school place and what happens there. Try the frame أذهب إلى followed by a destination.",
+        "guide": "Tell a partner what happened at a school show. Use ثم to connect two actions in time. Add a sentence naming each performer or describing the audience.",
         "examples": [
-          ["الفصل", "classroom"],
-          ["الملعب", "playing field"],
-          ["المختبر", "laboratory"],
-          ["المكتبة", "library"]
+          ["بدأ العرض", "the show began"],
+          ["غنّى التلاميذ", "the pupils sang"],
+          ["صفّق الجمهور", "the audience applauded"],
+          ["انتهى الحفل", "the celebration ended"]
         ],
         "indicators": [
           {
@@ -12725,7 +12769,7 @@
         "guide": "Recite الوقت من ذهب and explain why it compares time with gold. Suggest one way to use time well.",
         "examples": [
           ["الوقت", "time"],
-          ["ذهب in this proverb", "gold"],
+          ["ذَهَبٌ", "gold"],
           ["ثمِين", "precious"],
           ["حكمة", "wisdom"]
         ],
@@ -12800,7 +12844,8 @@
             "title": "Reading patterns",
             "objective": "Demonstrate understanding of the semi-complex verb forms and their sound patterns."
           }
-        ]
+        ],
+        "context": "Compare consonant sounds and marks for doubled letters."
       },
       {
         "guide": "Read النظافة مهمة. Then scan a hygiene notice for supplies and actions. Use repeated nouns to identify the subject.",
@@ -12827,7 +12872,7 @@
             "code": "B8.3.2.1.3",
             "page": 90,
             "title": "Choosing a strategy",
-            "objective": "Show the appropriate comprehension strategies to use, demonstrating why, when and howto apply them."
+            "objective": "Show the appropriate comprehension strategies to use, demonstrating why, when and how to apply them."
           },
           {
             "code": "B8.3.2.1.4",
@@ -12873,12 +12918,12 @@
         ]
       },
       {
-        "guide": "Look for labels that organise an explanation. Link each heading to the details it introduces.",
+        "guide": "Read « انقطع الماء يوم السبت. أصلح العامل الأنبوب يوم الأحد فعاد الماء ». Connect the dates to decide how long the interruption lasted. Which repair solved the problem?",
         "examples": [
-          ["مشكلة", "problem"],
-          ["سبب", "cause"],
-          ["نتيجة", "result"],
-          ["حل", "solution"]
+          ["انقطع الماء", "the water supply stopped"],
+          ["الأنبوب", "the pipe"],
+          ["أصلح العامل", "the worker repaired"],
+          ["عاد الماء", "the water supply returned"]
         ],
         "indicators": [
           {
@@ -12891,7 +12936,7 @@
             "code": "B8.3.4.1.2",
             "page": 95,
             "title": "Extracting information",
-            "objective": "Demonstrate the ability to elicit information from the text in order to extract lessonsor conclusions."
+            "objective": "Demonstrate the ability to elicit information from the text in order to extract lessons or conclusions."
           }
         ]
       },
@@ -12945,7 +12990,8 @@
             "title": "Ghanaian connections",
             "objective": "Identify similarities between Arabian and Ghanaian cultural practices."
           }
-        ]
+        ],
+        "context": "Consider the vocabulary of welcoming a guest."
       },
       {
         "guide": "Compare print and handwriting. Identify the script, then copy the letter shapes and vowel marks separately.",
@@ -13101,7 +13147,7 @@
             "code": "B9.1.1.1.2",
             "page": 108,
             "title": "Dialogue recall",
-            "objective": "Recognise and recall main points in a short dialogue and use the model in personal."
+            "objective": "Recognise and recall the main points in a short dialogue and use the model in personal conversation."
           },
           {
             "code": "B9.1.1.1.3",
@@ -13197,7 +13243,7 @@
         "examples": [
           ["سوق", "market"],
           ["بائع", "seller"],
-          ["مشتري", "buyer"],
+          ["المشتري", "the buyer"],
           ["سعر", "price"]
         ],
         "indicators": [
@@ -13459,7 +13505,7 @@
             "code": "B9.3.1.1.3",
             "page": 126,
             "title": "Difficult combinations",
-            "objective": "Show reading skills in articulating rare combinations of letters and their representative."
+            "objective": "Read uncommon combinations of letters aloud, pronouncing the sounds they represent."
           }
         ]
       },
@@ -13507,7 +13553,8 @@
             "title": "Tense clues",
             "objective": "Demonstrate knowledge of verb tenses in reading of a semi vowelized script by identifying the verb in perfect tense and pointing out person/gender/number."
           }
-        ]
+        ],
+        "context": "Look at the ending of the past-tense verb."
       },
       {
         "guide": "Read the command and look at its ending. An imperative addresses the listener directly.",
@@ -13581,7 +13628,7 @@
             "code": "B9.3.4.2.3",
             "page": 134,
             "title": "Author purpose",
-            "objective": "Explain how an author uses words to express literal and figurative meanings."
+            "objective": "Explain how a writer uses words to convey literal or allegorical meanings."
           }
         ]
       },
@@ -13724,8 +13771,8 @@
         "examples": [
           ["shared target", "team goal"],
           ["first test result", "baseline"],
-          ["repeated effort over time", "endurance"],
-          ["local game rules", "cultural knowledge"]
+          ["minutes of continuous walking", "duration of aerobic activity"],
+          ["repeated controlled muscular effort", "muscular endurance"]
         ],
         "indicators": [
           {
@@ -13743,7 +13790,7 @@
           {
             "code": "B7.2.2.2.1",
             "page": 43,
-            "title": "Traditional activities",
+            "title": "Sustained activity and personal goals",
             "objective": "Perform a variety of traditional and global activities for personal fitness development/improvement, cardiorespiratory fitness, decision-making and goal setting."
           },
           {
@@ -13758,9 +13805,9 @@
         "guide": "Observe posture and control during a teacher-led demonstration. Select a measure that matches the performance.",
         "examples": [
           ["joint range", "flexibility"],
-          ["steady position", "balance"],
-          ["sprint time", "speed measure"],
-          ["distance from centre", "target accuracy"]
+          ["time over a fixed sprint distance", "speed comparison"],
+          ["distance from target centre", "accuracy measure"],
+          ["steady position", "balance"]
         ],
         "indicators": [
           {
@@ -13784,10 +13831,10 @@
         ]
       },
       {
-        "guide": "Choose a decision that fits the rules. Practise non-contact movement under supervision and respect the stop signal.",
+        "guide": "Compare how players make decisions under different rules. In supervised non-contact practice, follow the stop signal immediately.",
         "examples": [
           ["volleyball", "send ball over net"],
-          ["football", "move ball towards goal"],
+          ["football attack", "move ball towards goal"],
           ["martial arts bow", "respect"],
           ["referee stop signal", "end action immediately"]
         ],
@@ -13984,10 +14031,10 @@
       {
         "guide": "Describe an activity by its movement, duration and effort. Compare your own records over time with a teacher.",
         "examples": [
-          ["steps per beat", "rhythmic pattern"],
-          ["minutes active", "duration"],
-          ["perceived effort", "intensity"],
-          ["repeated muscular contractions", "muscular endurance"]
+          ["turn taking in a partner game", "social interaction"],
+          ["steps coordinated with the beat", "rhythmic pattern"],
+          ["repeated muscular contractions", "muscular endurance"],
+          ["sustained brisk walking", "cardiorespiratory endurance"]
         ],
         "indicators": [
           {
@@ -14014,15 +14061,16 @@
             "title": "Cardiorespiratory endurance",
             "objective": "Participate in cardiorespiratory strength and endurance activities at varying levels of challenge or difficulty."
           }
-        ]
+        ],
+        "context": "Compare the demands of different activities in a PE circuit."
       },
       {
         "guide": "Choose a performance cue and observe a partner during a supervised drill. Give feedback on one visible action.",
         "examples": [
           ["steady single-leg stance", "balance"],
           ["range at a joint", "flexibility"],
-          ["controlled jump finish", "landing"],
-          ["moving to receive a pass", "creating space"]
+          ["moving to receive a pass", "creating a passing option"],
+          ["controlled jump finish", "landing"]
         ],
         "indicators": [
           {

@@ -29,16 +29,29 @@ function activity(subject: string, code: string, objective: string) {
     return 'Give two examples in the Ghanaian language you study. Check local spelling, tone and usage with a fluent speaker.';
   if (subject === 'Mathematics')
     return 'Show your working for one example. Change a value or condition and check the new result by a second method.';
-  if (subject === 'Physical Education and Health' || /workshop|tools|cook|injur/i.test(objective))
+  if (subject === 'Physical Education and Health') {
+    if (/injur|first aid/i.test(objective))
+      return 'Study a fictional incident with your teacher. Identify a hazard, explain how to stop further harm and state when to get help from a trained adult.';
+    if (/wrestl|martial|archery/i.test(objective))
+      return 'Observe a teacher-approved example. Identify a safety rule and explain how the group should respond to a stop signal. Discuss the movements without contact or equipment.';
+    if (/diet|water|nutri|food/i.test(objective))
+      return 'Compare two choices for a fictional pupil on a sports day. Give a reason for each choice using the lesson.';
+    return 'With a teacher, plan a movement activity. Explain how you would adapt it for different abilities and check that the space is safe.';
+  }
+  if (subject === 'Career Technology' && /workshop|tools|cook|injur/i.test(objective))
     return 'Plan a supervised demonstration with your teacher. Identify one risk and explain how to keep the group safe.';
   if (subject === 'Creative Arts and Design' || subject === 'Career Technology')
     return 'Sketch or rehearse your own version. Ask a partner for feedback and explain one change you would make.';
   if (subject === 'Computing')
     return 'Use sample data or a labelled sketch. Walk a partner through your choices and show how to check the result.';
+  if (subject === 'English Language' && /listen/i.test(objective))
+    return 'Ask a partner to read a short passage aloud twice. Report two details you heard and explain how they support your interpretation.';
   if (subject === 'English Language')
     return 'Create a short example for a school audience. Explain two language choices and improve one after feedback.';
   if (subject === 'Science')
     return 'Draw a labelled model or comparison table. Use it to make a prediction and explain what evidence would support it.';
+  if (subject === 'Social Studies' && strand === '6')
+    return 'Place two events on a timeline. Use a source to check the dates and explain how one event affected the next.';
   return 'Give a local example and compare it with a different viewpoint. Explain what evidence supports your conclusion.';
 }
 
@@ -62,7 +75,7 @@ for (const { subject, strands, topics } of curriculum) {
         content_standard: code.slice(0, code.lastIndexOf('.')),
         source_page: page,
         sourceNotes: [
-          guide,
+          context && !guide.includes(context) ? `${guide} ${context}` : guide,
           ...matches.slice(focus),
           ...matches.slice(0, focus),
           task,
@@ -86,7 +99,7 @@ for (const { subject, strands, topics } of curriculum) {
           id: questionId,
           type: 'mcq',
           difficulty: n < 3 ? 1 : 2,
-          stem: [title, context, prompt].filter(Boolean).join(' · '),
+          stem: `${subject} · ${context ? context + ' ' : ''}${prompt}`,
           options: order.map((i) => choices[i]),
           answer: order.indexOf(correct),
           explanation: `${why}. ${guide}`,
@@ -98,7 +111,12 @@ for (const { subject, strands, topics } of curriculum) {
       check(
         3,
         `Which two answers go with “${clues[other]}” and “${clues[focus]}”, in that order?`,
-        values.map((value, i) => `${value} • ${values[(i + 2) % 4]}`),
+        // Require both matches. Each correct half also occurs in a distractor.
+        values.map((_, i) => {
+          const left = i === other || i === last ? other : last;
+          const right = i === other || i === focus ? focus : next;
+          return `${values[left]} • ${values[right]}`;
+        }),
         other,
         matches[other] + ' and ' + matches[focus],
       );
@@ -113,11 +131,13 @@ for (const { subject, strands, topics } of curriculum) {
         ...base,
         id: id + '-task',
         difficulty: 3,
-        type: /listen|speak|\boral|recit|conversation|pronounc/i.test(title + ' ' + objective)
-          ? 'oral'
-          : /demonstrat|sketch|rehearse|walk a partner/i.test(task)
-            ? 'practical'
-            : 'written',
+        type:
+          (subject === 'Arabic' && Number(code.split('.')[1]) <= 2) ||
+          /listen|speak|\boral|recit|conversation|pronounc/i.test(title + ' ' + objective)
+            ? 'oral'
+            : /demonstrat|sketch|rehearse|walk a partner|movement activity/i.test(task)
+              ? 'practical'
+              : 'written',
         stem: `${title} · ${objective} ${task}`,
         rubric: {
           criteria: [
