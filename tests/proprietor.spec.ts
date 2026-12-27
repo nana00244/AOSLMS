@@ -82,6 +82,9 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
   await click('Create group');
   await click('Register school');
   await fill('School name', 'Demo Basic');
+  const preview = await page.locator('.gp-url').allTextContents();
+  expect(preview[0]).toContain('/s/demo-basic/');
+  expect(preview[1]).toBe(preview[0] + '/sign-in');
   await fill('District or municipality', 'Tema');
   await fill('Town or address', 'Community One');
   await click('Continue');
@@ -91,12 +94,33 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
   await fill('Phone number', '0240000000');
   await fill('Contact email', 'school@example.com');
   await click('Continue');
+  await click('Classes');
+  await expect(page.getByLabel('Classes', { exact: true })).toHaveValue('JHS 1, JHS 2');
+  await click('Continue');
+  await click('Continue');
+  await expect(page.locator('.gp-url')).toHaveText(preview);
   await page.getByRole('checkbox').check({ timeout: 5000 });
   await click('Create school');
-  await expect(page.getByRole('link', { name: /Open LMS/ })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /Open LMS/ })).toHaveAttribute('href', preview[1]);
+  await expect(page.getByRole('link', { name: 'School website' })).toHaveAttribute(
     'href',
-    new RegExp(school!.id + '#/$'),
+    preview[0],
   );
+  expect(preview[0]).toMatch(new RegExp('/' + school!.id + '$'));
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (value: string) => {
+          document.body.dataset.copied = value;
+        },
+      },
+    }),
+  );
+  await click('Copy sign-in link');
+  await expect(page.locator('body')).toHaveAttribute('data-copied', preview[1]);
+  await click('Copy school website');
+  await expect(page.locator('body')).toHaveAttribute('data-copied', preview[0]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await click('Activate first administrator');
   await fill('Administrator name', 'Demo Head');
   await fill('School username', 'head.teacher');
@@ -125,6 +149,56 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
   await click('Schools');
   await expect(page.getByText('One-time invitation')).toHaveCount(0);
   expect(actions).toContain('register');
+});
+test('Proprietor can find schools with identical names and share the right address', async ({
+  page,
+}) => {
+  await mockWorkspace(page);
+  const campuses = ['Tema', 'Ada', 'Keta'].map((district, i) => ({
+    id: crypto.randomUUID(),
+    name: 'Élan & Co.',
+    kind: 'hosted',
+    active: i !== 2,
+    adminReady: i === 0,
+    learners: 0,
+    setup: {
+      district,
+      region: 'Greater Accra',
+      address: district,
+      year: '2026/2027',
+      term: 1,
+      classes: ['Basic 1'],
+    },
+  }));
+  await page.route('**/functions/v1/proprietor', (route) =>
+    route.fulfill({
+      json: {
+        id: 'g',
+        role: 'Owner',
+        name: 'Demo Group',
+        campuses,
+        access: [],
+        events: [],
+        reports: [],
+      },
+    }),
+  );
+  await page.goto('/#/proprietor');
+  const links = page.getByRole('link', { name: 'School website' });
+  await expect(links).toHaveCount(2);
+  const filter = page.getByLabel('Find a school');
+  for (const school of campuses.slice(0, 2)) {
+    await filter.fill(school.setup.district.toLowerCase());
+    await expect(links).toHaveCount(1);
+    const path = '/s/elan-co/' + school.id;
+    expect(await links.getAttribute('href')).toContain(path);
+    expect(await page.getByRole('link', { name: /Open LMS/ }).getAttribute('href')).toContain(
+      path + '/sign-in',
+    );
+  }
+  await filter.fill('Keta');
+  await expect(page.getByText('Paused')).toBeVisible();
+  await expect(links).toHaveCount(0);
 });
 test('Proprietor campus lead cannot see group controls or use the school workspace', async ({
   page,
@@ -390,7 +464,14 @@ test('Proprietor public campus address keeps the website and authentication scho
   await page.goto('/?school=' + id + '#/school');
   await expect(page.getByText('Hello from Adom').first()).toBeVisible();
   await expect(page.locator('body')).not.toContainText('Ayisatu Owen');
-  await page.goto('/?school=' + id + '#/');
+  const url = '/s/adom-demo/' + id;
+  await page.goto(url);
+  await expect(page.getByText('Hello from Adom').first()).toBeVisible();
+  await page.locator('.school-lms').click();
+  await expect(page).toHaveURL(url + '/sign-in');
+  await page.getByRole('link', { name: 'School website' }).click();
+  await expect(page).toHaveURL(url);
+  await page.goto(url + '/sign-in');
   await page.getByLabel('School username').fill('head');
   await page.getByLabel('Password', { exact: true }).fill('test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

@@ -1,24 +1,118 @@
+/* Hallmark · theme: school white and blue · redesign: restyle · genre: editorial · surface: absolute · posture: navy headings and blue actions · v2.0.0 */
 .gp-links {
   display: grid;
   gap: 12px;
   grid-template-columns: minmax(0, 1fr);
   margin: 12px 0;
 }
-.gp-links summary {
-  cursor: pointer;
-  color: #12615e;
-  font-weight: 600;
+.gp-addresses {
+  padding: 0 var(--space-md);
+  background: var(--school-blue-tint);
+  border-radius: 10px;
+  color: var(--school-navy);
+  font-size: var(--text-sm);
 }
-.gp-links code {
-  background: #edf5f8;
-  padding: 10px;
-  border-radius: 6px;
+.gp-addresses > div {
+  padding: var(--space-sm) 0;
+}
+.gp-addresses > div + div {
+  border-top: 1px solid var(--school-blue-rule);
+}
+.gp-addresses small {
+  display: block;
+  padding-bottom: var(--space-sm);
+}
+.gp-address-heading,
+.gp-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+.gp-address-heading :is(a, button),
+.gp-steps button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--school-blue-hover);
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 40px;
+  cursor: pointer;
+}
+.gp-address-heading button {
+  padding-inline: var(--space-xs);
+}
+.gp-address-heading button:hover,
+.gp-steps button:hover {
+  text-decoration: underline;
+}
+.gp-url {
+  display: block;
+  user-select: all;
+  color: var(--school-blue-muted);
+  line-height: 1.5;
+}
+.gp-search {
+  margin: var(--space-md) 0;
+  color: var(--school-blue-muted);
+}
+.gp-search input {
+  width: min(100%, 420px);
+  min-height: 44px;
+  padding: var(--space-sm);
+  border: 1px solid var(--school-blue-field);
+  border-radius: 8px;
+  background: var(--school-white);
+  color: var(--school-navy);
+  font: inherit;
+}
+.gp .gp-directory {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr));
+  align-items: start;
+}
+.gp-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2xs);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.gp-steps li {
+  text-align: center;
+  line-height: 40px;
+  border-bottom: 3px solid var(--school-blue-rule);
+  color: var(--school-blue-muted);
+}
+.gp-steps [aria-current],
+.gp-steps li:has(button) {
+  border-color: var(--school-blue);
+}
+.gp-steps [aria-current] {
+  color: var(--school-navy);
+  font-weight: 700;
+  background: var(--school-blue-tint);
+}
+.gp-form h2[tabindex] {
+  scroll-margin-top: 135px;
+  outline: none;
+}
+.gp :is(button, input, a):focus-visible {
+  outline: 3px solid var(--school-blue);
+  outline-offset: 3px;
 }
 .gp {
-  background: #f3f7fb;
-  color: #183650;
+  --navy: var(--school-blue);
+  background: var(--school-blue-tint);
+  color: var(--school-navy);
   min-height: 100dvh;
-  padding: clamp(14px, 3vw, 44px);
+  padding: clamp(12px, 3vw, 44px);
   overflow-wrap: anywhere;
 }
 .gp-wrap {
@@ -36,7 +130,7 @@
 .gp-form,
 .gp-narrow {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
 .gp-brand,
@@ -50,13 +144,13 @@
 }
 .gp-brand {
   font-size: 20px;
-  color: #133963;
+  color: var(--school-navy);
   font-weight: 800;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 .gp-brand span {
-  border-left: 1px solid #acbecf;
-  padding-left: 14px;
+  border-left: 1px solid var(--school-blue-rule);
+  padding-left: 16px;
   font-weight: 500;
   font-size: 16px;
 }
@@ -66,10 +160,10 @@
   justify-content: space-between;
 }
 .gp-hero {
-  background: linear-gradient(115deg, #112e55, #105b69);
-  color: white;
+  background: var(--school-navy);
+  color: var(--school-white);
   border-radius: 18px;
-  padding: clamp(18px, 4vw, 40px);
+  padding: clamp(20px, 3vw, 32px);
   margin-bottom: 24px;
 }
 .gp .gp-hero h1,
@@ -77,33 +171,44 @@
 .gp .gp-hero p {
   color: inherit;
 }
+.gp button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.gp-address-heading button:active,
+.gp-steps button:active {
+  background: var(--school-blue-soft);
+}
+.gp h1,
+.gp h2 {
+  text-wrap: balance;
+}
 .gp h1 {
   font-size: clamp(25px, 3vw, 35px);
   margin: 8px 0;
 }
 .gp h2 {
   font-size: 21px;
-  margin: 10px 0;
+  margin: 12px 0;
 }
 .gp h3 {
   font-size: 18px;
 }
 .gp p {
-  color: #4d667e;
+  color: var(--school-blue-muted);
   line-height: 1.55;
-  margin: 10px 0;
+  margin: 12px 0;
 }
 .gp small {
   font-weight: 650;
-  color: #136762;
+  color: var(--school-blue-hover);
 }
 .gp-box {
-  border: 1px solid #dae5ee;
+  border: 1px solid var(--school-blue-rule);
   border-radius: 16px;
-  background: white;
+  background: var(--school-white);
   padding: clamp(16px, 2.5vw, 28px);
   min-width: 0;
-  box-shadow: 0 4px 12px #224c7806;
 }
 .gp-box .gp-box {
   margin-top: 16px;
@@ -111,18 +216,13 @@
 .gp-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
-  gap: 18px;
+  gap: 16px;
 }
 .gp-narrow,
 .gp-form {
   width: 100%;
   max-width: 620px;
   margin: 16px auto;
-}
-.gp progress {
-  width: 100%;
-  accent-color: #12776f;
-  height: 9px;
 }
 .gp .gp-row {
   margin: 8px 0;
@@ -136,17 +236,17 @@
 }
 .gp .gp-item {
   padding: 16px 0;
-  border-top: 1px solid #dce6ee;
+  border-top: 1px solid var(--school-blue-rule);
   margin-top: 12px;
 }
 .gp .gp-item :is(input, select) {
   max-width: 100%;
   width: 210px;
-  padding: 10px;
+  padding: 12px;
   border-radius: 8px;
-  border: 1px solid #b5c7d7;
-  background: white;
-  color: #183650;
+  border: 1px solid var(--school-blue-field);
+  background: var(--school-white);
+  color: var(--school-navy);
 }
 .gp :is(input, select, textarea, .field, .btn, .gp-row, .gp-item > *) {
   min-width: 0;
@@ -161,12 +261,12 @@
   padding: 16px;
   border-radius: 12px;
   margin: 12px 0;
-  background: #def5ef;
-  color: #104943;
+  background: var(--school-white);
+  color: var(--color-success);
 }
 .gp [role='alert'] {
-  background: #fff0ec;
-  color: #97251c;
+  background: var(--school-white);
+  color: var(--color-error);
 }
 .gp code {
   user-select: all;

@@ -26,7 +26,7 @@ export function PublicSchool() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [starter] = useState(() => normalizeSchoolSite(undefined, schoolName));
   const site = admin ? saved : published || starter;
-  const path = pathname.replace(/\/+$/, '');
+  const path = pathname === '/' ? '/school' : pathname.replace(/\/+$/, '');
   const pageKey = Object.keys(site.pages).find(
     (key) => schoolPagePath(key) === path || (key !== 'home' && path === '/school/' + key),
   );

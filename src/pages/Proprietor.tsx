@@ -179,6 +179,18 @@ function Portal({ account }: { account: Account }) {
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [mfa, setMfa] = useState(false);
+  const [query, setQuery] = useState('');
+  const [recent, setRecent] = useState<string>();
+  const campuses =
+    home?.campuses.filter((c) =>
+      [
+        c.name,
+        ...(c.kind === 'hosted'
+          ? [c.setup.district, c.setup.region, c.setup.address]
+          : [c.setup.site]),
+      ].some((value) => value.toLowerCase().includes(query.trim().toLowerCase())),
+    ) ?? [];
+  if (recent) campuses.sort((a, b) => Number(b.id === recent) - Number(a.id === recent));
   const dirty = useRef(false),
     locked = useRef(false);
   const [, render] = useState(0);
@@ -235,7 +247,11 @@ function Portal({ account }: { account: Account }) {
     setHome(data.setup ? undefined : data);
     return data as Home;
   }
-  async function done(msg: string) {
+  async function done(msg: string, schoolId?: string) {
+    if (schoolId) {
+      setQuery('');
+      setRecent(schoolId);
+    }
     change({ view: 'Schools' }, true);
     await refresh();
     setNotice(msg);
@@ -672,23 +688,38 @@ function Portal({ account }: { account: Account }) {
                     </p>
                   </section>
                 )}
-                <div className="gp-grid">
-                  {home.campuses.map((c) => (
+                {(home.campuses.length > 1 || query) && (
+                  <div className="gp-search">
+                    <input
+                      type="search"
+                      aria-label="Find a school"
+                      value={query}
+                      placeholder="Find a school by name or location"
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                    <span role="status">
+                      {campuses.length} of {home.campuses.length} schools
+                    </span>
+                  </div>
+                )}
+                <div className="gp-grid gp-directory">
+                  {campuses.map((c) => (
                     <article className="gp-box" key={c.id}>
                       <div className="gp-row gp-between">
                         <Landmark />
                         <small>
                           {c.active
                             ? c.kind === 'hosted'
-                              ? 'Hosted school'
+                              ? c.adminReady === false
+                                ? 'First administrator needed'
+                                : c.adminReady
+                                  ? 'Administrator active'
+                                  : 'Hosted school'
                               : 'Report only'
                             : 'Paused'}
                         </small>
                       </div>
                       <h2>{c.name}</h2>
-                      {c.kind === 'hosted' && c.active && online && (
-                        <CampusLinks {...actions} school={c} lead={lead} />
-                      )}
                       {c.kind === 'hosted' ? (
                         <>
                           <p>
@@ -697,9 +728,13 @@ function Portal({ account }: { account: Account }) {
                             {c.setup.year} · Term {c.setup.term}
                           </p>
                           <p>
-                            <UsersRound size={15} /> {c.learners} learners ·{' '}
-                            {c.setup.classes.length} classes
+                            <UsersRound size={15} /> {c.learners}{' '}
+                            {c.learners === 1 ? 'learner' : 'learners'} · {c.setup.classes.length}{' '}
+                            {c.setup.classes.length === 1 ? 'class' : 'classes'}
                           </p>
+                          {c.active && online && (
+                            <CampusLinks {...actions} school={c} lead={lead} />
+                          )}
                         </>
                       ) : (
                         <p>

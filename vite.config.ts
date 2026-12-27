@@ -110,8 +110,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== BASE.origin) return;
-  const navigation = request.mode === 'navigate' && (url.pathname === BASE.pathname || url.pathname === new URL(INDEX).pathname);
-  const school = url.searchParams.has('school');
+  const hosted = url.pathname === '/s' || url.pathname.startsWith('/s/');
+  const navigation = request.mode === 'navigate' && (hosted || url.pathname === BASE.pathname || url.pathname === new URL(INDEX).pathname);
+  const school = hosted || url.searchParams.has('school');
   url.search = '';
   url.hash = '';
   if (!navigation && !KNOWN.has(url.href)) return;

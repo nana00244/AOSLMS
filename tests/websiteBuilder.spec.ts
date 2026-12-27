@@ -174,6 +174,16 @@ test('ambiguous school addresses never load a workspace or the primary site', as
     await page.goto('/?' + query + '#/school');
     await expect(page.getByRole('alert')).toContainText('Invalid school address');
   }
+  const id = crypto.randomUUID();
+  for (const path of [
+    '/s/demo',
+    '/s/demo/no-id',
+    '/s/demo/' + id + '/wrong',
+    '/s/demo/' + id + '?school=' + crypto.randomUUID(),
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole('alert')).toContainText('Invalid school address');
+  }
   expect(calls).toEqual([]);
 });
 

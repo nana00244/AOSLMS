@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { initials, type SchoolWebsiteBlock, type SchoolWebsiteContent } from '../data';
 import { schoolPagePath, schoolDirectory, contrastingInk } from '../schoolWebsiteModel';
-import { primarySchool, schoolAccent } from '../currentSchool';
+import { primarySchool, schoolAccent, schoolPath } from '../currentSchool';
 import { SectionElements } from './SectionElements';
 import { WebsiteMedia } from './WebsiteMedia';
 import { SchoolCarousel } from './SchoolCarousel';
@@ -62,6 +62,12 @@ function SiteLink({
 }) {
   const href = schoolLinkDestination(to);
   if (!href) return <span className={props.className}>{children}</span>;
+  if (schoolPath && href === '/')
+    return (
+      <a {...props} href={schoolPath + '/sign-in'}>
+        {children}
+      </a>
+    );
   return href.startsWith('/') ? (
     <Link {...props} to={href}>
       {children}

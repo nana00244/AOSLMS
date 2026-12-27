@@ -499,8 +499,8 @@ export function UsersPage() {
             <p>
               These usernames work only at this school. Share this address with staff and learners.
             </p>
-            <a href={schoolUrl(campusId)} style={{ overflowWrap: 'anywhere' }}>
-              {schoolUrl(campusId)}
+            <a href={schoolUrl(campusId, data.settings.name)} style={{ overflowWrap: 'anywhere' }}>
+              {schoolUrl(campusId, data.settings.name)}
             </a>
           </div>
         ) : isSupabaseConfigured ? (

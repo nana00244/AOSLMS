@@ -4,6 +4,61 @@ import { download } from '../store';
 import type { Actions } from './School';
 import type { Campus, Records } from './model';
 import { schoolUrl } from '../currentSchool';
+import { Copy, ExternalLink } from 'lucide-react';
+
+export function SchoolAddresses({
+  id,
+  name,
+  preview = false,
+}: {
+  id: string;
+  name: string;
+  preview?: boolean;
+}) {
+  const [message, setMessage] = useState('');
+  async function copy(url: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage(label + ' copied.');
+    } catch {
+      setMessage('Select the address and copy it manually.');
+    }
+  }
+  return (
+    <div className="gp-addresses">
+      {['/school', '/'].map((path) => {
+        const website = path === '/school';
+        const label = website ? 'School website' : 'Sign-in link';
+        const url = schoolUrl(id, name, path);
+        return (
+          <div key={path}>
+            <div className="gp-address-heading">
+              {preview ? (
+                <strong>{label}</strong>
+              ) : (
+                <>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {website ? label : 'Open LMS · Sign in'} <ExternalLink size={14} aria-hidden />
+                  </a>
+                  <button
+                    type="button"
+                    aria-label={'Copy ' + label.toLowerCase()}
+                    onClick={() => copy(url, label)}
+                  >
+                    <Copy size={15} aria-hidden /> Copy
+                  </button>
+                </>
+              )}
+            </div>
+            <span className="gp-url">{url}</span>
+          </div>
+        );
+      })}
+      {message && <small role="status">{message}</small>}
+    </div>
+  );
+}
+
 export function CampusLinks({
   school,
   lead,
@@ -14,31 +69,16 @@ export function CampusLinks({
   const [show, set] = useState(false);
   return (
     <div className="gp-links">
-      <div className="gp-row">
+      <SchoolAddresses id={school.id} name={school.name} />
+      {school.adminReady && (
         <a
-          className="btn btn-secondary"
-          href={schoolUrl(school.id)}
+          href={schoolUrl(school.id, school.name, '/school-admin')}
           target="_blank"
           rel="noopener noreferrer"
         >
-          Open LMS ↗
+          Website editor ↗
         </a>
-        <a href={schoolUrl(school.id, '/school')} target="_blank" rel="noopener noreferrer">
-          School website ↗
-        </a>
-        {school.adminReady && (
-          <a href={schoolUrl(school.id, '/school-admin')} target="_blank" rel="noopener noreferrer">
-            Website editor ↗
-          </a>
-        )}
-      </div>
-      <details>
-        <summary>Share school addresses</summary>
-        <p>Staff and learners</p>
-        <code>{schoolUrl(school.id)}</code>
-        <p>Public website</p>
-        <code>{schoolUrl(school.id, '/school')}</code>
-      </details>
+      )}
       {!lead && school.adminReady === false && (
         <>
           <Button variant="secondary" onClick={() => set(!show)}>
@@ -63,6 +103,7 @@ export function CampusLinks({
                   set(false);
                   await done(
                     'Administrator activated. Use Open LMS to sign in and set up the authenticator.',
+                    school.id,
                   );
                 });
               }}
@@ -101,7 +142,12 @@ export function CampusLinks({
     </div>
   );
 }
-export function SchoolYears({ id, call, run }: { id: string } & Pick<Actions, 'call' | 'run'>) {
+export function SchoolYears({
+  id,
+  name,
+  call,
+  run,
+}: { id: string; name: string } & Pick<Actions, 'call' | 'run'>) {
   const [health, showHealth] = useState<{
     version: number;
     failed: boolean;
@@ -122,7 +168,7 @@ export function SchoolYears({ id, call, run }: { id: string } & Pick<Actions, 'c
       <div className="gp-row">
         <a
           className="btn btn-primary"
-          href={schoolUrl(id, '/settings')}
+          href={schoolUrl(id, name, '/settings')}
           target="_blank"
           rel="noopener noreferrer"
         >

@@ -1,5 +1,5 @@
 import { applyEdit, type Collision } from './patch';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Field } from '../components/ui';
 import { isWeekday, previousSchoolDay } from '../schoolDays';
 import {
@@ -14,11 +14,11 @@ import {
   type Setup,
 } from './model';
 import { Review } from './Management';
-import { SchoolYears } from './Campus';
+import { SchoolAddresses, SchoolYears } from './Campus';
 export type Actions = {
   call: (body: unknown) => Promise<any>;
   run: (fn: () => Promise<void>) => Promise<void>;
-  done: (message: string) => Promise<void>;
+  done: (message: string, schoolId?: string) => Promise<void>;
   dirty: { current: boolean };
   savedSchool: (id: string, revision: number, learners: number) => void;
 };
@@ -54,6 +54,11 @@ export function Wizard({
     },
   );
   const [rooms, setRooms] = useState(s.classes.join(', '));
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+    heading.current?.scrollIntoView({ block: 'start' });
+  }, [step]);
   const fields = [
     ['name', 'region', 'district', 'address'],
     ['year', 'term', 'classes'],
@@ -119,7 +124,10 @@ export function Wizard({
           dirty.current = false;
           await done(
             parsed.data.name +
-              (school ? ' updated.' : ' registered. Open the school to enrol learners.'),
+              (school
+                ? ' updated.'
+                : ' registered. Activate the first administrator, then share the sign-in link.'),
+            id,
           );
         });
       }}
@@ -127,14 +135,33 @@ export function Wizard({
       <small>
         Step {step + 1} of 4 · {school ? 'Edit setup' : 'Register a hosted school'}
       </small>
-      <progress value={step + 1} max={4} />
-      <h2>{titles[step]}</h2>
+      <ol className="gp-steps" aria-label="School setup">
+        {['School', 'Classes', 'Contact', 'Review'].map((label, i) => (
+          <li key={label} aria-current={step === i ? 'step' : undefined}>
+            {i < step ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  stepTo(i);
+                }}
+              >
+                {label}
+              </button>
+            ) : (
+              label
+            )}
+          </li>
+        ))}
+      </ol>
+      <h2 ref={heading} tabIndex={-1}>
+        {titles[step]}
+      </h2>
       {step === 0 && (
         <>
           <p>
-            Registration creates a private AOS LMS and a public school website. The website shows
-            the school name, district, region and address. Activate the first administrator after
-            registration.
+            The school name and location appear on the public website. Staff and learners use a
+            separate link to sign in to this school.
           </p>
           {field('name', 'School name', 'e.g. Adom Basic School')}
           <Field label="Region">
@@ -147,6 +174,13 @@ export function Wizard({
           </Field>
           {field('district', 'District or municipality')}
           {field('address', 'Town or address')}
+          {s.name.trim().length >= 2 && (
+            <div>
+              <h3>Address preview</h3>
+              <SchoolAddresses preview id={id} name={s.name} />
+              {school && <p>Previous links will still work if you change the school name.</p>}
+            </div>
+          )}
         </>
       )}
       {step === 1 && (
@@ -174,25 +208,40 @@ export function Wizard({
           {field('contact', 'Contact person')}
           {field('phone', 'Phone number', '0240000000', 'tel')}
           {field('email', 'Contact email', '', 'email')}
-          <p>These are school contact details. Grant sign-in access separately under Access.</p>
+          <p>
+            This contact will not receive a login.{' '}
+            {school
+              ? 'Manage accounts in the school LMS.'
+              : 'Activate the first administrator after registration.'}
+          </p>
         </>
       )}
       {step === 3 && (
         <>
-          <h3>{s.name}</h3>
-          <p>
-            {s.address} · {s.district} · {s.region}
-          </p>
-          <p>
-            {s.year} · Term {s.term}
-            <br />
-            {s.classes.join(', ')}
-          </p>
-          <p>
-            {s.contact} · {s.phone}
-            <br />
-            {s.email}
-          </p>
+          <section>
+            <h3>{s.name}</h3>
+            <p>
+              {s.address} · {s.district} · {s.region}
+            </p>
+            <SchoolAddresses preview id={id} name={s.name} />
+          </section>
+          <section>
+            <h3>
+              {s.year} · Term {s.term}
+            </h3>
+            <p>
+              {s.classes.length} {s.classes.length === 1 ? 'class' : 'classes'} ·{' '}
+              {s.classes.join(', ')}
+            </p>
+          </section>
+          <section>
+            <h3>School contact</h3>
+            <p>
+              {s.contact} · {s.phone}
+              <br />
+              {s.email}
+            </p>
+          </section>
           <label>
             <input type="checkbox" required /> I am authorised to manage this school and have
             reviewed these details.
@@ -333,7 +382,7 @@ export function Classroom(props: Actions & { school: Workspace }) {
         changed ? (
           <p>Save changes first.</p>
         ) : (
-          <SchoolYears id={saved.id} call={call} run={run} />
+          <SchoolYears id={saved.id} name={saved.name} call={call} run={run} />
         )
       ) : tab === 'Report' ? (
         changed ? (

@@ -1,5 +1,5 @@
 import { campusId } from './supabase';
-import { defaultCrest, primarySchool } from './currentSchool';
+import { defaultCrest, primarySchool, schoolPath, websiteEntry } from './currentSchool';
 import { useSchoolIdentity } from './useSchoolIdentity';
 import { schoolDirectory, normalizeSchoolSite } from './schoolWebsiteModel';
 import { invokeBackend as campusRequest } from './backend';
@@ -372,9 +372,12 @@ function Login() {
       </section>
       <section className="login-panel">
         <div className="login-form">
-          <Link className="login-public-link" to="/school">
+          <a
+            className="login-public-link"
+            href={schoolPath || window.location.pathname + window.location.search + '#/school'}
+          >
             <GraduationCap size={16} /> School website <ArrowRight size={15} />
-          </Link>
+          </a>
           {(!campusId || identity?.logo) && (
             <img className="login-school-logo" src={logo || defaultCrest} alt="School logo" />
           )}
@@ -1048,6 +1051,7 @@ function AppRoot() {
 function AppRoutes() {
   const location = useLocation();
   if (
+    (websiteEntry && !window.location.hash) ||
     location.pathname === '/school' ||
     location.pathname === '/school-admin' ||
     location.pathname.startsWith('/school/')

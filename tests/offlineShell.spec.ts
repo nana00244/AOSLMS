@@ -69,6 +69,12 @@ test('production shell reopens offline with local content and never caches APIs'
   const hosted = await second.goto('/?school=' + crypto.randomUUID() + '#/school');
   expect(await hosted!.text()).not.toMatch(/Ayisatu|Techiman|manifest.webmanifest|crest\.svg/i);
   await expect(second.getByRole('status')).toContainText('school website is unavailable');
+  const url = '/s/demo-school/' + crypto.randomUUID();
+  for (const path of [url, url + '/sign-in']) {
+    const response = await second.goto(path);
+    expect(await response!.text()).toContain('<title>School portal</title>');
+    await expect(second.locator('#root')).not.toBeEmpty();
+  }
   await second.close();
 });
 
