@@ -10,8 +10,17 @@ import type { HubLesson, HubQuestion } from './types.ts';
 import { curriculumSources } from './sources.ts';
 import { indicatorLessonId } from './indicatorLessonId.ts';
 import jhsBank from './jhsBank.json' with { type: 'json' };
+import workedBank from './jhsWorkedBank.json' with { type: 'json' };
+import { questionIndicatorKey } from './questionBankFilters.ts';
 export type { HubLesson, HubQuestion } from './types.ts';
 export { curriculumSources, type CurriculumSource } from './sources.ts';
+export const jhsStudy: Record<
+  string,
+  {
+    introduction: NonNullable<HubLesson['introduction']>;
+    questions: { stem: string; options: string[]; answer: number; explanation: string }[];
+  }
+> = workedBank;
 const mathSource =
   'https://mingycomputersgh.wordpress.com/wp-content/uploads/2023/10/mathematics-1.pdf';
 const scienceSource =
@@ -797,3 +806,12 @@ export const hubLessons: HubLesson[] = [
     };
   }),
 ];
+
+// Keep the positional question list intact for previously saved catalogue attempts.
+for (const item of hubLessons) {
+  const study = jhsStudy[questionIndicatorKey(item.subject, item.standard)];
+  if (study) {
+    item.introduction = study.introduction;
+    item.practiceQuestionCount = item.questions.length + study.questions.length;
+  }
+}

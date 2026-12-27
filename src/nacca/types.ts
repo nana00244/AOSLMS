@@ -48,6 +48,7 @@ export interface NaccaQuestion {
   sub_strand?: string;
   objective?: string;
   skill_tag?: string;
+  lessonCheck?: boolean;
   type: QuestionType;
   difficulty: number; // 1 to 4
   stem: string;

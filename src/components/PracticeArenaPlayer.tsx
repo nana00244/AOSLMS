@@ -232,9 +232,12 @@ export function PracticeArenaPlayer({
     );
     const previous = (teacherTask ? history.teacherMarked : history.autoMarked)[0]?.questions ?? [];
     const lastSeen = new Set(previous.map((q) => q.questionId));
+    // Start with the lesson's own checks, then favour unseen questions on retries.
+    const priority = (q: NaccaQuestion) =>
+      previous.length ? Number(lastSeen.has(q.id)) : Number(!q.lessonCheck);
     const pool = shuffled(
       practiceQuestions.filter((q) => q.indicator_code === currentIndicatorCode),
-    ).sort((a, b) => Number(lastSeen.has(a.id)) - Number(lastSeen.has(b.id)));
+    ).sort((a, b) => priority(a) - priority(b));
     setAttemptPool(pool);
     const lastFirst = previous[0]?.questionId;
     const firstQ = teacherTask

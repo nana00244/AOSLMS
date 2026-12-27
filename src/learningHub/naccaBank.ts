@@ -16,7 +16,7 @@ import basic3EnglishData from './englishB3Bank.json' with { type: 'json' };
 import basic4EnglishData from './englishB4Bank.json' with { type: 'json' };
 import basic5EnglishData from './englishB5Bank.json' with { type: 'json' };
 import basic6EnglishData from './englishB6Bank.json' with { type: 'json' };
-import { hubLessons } from './catalog.ts';
+import { hubLessons, jhsStudy } from './catalog.ts';
 import type { NaccaQuestion, NaccaIndicator, NaccaSubject, NaccaLevel } from '../nacca/types';
 import type { HubLesson, HubQuestion } from './catalog';
 import { sortIndicators, sortQuestions } from '../nacca/sortOrder.ts';
@@ -101,6 +101,25 @@ const rawIndicators = [
 export const naccaIndicators: NaccaIndicator[] = sortIndicators(rawIndicators);
 
 const rawQuestions = [
+  ...naccaIndicators.flatMap(({ subject, code, level, strand, sub_strand, objective }) => {
+    const study = jhsStudy[questionIndicatorKey(subject, code)];
+    if (!study) return [];
+    return study.questions.map((question, index) => ({
+      ...question,
+      id: indicatorLessonId(subject, code) + (index === 0 ? '-case-a' : '-case-b'),
+      indicator_code: code,
+      subject,
+      level,
+      strand,
+      sub_strand,
+      objective,
+      skill_tag: sub_strand,
+      lessonCheck: true,
+      type: 'mcq',
+      difficulty: index + 1,
+      hints: [],
+    }));
+  }),
   ...commonCoreQuestions,
   ...computingQuestions,
   ...historyQuestions,
@@ -377,6 +396,7 @@ export const naccaHubLessons: HubLesson[] = naccaIndicators
         strand: ind.strand,
         standard: ind.code,
         description: ind.objective!,
+        introduction: jhsStudy[questionIndicatorKey(ind.subject, ind.code)].introduction,
         body: ind.sourceNotes!,
         sourceUrl: source.url,
         sourceTitle: `${source.title} · PDF page ${ind.source_page}`,

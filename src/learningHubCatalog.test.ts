@@ -35,7 +35,7 @@ describe('Learning Hub curriculum integrity', () => {
     const jhsIndicators = naccaIndicators.filter((indicator) => /^B[789]$/.test(indicator.level));
     const jhsQuestions = naccaQuestions.filter((question) => /^B[789]$/.test(question.level));
     expect(jhsIndicators).toHaveLength(1525);
-    expect(jhsQuestions).toHaveLength(8021);
+    expect(jhsQuestions).toHaveLength(11041);
     expect(naccaLevels.filter((level) => /^B[789]$/.test(level.name))).toHaveLength(3);
     const subjects = new Set(jhsIndicators.map((i) => i.subject));
     expect(subjects.size).toBe(12);
@@ -50,14 +50,14 @@ describe('Learning Hub curriculum integrity', () => {
           const items = jhsQuestions.filter(
             (q) => q.subject === subject && q.indicator_code === lesson.standard,
           );
-          expect(new Set(items.map((q) => q.stem)).size).toBe(8);
+          expect(new Set(items.map((q) => q.stem)).size).toBe(10);
           expect(new Set(items.map((q) => q.difficulty))).toEqual(new Set([1, 2]));
           expect(getLessonPracticeIndicator(lesson)?.source_page).toBe(lesson.sourcePage);
         }
       }
     }
     const summary = summarizeQuestionBank(naccaQuestions, naccaIndicators);
-    expect(summary.questionCount).toBe(35029);
+    expect(summary.questionCount).toBe(38049);
     expect(summary.indicatorCount).toBe(2958);
     expect(summary.subjects).toEqual([
       'English Language',
@@ -107,6 +107,10 @@ describe('Learning Hub curriculum integrity', () => {
       /^B[789](\.\d+){4,}$/.test(l.standard),
     );
     expect(new Set(lessons.map((l) => l.id)).size).toBe(1510);
+    expect(new Set(lessons.map((l) => l.introduction?.teaching)).size).toBe(1510);
+    expect(new Set(lessons.map((l) => l.introduction?.worked)).size).toBe(1510);
+    const cases = new Map(naccaQuestions.filter((q) => q.lessonCheck).map((q) => [q.id, q]));
+    expect(new Set([...cases.values()].map((q) => q.stem.trim().toLowerCase())).size).toBe(3020);
     for (const [subject, counts] of Object.entries(expected)) {
       expect(
         ['B7', 'B8', 'B9'].map(
@@ -126,10 +130,18 @@ describe('Learning Hub curriculum integrity', () => {
       expect(item.source_page).toBeGreaterThan(0);
       expect(item.source_page).toBe(lesson.sourcePage);
       expect(lesson.questions.length).toBeGreaterThanOrEqual(3);
-      if (lesson.practiceQuestionCount) {
-        expect(tasks.has(item.subject + ':' + item.code)).toBe(true);
-        expect(lesson.practiceQuestionCount).toBe(5);
-        expect(new Set(lesson.questions.map((q) => q.prompt)).size).toBe(4);
+      expect(lesson.introduction?.teaching.trim()).toBeTruthy();
+      expect(lesson.introduction?.worked.trim()).toBeTruthy();
+      for (const suffix of ['a', 'b']) {
+        const question = cases.get(lesson.id + '-case-' + suffix)!;
+        expect(question.indicator_code).toBe(item.code);
+        expect(question.subject).toBe(item.subject);
+        expect(question.explanation?.trim()).toBeTruthy();
+        expect(question.options?.[Number(question.answer)]).toBeTruthy();
+      }
+      if (tasks.has(item.subject + ':' + item.code)) {
+        expect(lesson.practiceQuestionCount).toBe(7);
+        expect(new Set(lesson.questions.map((q) => q.prompt)).size).toBe(6);
         expect(lesson.body.join(' ')).not.toMatch(/undefined|�/);
         const [first, second, third, fourth] = lesson.body
           .slice(1, 5)
@@ -139,6 +151,8 @@ describe('Learning Hub curriculum integrity', () => {
         expect(correct.get(lesson.id + '-q2')).toBe(second[0]);
         expect(correct.get(lesson.id + '-q3')).toBe(third[1] + ' • ' + first[1]);
         expect(correct.get(lesson.id + '-q4')).toBe(fourth.join(' → '));
+      } else {
+        expect(lesson.practiceQuestionCount).toBe(lesson.questions.length + 2);
       }
     }
   });

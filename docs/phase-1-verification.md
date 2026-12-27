@@ -25,7 +25,7 @@ Keep `AOS_CLOUD_TESTS` unset for fixture tests. Use the configured local browser
 
 ## Assessment accuracy
 
-The browser and grading service use the same catalogue and lesson identifiers. The build checks 27,127 automatic marking keys across 2,958 indicators, including English and JHS. It checks numeric formulas where provided and detects unresolved notes, invalid keys and duplicate choices. If a check fails, resolve the issue in the source bank with a subject teacher, run `npm run grading:generate`, then review and release the generated files with the browser catalogue. Changing generated files alone is insufficient.
+The browser and grading service use the same catalogue and lesson identifiers. The build checks 30,147 automatic marking keys across 2,958 indicators, including English and JHS. It checks numeric formulas where provided and detects unresolved notes, invalid keys and duplicate choices. If a check fails, resolve the issue in the source bank with a subject teacher, run `npm run grading:generate`, then review and release the generated files with the browser catalogue. Changing generated files alone is insufficient.
 
 The review corrected flagged mathematics questions including B5.2.2.1.1_q15 (174), B4.3.2.1.1_q19 (0), B4.1.1.3.2_q38 (one valid HCF pair) and B4.1.1.3.4_q15 (one valid multiple of nine). Checks also caught additional arithmetic errors and duplicate choices. Automated checks cannot establish the pedagogical validity of every question. Previous server attempts contain totals only. Leave them intact and review disputed results with the learner and teacher. An old offline attempt may refer to earlier wording. Review outstanding attempts before switching banks.
 

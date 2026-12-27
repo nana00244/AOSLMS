@@ -16,6 +16,7 @@ export interface HubLesson {
   strand: string;
   standard: string;
   description: string;
+  introduction?: { teaching: string; worked: string };
   body: string[];
   sourceUrl: string;
   sourceTitle: string;

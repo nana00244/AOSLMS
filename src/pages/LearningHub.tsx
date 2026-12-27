@@ -882,6 +882,14 @@ function LessonView({
           {!practice ? (
             <>
               <div className="lh-reading">
+                {lesson.introduction && (
+                  <>
+                    <p>{lesson.introduction.teaching}</p>
+                    <h3>Worked example</h3>
+                    <p>{lesson.introduction.worked}</p>
+                    <h3>Further practice</h3>
+                  </>
+                )}
                 {lesson.body.map((p, i) => (
                   <p key={i}>{p}</p>
                 ))}

@@ -443,14 +443,20 @@ test('JHS course opens its cited curriculum page and subject-specific practice',
   await setup(page, 'Student');
   await page.goto('/#/learning-hub?tab=Courses&lesson=nacca-french-b8-2-4-1-3');
   await expect(page.getByRole('heading', { name: 'La météo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Worked example' })).toBeVisible();
+  await expect(page.locator('.lh-reading')).toContainText('Pluie le matin, soleil le soir');
   await expect(page.getByRole('link', { name: /French.*PDF page 107/ })).toHaveAttribute(
     'href',
     /FRENCH-LANGUAGE.pdf#page=107$/,
   );
   await page.getByRole('button', { name: 'Start practice', exact: true }).click();
   await expect(page.locator('.practice-arena-stem-text')).toContainText(
-    'Which condition is reported?',
+    'Which interpretation fits “Orages demain”?',
   );
+  await page.locator('.practice-arena-option-row').filter({ hasText: 'storms tomorrow' }).click();
+  await page.getByRole('button', { name: 'Check', exact: true }).click();
+  await page.locator('.practice-arena-next-btn').click();
+  await expect(page.locator('.practice-arena-stem-text')).toContainText('Soleil demain');
   await expect(page).toHaveURL(/subject=French/);
 });
 
@@ -458,12 +464,17 @@ test('JHS mapped writing lesson opens the matching French indicator', async ({ p
   await setup(page, 'Student');
   await page.goto('/#/learning-hub?tab=Courses&lesson=nacca-french-b9-9-3-1-4');
   await expect(page.getByRole('heading', { name: /Feelings · Writing/ })).toBeVisible();
+  await expect(page.locator('.lh-reading')).toContainText(
+    'Je suis heureuse parce que ma sœur arrive',
+  );
   await expect(page.getByRole('link', { name: /French.*PDF page 161/ })).toHaveAttribute(
     'href',
     /FRENCH-LANGUAGE.pdf#page=161$/,
   );
   await page.getByRole('button', { name: 'Start practice', exact: true }).click();
-  await expect(page.locator('.practice-arena-stem-text')).toContainText('Feelings · Writing');
+  await expect(page.locator('.practice-arena-stem-text')).toContainText(
+    'I am sad because he is leaving',
+  );
   await expect(page).toHaveURL(/practice=B9\.9\.3\.1\.4/);
   await expect(page).toHaveURL(/subject=French/);
 });

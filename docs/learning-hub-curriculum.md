@@ -2,7 +2,7 @@
 
 ## JHS coverage, December 2026
 
-The [supplied Common Core PDFs](../src/learningHub/sources.ts) map to **1,510 indicator lessons**. Another 15 Mathematics and Science lessons cover broader content standards and keep their original assignment IDs. The JHS collection has 1,525 lessons, 6,658 multiple-choice questions and 1,363 teacher-assessed tasks.
+The [supplied Common Core PDFs](../src/learningHub/sources.ts) map to **1,510 indicator lessons**. Another 15 Mathematics and Science lessons cover broader content standards and keep their original assignment IDs. The JHS collection has 1,525 lessons, 9,678 multiple-choice questions and 1,363 teacher-assessed tasks.
 
 | Subject | JHS 1 | JHS 2 | JHS 3 |
 | --- | ---: | ---: | ---: |
@@ -20,7 +20,11 @@ The [supplied Common Core PDFs](../src/learningHub/sources.ts) map to **1,510 in
 | Physical Education and Health | 19 | 18 | 17 |
 | **Total** | **557** | **481** | **472** |
 
-The [original JHS bank](../src/learningHub/jhsBank.json) covers 144 indicators and the [catalogue](../src/learningHub/catalog.ts) covers three further Science indicators. The [remaining outcomes](../src/learningHub/jhsIndicatorsBank.json) use short explanations and four paired examples per topic. Related indicators share examples. Each has its own objective, four automatically marked checks and a task with two marking criteria. The checks test recognition, recall in the reverse direction, paired answers and error correction. A teacher assesses the actual performance. Oral exercises use a partner or teacher. Ghanaian Language uses Twi examples with prompts for the language studied locally.
+Each subject and indicator code has a [dedicated explanation, worked example and two practice questions](../src/learningHub/jhsWorkedBank.json). These 3,020 questions provide feedback after each answer. They use the indicator practice route so older saved catalogue attempts retain their question order.
+
+The [original JHS bank](../src/learningHub/jhsBank.json) covers 144 indicators and the [catalogue](../src/learningHub/catalog.ts) covers three further Science indicators. For the [remaining outcomes](../src/learningHub/jhsIndicatorsBank.json), related lessons share supplementary examples and four matching exercises. Each also has a task with two marking criteria for a teacher to assess. Oral exercises use a partner or teacher. Ghanaian Language uses Twi examples with prompts for the language studied locally.
+
+Social Studies references include [Parliament’s history](https://library.parliament.gh/about.php), the [1992 Constitution](https://judicial.gov.gh/index.php/the-constitution) and the [NPRA pension framework](https://npra.gov.gh/assets/documents/Public-Notice-Unclaimed-Pensions.pdf). Health examples draw on WHO guidance on [physical activity](https://www.who.int/news-room/fact-sheets/detail/physical-activity) and [diet](https://www.who.int/news-room/fact-sheets/detail/healthy-diet), [Red Cross first aid](https://www.redcross.org/take-a-class/first-aid/performing-first-aid/first-aid-steps) and [CDC guidance on head injuries](https://www.cdc.gov/heads-up/response/index.html).
 
 Pages count from the PDF cover. Codes use B7, B8 and B9. Count indicator rows once, excluding cross-references in examples, continuation headers and repeated pages. The table heading and surrounding sequence disambiguate repeated codes and incorrect grade prefixes. The bank records these cases under `printedCode`. For example, Computing page 39 repeats B7.2.1.1.3 for a later outcome recorded as B7.2.1.1.7. French page 161 prints B9.9.31.4 for B9.9.3.1.4. Spacing, missing separators and obvious transcription errors such as B982.1.1.1 on Computing page 57 are normalised.
 
