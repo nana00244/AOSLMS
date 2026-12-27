@@ -11,6 +11,16 @@ const user = {
   app_metadata: { aos_portal: 'school-v1', aos_school: school },
   factors: [{ status: 'verified' }],
 };
+it('keeps a truncated hosted-school link out of the primary workspace', async () => {
+  vi.stubGlobal('window', { location: { pathname: '/school.html', search: '' } });
+  try {
+    vi.resetModules();
+    expect((await import('../currentSchool')).campusId).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
+});
 it('separates device history for overlapping learner numbers and ignores unlabelled records', async () => {
   const legacy = 'nacca_student_practice_history_P1';
   const records = new Map([[legacy, '[{"id":"unknown"}]']]);
