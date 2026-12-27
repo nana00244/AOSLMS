@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 const db = new PGlite();
 const [owner, second, proprietor, lead, student, independent, campus, other] = Array.from(
@@ -42,6 +42,34 @@ try {
   assert.equal((await call(owner, 'home')).setup, true);
   for (const actor of [owner, second]) await call(actor, 'create', { name: 'Private' });
   await call(owner, 'register', { campus, setup, project: 'a' });
+  await db.exec('reset role; create schema private;');
+  const migration = readdirSync('supabase/migrations').find((f) =>
+    f.endsWith('_short_school_addresses.sql'),
+  );
+  await db.exec(readFileSync('supabase/migrations/' + migration, 'utf8'));
+  const resolve = async (slug, id = null) =>
+    (await db.query('select public.school_address($1,$2) addr', [slug, id])).rows[0].addr;
+  await db.exec('set role anon');
+  assert.deepEqual(await resolve('tema'), { id: campus, slug: 'tema' });
+  assert.equal(await resolve(null), null);
+  assert.equal(await resolve('tema', campus), null);
+  await deny(db.query('select * from public.aos_campuses'));
+  await db.exec('reset role;set role service_role');
+  const duplicate = crypto.randomUUID();
+  await call(second, 'register', { campus: duplicate, setup, project: 'd' });
+  assert.deepEqual(await resolve('tema-2'), { id: duplicate, slug: 'tema-2' });
+  await call(second, 'edit', { campus: duplicate, setup: { name: 'Renamed' }, revision: 1 });
+  assert.equal((await call(second, 'open', { campus: duplicate })).slug, 'tema-2');
+  assert.equal((await resolve(null, duplicate)).slug, 'tema-2');
+  for (const [name, slug] of [
+    ['Élan & Co.', 'elan-co'],
+    ['Ayisatu Owen', 'ayisatu-owen-2'],
+    ['漢字', 'school'],
+  ]) {
+    const id = crypto.randomUUID();
+    await call(second, 'register', { campus: id, setup: { name }, project: id });
+    assert.deepEqual(await resolve(slug), { id, slug });
+  }
   await assert.rejects(call(owner, 'register', { campus: other, setup, project: 'b' }), {
     code: '23505',
   });
@@ -84,10 +112,13 @@ try {
   await call(lead, 'publish', { campus, revision: 2, entry });
   assert.equal((await call(owner, 'home')).reports.length, 1);
   await call(owner, 'toggle', { campus, revision: 2, active: false });
+  assert.equal(await resolve('tema'), null);
+  assert.equal(await resolve(null, campus), null);
   await deny(call(lead, 'open', { campus }));
   assert.equal((await call(lead, 'home')).campuses.length, 0);
   assert.equal((await call(owner, 'home')).reports.length, 0);
   await call(owner, 'toggle', { campus, revision: 3, active: true });
+  assert.equal((await resolve('tema')).id, campus);
   const access = (await call(owner, 'home')).access.find((a) => a.account_id === lead);
   assert.ok(!('secret_hash' in access));
   await call(owner, 'revoke', { id: access.id });
@@ -97,6 +128,7 @@ try {
     report: { scope: 'network', site: 'https://example.com', school: 'East', project: 'c' },
   };
   await call(owner, 'link', { entry: report });
+  assert.equal(await resolve('east'), null);
   assert.equal((await call(owner, 'link', { entry: report })).duplicate, true);
   await call(owner, 'invite', { hash: 'expired', label: 'Expired' });
   await db.exec(

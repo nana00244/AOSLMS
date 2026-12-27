@@ -40,6 +40,14 @@ test('production shell reopens offline with local content and never caches APIs'
     false,
   );
 
+  const schoolId = crypto.randomUUID();
+  await context.route('**/rest/v1/rpc/school_address', (route) =>
+    route.fulfill({ json: { slug: 'demo-school', id: schoolId } }),
+  );
+  const cached = await context.newPage();
+  await cached.goto('/s/demo-school');
+  await expect(cached.locator('#root')).not.toBeEmpty();
+  await cached.close();
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('.login-page')).toBeVisible();
@@ -69,13 +77,17 @@ test('production shell reopens offline with local content and never caches APIs'
   const hosted = await second.goto('/?school=' + crypto.randomUUID() + '#/school');
   expect(await hosted!.text()).not.toMatch(/Ayisatu|Techiman|manifest.webmanifest|crest\.svg/i);
   await expect(second.getByRole('status')).toContainText('school website is unavailable');
-  const url = '/s/demo-school/' + crypto.randomUUID();
+  const url = '/s/demo-school/' + schoolId;
   for (const path of [url, url + '/sign-in']) {
     const response = await second.goto(path);
     expect(await response!.text()).toContain('<title>School portal</title>');
     await expect(second.locator('#root')).not.toBeEmpty();
   }
   await second.close();
+  await page.goto('/s/demo-school');
+  await expect(page.getByRole('status')).toContainText('school website is unavailable');
+  await page.goto('/s/unknown-school/sign-in');
+  await expect(page.getByRole('alert')).toContainText('school is unavailable');
 });
 
 test('offline readiness detects missing cached assets', async ({ page }) => {

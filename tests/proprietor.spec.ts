@@ -33,6 +33,7 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
       school = {
         id: b.campus,
         name: b.setup.name,
+        slug: 'demo-basic',
         adminReady: false,
         setup: b.setup,
         project: 'a'.repeat(20),
@@ -83,7 +84,7 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
   await click('Register school');
   await fill('School name', 'Demo Basic');
   const preview = await page.locator('.gp-url').allTextContents();
-  expect(preview[0]).toContain('/s/demo-basic/');
+  expect(new URL(preview[0]).pathname).toBe('/s/demo-basic');
   expect(preview[1]).toBe(preview[0] + '/sign-in');
   await fill('District or municipality', 'Tema');
   await fill('Town or address', 'Community One');
@@ -106,7 +107,7 @@ test('Proprietor registers a hosted school, saves a class and reviews invitation
     'href',
     preview[0],
   );
-  expect(preview[0]).toMatch(new RegExp('/' + school!.id + '$'));
+  expect(preview[0]).not.toContain(school!.id);
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -157,6 +158,7 @@ test('Proprietor can find schools with identical names and share the right addre
   const campuses = ['Tema', 'Ada', 'Keta'].map((district, i) => ({
     id: crypto.randomUUID(),
     name: 'Élan & Co.',
+    slug: i ? 'elan-co-' + (i + 1) : 'elan-co',
     kind: 'hosted',
     active: i !== 2,
     adminReady: i === 0,
@@ -190,8 +192,8 @@ test('Proprietor can find schools with identical names and share the right addre
   for (const school of campuses.slice(0, 2)) {
     await filter.fill(school.setup.district.toLowerCase());
     await expect(links).toHaveCount(1);
-    const path = '/s/elan-co/' + school.id;
-    expect(await links.getAttribute('href')).toContain(path);
+    const path = '/s/' + school.slug;
+    expect(new URL((await links.getAttribute('href'))!).pathname).toBe(path);
     expect(await page.getByRole('link', { name: /Open LMS/ }).getAttribute('href')).toContain(
       path + '/sign-in',
     );
@@ -432,6 +434,12 @@ test('Proprietor public campus address keeps the website and authentication scho
   let submitted = false;
   await page.route('https://*.supabase.co/**', async (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/rpc/school_address')) {
+      const body = route.request().postDataJSON();
+      if (body.school_id) expect(body.school_id).toBe(id);
+      else expect(body.address_name).toBe('adom-demo');
+      return route.fulfill({ json: { id, slug: 'adom-demo' } });
+    }
     if (url.pathname.endsWith('/school-website')) {
       expect(route.request().postDataJSON().school).toBe(id);
       expect(url.searchParams.get('school')).toBe(id);
@@ -464,7 +472,9 @@ test('Proprietor public campus address keeps the website and authentication scho
   await page.goto('/?school=' + id + '#/school');
   await expect(page.getByText('Hello from Adom').first()).toBeVisible();
   await expect(page.locator('body')).not.toContainText('Ayisatu Owen');
-  const url = '/s/adom-demo/' + id;
+  await page.goto('/s/old-name/' + id);
+  await expect(page.getByText('Hello from Adom').first()).toBeVisible();
+  const url = '/s/adom-demo';
   await page.goto(url);
   await expect(page.getByText('Hello from Adom').first()).toBeVisible();
   await page.locator('.school-lms').click();

@@ -36,6 +36,13 @@ async function openEditor(page: Page, rejectPublish = false, campus?: string) {
   const assets = new Map<string, { body: Buffer; contentType: string }>();
   const backend = async (route: Route) => {
     const url = route.request().url();
+    if (campus && url.endsWith('/rpc/school_address')) {
+      const body = route.request().postDataJSON();
+      expect(body).toEqual(
+        body.school_id ? { school_id: campus } : { address_name: 'river-house' },
+      );
+      return route.fulfill({ json: { id: campus, slug: 'river-house' } });
+    }
     if (url.includes('/functions/v1/'))
       expect(new URL(url).searchParams.get('school')).toBe(campus ?? null);
     if (url.includes('/auth/v1/user'))
@@ -123,11 +130,15 @@ test('publishing a hosted school design leaves a sibling site and its login inde
   second.navigation.push({ label: 'About us', path: '/school/about' });
   await sibling.route('https://*.supabase.co/**', (route) => {
     const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/rpc/school_address')) {
+      expect(route.request().postDataJSON()).toEqual({ address_name: 'palm-grove' });
+      return route.fulfill({ json: { id: b, slug: 'palm-grove' } });
+    }
     expect(url.pathname).toMatch(/school-website$/);
     expect(url.searchParams.get('school')).toBe(b);
     return route.fulfill({ json: { site: second } });
   });
-  await sibling.goto('/?school=' + b + '#/school');
+  await sibling.goto('/s/palm-grove');
   const directory = sibling.getByRole('navigation', { name: 'Explore our school' });
   await expect(directory).toBeVisible();
   await page.getByRole('button', { name: 'Brand & navigation' }).click();
@@ -136,14 +147,15 @@ test('publishing a hosted school design leaves a sibling site and its login inde
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByText('Website published.', { exact: true })).toBeVisible();
   expect(editor.saves()).toBe(1);
-  await page.goto('/?school=' + a + '#/school');
+  await page.goto('/s/river-house');
   await expect(page.locator('.school-canvas')).toHaveAttribute('data-layout', 'centred');
   await expect(page.locator('.school-lms')).toHaveCSS('background-color', 'rgb(119, 48, 75)');
   await expect(page.locator('body')).not.toContainText(/Palm Grove|Ayisatu|Techiman/i);
   await page.locator('.school-nav').getByText('Visit').click();
-  await expect(page).toHaveURL('/?school=' + a + '#/school/contact');
+  await expect(page).toHaveURL('/s/river-house#/school/contact');
   await expect(page.getByRole('heading', { name: 'Visit our campus' })).toBeVisible();
   await page.locator('.school-lms').click();
+  await expect(page).toHaveURL('/s/river-house/sign-in');
   await expect(page.locator('.sidebar .brand')).toContainText('River House School');
   await expect(page.locator('html')).toHaveCSS('--campus-accent', '#77304b');
   await sibling.reload();
@@ -154,8 +166,9 @@ test('publishing a hosted school design leaves a sibling site and its login inde
     await sibling.locator('.school-canvas').evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
   await directory.getByText('About us').click();
-  await expect(sibling).toHaveURL('/?school=' + b + '#/school/about');
+  await expect(sibling).toHaveURL('/s/palm-grove#/school/about');
   await sibling.locator('.school-footer-actions').getByText('School sign-in').click();
+  await expect(sibling).toHaveURL('/s/palm-grove/sign-in');
   await expect(sibling.getByLabel('School username')).toBeVisible();
   await expect(sibling).toHaveTitle(/Palm Grove Academy/);
   await expect(sibling.locator('body')).not.toContainText(/River House|Ayisatu|Techiman/i);
@@ -176,7 +189,9 @@ test('ambiguous school addresses never load a workspace or the primary site', as
   }
   const id = crypto.randomUUID();
   for (const path of [
-    '/s/demo',
+    '/s/',
+    '/s/demo?school=' + id,
+    '/s/demo/sign-in?school=' + id,
     '/s/demo/no-id',
     '/s/demo/' + id + '/wrong',
     '/s/demo/' + id + '?school=' + crypto.randomUUID(),
@@ -185,6 +200,22 @@ test('ambiguous school addresses never load a workspace or the primary site', as
     await expect(page.getByRole('alert')).toContainText('Invalid school address');
   }
   expect(calls).toEqual([]);
+});
+
+test('a missing or mismatched school address stays outside all workspaces', async ({ page }) => {
+  const calls: string[] = [];
+  await page.route('https://*.supabase.co/**', (route) => {
+    calls.push(new URL(route.request().url()).pathname);
+    return route.fulfill({
+      json: calls.length === 1 ? null : { slug: 'wrong-school', id: crypto.randomUUID() },
+    });
+  });
+  for (const path of ['/s/missing-school', '/s/missing-school/sign-in']) {
+    await page.goto(path);
+    await expect(page.getByRole('alert')).toContainText('school is unavailable');
+    await expect(page.locator('body')).not.toContainText('Ayisatu');
+  }
+  expect(calls).toEqual(['/rest/v1/rpc/school_address', '/rest/v1/rpc/school_address']);
 });
 
 for (const width of [320, 768, 1440]) {

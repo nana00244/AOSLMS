@@ -53,6 +53,16 @@ export function Wizard({
       classes: basic.split(', '),
     },
   );
+  const slug =
+    school?.slug ||
+    s.name
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .slice(0, 36)
+      .replace(/^-|-$/g, '') ||
+    'school';
   const [rooms, setRooms] = useState(s.classes.join(', '));
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -177,8 +187,12 @@ export function Wizard({
           {s.name.trim().length >= 2 && (
             <div>
               <h3>Address preview</h3>
-              <SchoolAddresses preview id={id} name={s.name} />
-              {school && <p>Previous links will still work if you change the school name.</p>}
+              <SchoolAddresses preview slug={slug} />
+              <p>
+                {school
+                  ? 'Your links stay the same when you rename the school.'
+                  : 'If the address is taken, we’ll add a number. Copy the final links from Schools after registration.'}
+              </p>
             </div>
           )}
         </>
@@ -223,7 +237,12 @@ export function Wizard({
             <p>
               {s.address} · {s.district} · {s.region}
             </p>
-            <SchoolAddresses preview id={id} name={s.name} />
+            <SchoolAddresses preview slug={slug} />
+            <p>
+              {school
+                ? 'Your links stay the same when you rename the school.'
+                : 'If the address is taken, we’ll add a number. Copy the final links from Schools after registration.'}
+            </p>
           </section>
           <section>
             <h3>
@@ -382,7 +401,7 @@ export function Classroom(props: Actions & { school: Workspace }) {
         changed ? (
           <p>Save changes first.</p>
         ) : (
-          <SchoolYears id={saved.id} name={saved.name} call={call} run={run} />
+          <SchoolYears id={saved.id} slug={saved.slug} call={call} run={run} />
         )
       ) : tab === 'Report' ? (
         changed ? (

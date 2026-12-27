@@ -7,7 +7,7 @@ import '@fontsource/manrope/latin-700.css';
 import '@fontsource/manrope/latin-800.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { campusId, defaultCrest } from './currentSchool';
+import { campusId, defaultCrest, schoolSlug } from './currentSchool';
 import { registerOfflineApp } from './offlineApp';
 import './styles.css';
 import './readability.css';
@@ -29,7 +29,11 @@ if (campusId !== undefined) registerOfflineApp();
 createRoot(document.getElementById('root')!).render(
   campusId === undefined ? (
     <main className="school-admin-gate">
-      <p role="alert">Invalid school address. Use the full link provided by your school.</p>
+      <p role="alert">
+        {schoolSlug
+          ? 'This school is unavailable. Check the address or reconnect and reload.'
+          : 'Invalid school address. Use the full link provided by your school.'}
+      </p>
     </main>
   ) : (
     <App />

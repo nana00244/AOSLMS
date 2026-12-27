@@ -6,15 +6,7 @@ import type { Campus, Records } from './model';
 import { schoolUrl } from '../currentSchool';
 import { Copy, ExternalLink } from 'lucide-react';
 
-export function SchoolAddresses({
-  id,
-  name,
-  preview = false,
-}: {
-  id: string;
-  name: string;
-  preview?: boolean;
-}) {
+export function SchoolAddresses({ slug, preview = false }: { slug: string; preview?: boolean }) {
   const [message, setMessage] = useState('');
   async function copy(url: string, label: string) {
     try {
@@ -29,7 +21,7 @@ export function SchoolAddresses({
       {['/school', '/'].map((path) => {
         const website = path === '/school';
         const label = website ? 'School website' : 'Sign-in link';
-        const url = schoolUrl(id, name, path);
+        const url = schoolUrl(slug, path);
         return (
           <div key={path}>
             <div className="gp-address-heading">
@@ -69,13 +61,9 @@ export function CampusLinks({
   const [show, set] = useState(false);
   return (
     <div className="gp-links">
-      <SchoolAddresses id={school.id} name={school.name} />
-      {school.adminReady && (
-        <a
-          href={schoolUrl(school.id, school.name, '/school-admin')}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+      {school.slug && <SchoolAddresses slug={school.slug} />}
+      {school.adminReady && school.slug && (
+        <a href={schoolUrl(school.slug, '/school-admin')} target="_blank" rel="noopener noreferrer">
           Website editor ↗
         </a>
       )}
@@ -144,10 +132,10 @@ export function CampusLinks({
 }
 export function SchoolYears({
   id,
-  name,
+  slug,
   call,
   run,
-}: { id: string; name: string } & Pick<Actions, 'call' | 'run'>) {
+}: { id: string; slug?: string } & Pick<Actions, 'call' | 'run'>) {
   const [health, showHealth] = useState<{
     version: number;
     failed: boolean;
@@ -166,14 +154,16 @@ export function SchoolYears({
         new attendance and assessments. Review class placements separately.
       </p>
       <div className="gp-row">
-        <a
-          className="btn btn-primary"
-          href={schoolUrl(id, name, '/settings')}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Open school settings ↗
-        </a>
+        {slug && (
+          <a
+            className="btn btn-primary"
+            href={schoolUrl(slug, '/settings')}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open school settings ↗
+          </a>
+        )}
         <Button
           variant="secondary"
           onClick={() => run(async () => set(await call({ action: 'years', campus: id })))}

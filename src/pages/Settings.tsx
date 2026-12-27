@@ -1,4 +1,4 @@
-import { campusId, defaultCrest, schoolUrl } from '../currentSchool';
+import { campusId, defaultCrest, primarySlug, schoolSlug, schoolUrl } from '../currentSchool';
 import '../interventions/coordination.css';
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
 import { MfaSecurity } from '../components/MfaSecurity';
@@ -472,6 +472,7 @@ export function UsersPage() {
       classAllowedSubjects: { ...current, [classId]: nextSubjects },
     });
   };
+  const shareSlug = campusId ? schoolSlug : primarySlug;
   const users = data.users.filter((u) =>
     (u.name + (u.username || u.email) + u.role).toLowerCase().includes(q.toLowerCase()),
   );
@@ -493,15 +494,24 @@ export function UsersPage() {
         }
       />
       <div className="notice">
-        {campusId ? (
+        {campusId || (primarySlug && isSupabaseConfigured) ? (
           <div>
-            <strong>{data.settings.name} sign-in</strong>
+            <strong>{data.settings.name}</strong>
             <p>
-              These usernames work only at this school. Share this address with staff and learners.
+              {campusId
+                ? 'These usernames work only at this school.'
+                : 'Usernames do not need an email address or @ symbol. Existing email accounts can still sign in.'}
             </p>
-            <a href={schoolUrl(campusId, data.settings.name)} style={{ overflowWrap: 'anywhere' }}>
-              {schoolUrl(campusId, data.settings.name)}
-            </a>
+            {shareSlug ? (
+              <div style={{ overflowWrap: 'anywhere' }}>
+                Website ·{' '}
+                <a href={schoolUrl(shareSlug, '/school')}>{schoolUrl(shareSlug, '/school')}</a>
+                <br />
+                Sign in · <a href={schoolUrl(shareSlug)}>{schoolUrl(shareSlug)}</a>
+              </div>
+            ) : (
+              <p>Reconnect and reload to see the school’s links.</p>
+            )}
           </div>
         ) : isSupabaseConfigured ? (
           'Create a username and password for each user. Usernames do not need an email address or @ symbol. Existing email accounts can still sign in.'
