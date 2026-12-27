@@ -25,7 +25,7 @@ The published accent carries into sign-in and the LMS. Light colours are darkene
 
 ## Existing installations
 
-Release the updated Supabase functions that use shared authentication and workspace validation alongside the frontend. In particular, the workspace function must accept the new layout field before administrators publish a layout. No database migration is required for this change.
+Apply the `isolate_portal_auth_inserts` migration before creating hosted or proprietor accounts. It keeps their reserved login addresses out of the primary school directory even when Auth writes account metadata later. It leaves existing profiles untouched. Release the Supabase functions that use shared authentication and workspace validation alongside the frontend. The workspace function must accept the new layout field before administrators publish a layout.
 
 Existing website drafts follow the signed-in administrator. Older local quizzes and practice history saved without a school identifier remain on the device. They are excluded from automatic loading and sync because two schools can use the same learner number. Before upgrading, sync outstanding work from the correct account on devices used by only one school. Preserve any unresolved device data for review. Records already synced to a school remain in that school.
 

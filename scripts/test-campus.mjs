@@ -54,6 +54,22 @@ try {
     ).r;
   await sql("insert into auth.users(id,email) values($1,'owner@example.org')", [owner]);
   await sql("update public.profiles set active=true,role='Administrator' where id=$1", [owner]);
+  // Reproduce Auth's two-step creation where the reserved email arrives before app metadata.
+  const primaryRevision = () => sql('select revision from public.workspace_head where id');
+  const originalRevision = await primaryRevision();
+  for (const [email, portal] of [
+    ['head@' + campus + '.schools.aoslms.invalid', 'school-v1'],
+    ['owner@groups.aoslms.invalid', 'groups-v1'],
+  ]) {
+    const id = crypto.randomUUID();
+    await sql('insert into auth.users(id,email) values($1,$2)', [id, email]);
+    await sql('update auth.users set raw_app_meta_data=$1 where id=$2', [{ aos_portal: portal }, id]);
+    assert.equal(await sql('select id from public.profiles where id=$1', [id]), undefined);
+    assert.deepEqual(await primaryRevision(), originalRevision);
+  }
+  const primary = crypto.randomUUID();
+  await sql("insert into auth.users(id,email) values($1,'head@users.aoslms.invalid')", [primary]);
+  assert.equal((await sql('select id from public.profiles where id=$1', [primary])).id, primary);
   await db.exec('set role service_role');
   await call('create', { name: 'Test group' });
   await call('register', { campus, setup, project: 'a'.repeat(20) });
