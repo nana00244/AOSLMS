@@ -1,3 +1,4 @@
+import { campusId, defaultCrest, schoolUrl } from '../currentSchool';
 import '../interventions/coordination.css';
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
 import { MfaSecurity } from '../components/MfaSecurity';
@@ -109,7 +110,7 @@ export function SettingsPage() {
               description="The details that appear on reports and receipts."
             />
             <div className="crest-upload">
-              <img src={settings.crest || './crest.svg'} alt="School crest" />
+              <img src={settings.crest || defaultCrest} alt="School crest" />
               <Field
                 label="Upload school crest"
                 hint="PNG or JPEG, up to 500 KB. Choose Save all changes to publish this logo across the system."
@@ -477,7 +478,7 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="YOUR SCHOOL TEAM"
+        eyebrow={campusId ? data.settings.name : 'YOUR SCHOOL TEAM'}
         title="Users & access"
         description="Manage staff and student logins, passwords, roles, and teaching assignments."
         actions={
@@ -492,9 +493,21 @@ export function UsersPage() {
         }
       />
       <div className="notice">
-        {isSupabaseConfigured
-          ? 'Create a username and password for each user. Usernames do not need an email address or @ symbol. Existing email accounts can still sign in.'
-          : 'User records are for the frontend preview. Configure Supabase to create real login accounts.'}
+        {campusId ? (
+          <div>
+            <strong>{data.settings.name} sign-in</strong>
+            <p>
+              These usernames work only at this school. Share this address with staff and learners.
+            </p>
+            <a href={schoolUrl(campusId)} style={{ overflowWrap: 'anywhere' }}>
+              {schoolUrl(campusId)}
+            </a>
+          </div>
+        ) : isSupabaseConfigured ? (
+          'Create a username and password for each user. Usernames do not need an email address or @ symbol. Existing email accounts can still sign in.'
+        ) : (
+          'User records are for the frontend preview. Configure Supabase to create real login accounts.'
+        )}
       </div>
       <Card>
         <div className="filter-bar">
@@ -590,7 +603,7 @@ export function UsersPage() {
               let teaching: { classes: string[]; classAllowedSubjects: Record<string, string[]> };
               try {
                 username = edit.username?.trim() ? normalizeUsername(edit.username) : undefined;
-                if (!edit.id && !username)
+                if ((!edit.id || campusId) && !username)
                   throw new Error('Choose a username for the new account.');
                 if (edit.role === 'Student') {
                   if (!data.students.some((s) => s.id === edit.studentId))
@@ -622,19 +635,23 @@ export function UsersPage() {
                 }
                 if (savingAccount) return;
                 setSavingAccount(true);
-                void invokeBackend('admin-create-user', {
-                  action: edit.id ? 'update' : 'create',
-                  id: edit.id || undefined,
-                  email: username ? undefined : edit.email,
-                  username,
-                  fullName: edit.name,
-                  role: edit.role,
-                  password: password || undefined,
-                  active: edit.active,
-                  studentId: edit.studentId,
-                  classes: teaching.classes,
-                  classAllowedSubjects: teaching.classAllowedSubjects,
-                })
+                void invokeBackend(
+                  'admin-create-user',
+                  {
+                    action: edit.id ? 'update' : 'create',
+                    id: edit.id || undefined,
+                    email: username ? undefined : edit.email,
+                    username,
+                    fullName: edit.name,
+                    role: edit.role,
+                    password: password || undefined,
+                    active: edit.active,
+                    studentId: edit.studentId,
+                    classes: teaching.classes,
+                    classAllowedSubjects: teaching.classAllowedSubjects,
+                  },
+                  adminUser?.id,
+                )
                   .then(async () => {
                     await refresh();
                     notify('Login account saved. Share any new password securely.');
@@ -693,14 +710,20 @@ export function UsersPage() {
             </Field>
             <Field
               label="Username"
-              hint="3–32 letters, numbers, dots, underscores or hyphens. No @ symbol. Existing email accounts may leave this blank to keep email login."
+              hint={
+                campusId
+                  ? 'Use 3–32 letters, numbers, dots, underscores or hyphens. Start with a letter or number.'
+                  : '3–32 letters, numbers, dots, underscores or hyphens. No @ symbol. Existing email accounts may leave this blank to keep email login.'
+              }
             >
               <input
                 type="text"
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                required={!edit.id || !!data.users.find((u) => u.id === edit.id)?.username}
+                required={
+                  !!campusId || !edit.id || !!data.users.find((u) => u.id === edit.id)?.username
+                }
                 minLength={3}
                 maxLength={32}
                 pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,31}"
@@ -708,7 +731,7 @@ export function UsersPage() {
                 onChange={(e) => setEdit({ ...edit, username: e.target.value.toLowerCase() })}
               />
             </Field>
-            {edit.id && !edit.username && (
+            {!campusId && edit.id && !edit.username && (
               <Field label="Email address (existing login)">
                 <input
                   required
@@ -895,7 +918,11 @@ export function UsersPage() {
               onClick={async () => {
                 if (isSupabaseConfigured) {
                   setSavingAccount(true);
-                  void invokeBackend('admin-create-user', { action: 'deactivate', id: remove.id })
+                  void invokeBackend(
+                    'admin-create-user',
+                    { action: 'deactivate', id: remove.id },
+                    adminUser?.id,
+                  )
                     .then(async () => {
                       await refresh();
                       setRemove(null);

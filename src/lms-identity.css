@@ -63,6 +63,24 @@
   --lms-chart-fill: #90baff;
   --lms-chart-track: #354d70;
 }
+/* Keep white lettering legible even for a very pale website colour. */
+html[data-school='custom'] {
+  --lms-forest: var(--campus-panel);
+  --lms-forest-hover: color-mix(in srgb, var(--campus-panel) 80%, black);
+  --lms-forest-rule: color-mix(in srgb, var(--lms-forest) 55%, white);
+  --lms-on-forest-muted: var(--school-white);
+}
+html[data-school='custom']:not([data-theme='dark']) {
+  --lms-selected: color-mix(in srgb, var(--campus-accent) 11%, white);
+  --lms-well: color-mix(in srgb, var(--campus-accent) 5%, white);
+  --lms-active-ink: var(--lms-forest);
+  --lms-focus: var(--lms-forest);
+  --lms-gold: var(--lms-forest);
+}
+html[data-school='custom'] :is(.login-page h2, .login-story h1, .brand > div) {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 @media screen {
   html,
   body {
@@ -1122,6 +1140,23 @@
   .login-page .school-register > div {
     padding-block: var(--lms-space-md);
     border-bottom: 1px solid var(--lms-forest-rule);
+  }
+  .login-page nav.school-register a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-sm);
+    padding-block: var(--space-md);
+    border-bottom: 1px solid var(--lms-forest-rule);
+    color: var(--lms-on-forest);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .login-page nav.school-register a:hover {
+    text-decoration: underline;
+  }
+  .login-page nav.school-register:empty {
+    display: none;
   }
   .login-page .school-register dt {
     font-weight: 600;

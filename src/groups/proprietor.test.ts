@@ -129,6 +129,9 @@ it('requires an MFA session, prevents client claims, rejects ordinary staff and 
   user.app_metadata.aos_portal = '';
   lookup.maybeSingle.mockResolvedValue({ data: { role: 'Teacher', active: true } });
   expect((await send({ action: 'home' })).status).toBe(403);
+  user.app_metadata.aos_portal = 'school-v1';
+  lookup.maybeSingle.mockResolvedValue({ data: { role: 'Administrator', active: true } });
+  expect((await send({ action: 'home' })).status).toBe(403);
   expect(rpc).not.toHaveBeenCalled();
 });
 it('only stores invitation digests and checks the grant before creating an isolated Auth user', async () => {

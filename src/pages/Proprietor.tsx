@@ -131,7 +131,7 @@ export default function Proprietor() {
       setAccount(null);
       return;
     }
-    const fallback = retainedAccountId();
+    const fallback = retainedAccountId('proprietor');
     if (!navigator.onLine && fallback && authorised(fallback))
       setAccount({ id: fallback, dedicated: true });
     const listener = supabase.auth.onAuthStateChange((event, session) => {

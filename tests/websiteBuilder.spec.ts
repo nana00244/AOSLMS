@@ -2,8 +2,9 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { applyChanges } from '../src/backendAccess';
 import { emptyState } from '../src/emptyState';
 import { workspaceSchema } from '../src/validation';
+import { normalizeSchoolSite } from '../src/schoolWebsiteModel';
 
-async function openEditor(page: Page, rejectPublish = false) {
+async function openEditor(page: Page, rejectPublish = false, campus?: string) {
   const owner = {
     id: '00000000-0000-4000-8000-000000000001',
     email: 'webmaster@example.test',
@@ -21,14 +22,31 @@ async function openEditor(page: Page, rejectPublish = false) {
     contact: 'Visit our school',
     heroImage: '',
   };
+  if (campus) {
+    state.settings.name = 'River House School';
+    const site = normalizeSchoolSite(undefined, state.settings.name);
+    site.pages.home.title = 'Life at River House';
+    site.pages.contact = { ...site.pages.home, title: 'Visit our campus', intro: 'Cape Coast' };
+    site.navigation.push({ label: 'Visit', path: '/school/contact' });
+    state.settings.publicSite = site;
+  }
+  const app_metadata = campus ? { aos_school: campus, aos_portal: 'school-v1' } : {};
   let revision = 1;
   let saves = 0;
   const assets = new Map<string, { body: Buffer; contentType: string }>();
   const backend = async (route: Route) => {
     const url = route.request().url();
+    if (url.includes('/functions/v1/'))
+      expect(new URL(url).searchParams.get('school')).toBe(campus ?? null);
     if (url.includes('/auth/v1/user'))
       return route.fulfill({
-        json: { id: owner.id, email: owner.email, aud: 'authenticated', role: 'authenticated' },
+        json: {
+          id: owner.id,
+          email: owner.email,
+          app_metadata,
+          aud: 'authenticated',
+          role: 'authenticated',
+        },
       });
     if (url.includes('/storage/v1/object/')) {
       const path = new URL(url).pathname
@@ -66,24 +84,98 @@ async function openEditor(page: Page, rejectPublish = false) {
     }
     return route.fulfill({ json: { state, revision } });
   };
-  await page.addInitScript(({ id, email }) => {
-    localStorage.setItem(
-      'sb-itqfnzqksuacbeemrqok-auth-token',
-      JSON.stringify({
-        access_token: 'test-token',
-        refresh_token: 'test-refresh',
-        token_type: 'bearer',
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        user: { id, email, aud: 'authenticated', role: 'authenticated' },
-      }),
-    );
-  }, owner);
+  await page.addInitScript(
+    ({ id, email, campus, app_metadata }) => {
+      localStorage.setItem(
+        'sb-itqfnzqksuacbeemrqok-auth-token' + (campus ? '-school-' + campus : ''),
+        JSON.stringify({
+          access_token: 'test-token',
+          refresh_token: 'test-refresh',
+          token_type: 'bearer',
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          user: { id, email, app_metadata, aud: 'authenticated', role: 'authenticated' },
+        }),
+      );
+    },
+    { ...owner, campus, app_metadata },
+  );
   await page.routeWebSocket('**', (socket) => socket.close());
   await page.route('https://*.supabase.co/**', backend);
-  await page.goto('/#/admin/website');
+  await page.goto(campus ? '/?school=' + campus + '#/admin/website' : '/#/admin/website');
   await expect(page.getByRole('button', { name: 'Add section', exact: true })).toBeVisible();
   return { backend, saves: () => saves };
 }
+
+test('publishing a hosted school design leaves a sibling site and its login independent', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(60000);
+  const a = crypto.randomUUID(),
+    b = crypto.randomUUID();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const editor = await openEditor(page, false, a);
+  const sibling = await context.newPage();
+  const second = normalizeSchoolSite(undefined, 'Palm Grove Academy');
+  second.theme = { accent: '#18533c', layout: 'editorial' };
+  second.pages.home.intro = 'Learn with us in Kumasi.';
+  second.pages.about = { ...second.pages.home, title: 'Our school' };
+  second.navigation.push({ label: 'About us', path: '/school/about' });
+  await sibling.route('https://*.supabase.co/**', (route) => {
+    const url = new URL(route.request().url());
+    expect(url.pathname).toMatch(/school-website$/);
+    expect(url.searchParams.get('school')).toBe(b);
+    return route.fulfill({ json: { site: second } });
+  });
+  await sibling.goto('/?school=' + b + '#/school');
+  const directory = sibling.getByRole('navigation', { name: 'Explore our school' });
+  await expect(directory).toBeVisible();
+  await page.getByRole('button', { name: 'Brand & navigation' }).click();
+  await page.getByLabel('Page layout').selectOption('centred');
+  await page.getByLabel('Accent colour', { exact: true }).fill('#77304b');
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText('Website published.', { exact: true })).toBeVisible();
+  expect(editor.saves()).toBe(1);
+  await page.goto('/?school=' + a + '#/school');
+  await expect(page.locator('.school-canvas')).toHaveAttribute('data-layout', 'centred');
+  await expect(page.locator('.school-lms')).toHaveCSS('background-color', 'rgb(119, 48, 75)');
+  await expect(page.locator('body')).not.toContainText(/Palm Grove|Ayisatu|Techiman/i);
+  await page.locator('.school-nav').getByText('Visit').click();
+  await expect(page).toHaveURL('/?school=' + a + '#/school/contact');
+  await expect(page.getByRole('heading', { name: 'Visit our campus' })).toBeVisible();
+  await page.locator('.school-lms').click();
+  await expect(page.locator('.sidebar .brand')).toContainText('River House School');
+  await expect(page.locator('html')).toHaveCSS('--campus-accent', '#77304b');
+  await sibling.reload();
+  await expect(sibling.locator('.school-lms')).toHaveCSS('background-color', 'rgb(24, 83, 60)');
+  await sibling.setViewportSize({ width: 360, height: 780 });
+  await expect(directory).toBeVisible();
+  expect(
+    await sibling.locator('.school-canvas').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await directory.getByText('About us').click();
+  await expect(sibling).toHaveURL('/?school=' + b + '#/school/about');
+  await sibling.locator('.school-footer-actions').getByText('School sign-in').click();
+  await expect(sibling.getByLabel('School username')).toBeVisible();
+  await expect(sibling).toHaveTitle(/Palm Grove Academy/);
+  await expect(sibling.locator('body')).not.toContainText(/River House|Ayisatu|Techiman/i);
+});
+
+test('ambiguous school addresses never load a workspace or the primary site', async ({ page }) => {
+  const calls: string[] = [];
+  await page.route('https://*.supabase.co/**', (route) => {
+    calls.push(route.request().url());
+    return route.abort();
+  });
+  for (const query of [
+    'school=',
+    'school=' + crypto.randomUUID() + '&school=' + crypto.randomUUID(),
+  ]) {
+    await page.goto('/?' + query + '#/school');
+    await expect(page.getByRole('alert')).toContainText('Invalid school address');
+  }
+  expect(calls).toEqual([]);
+});
 
 for (const width of [320, 768, 1440]) {
   test(`public school page fits ${width}px with usable navigation`, async ({ page }) => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { matchesSchool } from '../../../src/schoolScope.ts';
 import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import {
   normalizeUsername,
@@ -34,11 +35,21 @@ serveApi(async (request) => {
       (input.action === 'deactivate' || !input.active || input.role !== 'Administrator')
     )
       return json({ error: 'You cannot deactivate or demote your own administrator account' }, 400);
+    let original = null;
+    if (input.action !== 'create') {
+      if (!input.id) return json({ error: 'Choose an account' }, 400);
+      const target = await client.from('profiles').select('*').eq('id', input.id).maybeSingle();
+      if (target.error) throw target.error;
+      if (!target.data) return json({ error: 'Choose an account in this school.' }, 403);
+      // Auth administration is project-wide, even when profiles are school-local.
+      const { data, error } = await client.auth.admin.getUserById(input.id);
+      if (error) throw error;
+      if (!data.user || !matchesSchool(data.user.app_metadata, client.campusId ?? null))
+        return json({ error: 'Choose an account in this school.' }, 403);
+      original = target.data;
+    }
     if (input.action === 'deactivate') {
       if (!input.id) return json({ error: 'Choose an account' }, 400);
-      const target = await client.from('profiles').select('id').eq('id', input.id).maybeSingle();
-      if (!target.data || target.error)
-        return json({ error: 'Choose an account in this school.' }, 403);
       const { error } = await client.from('profiles').update({ active: false }).eq('id', input.id);
       if (error) throw error;
       const { error: banError } = await client.auth.admin.updateUserById(input.id, {
@@ -52,13 +63,6 @@ serveApi(async (request) => {
         entity: 'profiles',
       });
       return json({ success: true });
-    }
-    let original: any = null;
-    if (input.action === 'update') {
-      if (!input.id) return json({ error: 'Choose an account' }, 400);
-      const result = await client.from('profiles').select('*').eq('id', input.id).single();
-      if (result.error) throw result.error;
-      original = result.data;
     }
     const username = input.username ?? original?.username ?? null;
     if (client.campusId && !username) return json({ error: 'Provide a school username.' }, 400);
@@ -75,7 +79,7 @@ serveApi(async (request) => {
         },
         400,
       );
-    if (!username && email.endsWith('@users.aoslms.invalid'))
+    if (!username && email.endsWith('.aoslms.invalid'))
       return json({ error: 'Provide a username for this account.' }, 400);
     if (username) {
       const { data: duplicate, error: duplicateError } = await client

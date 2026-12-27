@@ -1,4 +1,5 @@
 import type { Rubric } from './types';
+import { schoolKey } from '../currentSchool';
 
 export interface QuestionAttemptLog {
   questionId: string;
@@ -45,7 +46,8 @@ type TeacherPracticeRecord = PracticeRecordDetails & {
 };
 export type PracticeSessionRecord = AutoPracticeRecord | TeacherPracticeRecord;
 
-const STORAGE_KEY = 'nacca_student_practice_history';
+export const practiceHistoryKey = (studentId: string) =>
+  schoolKey('nacca_student_practice_history_' + studentId);
 const inMemoryStore = new Map<string, string>();
 
 function getStorageItem(key: string): string | null {
@@ -76,7 +78,7 @@ function setStorageItem(key: string, val: string, needsDeviceStorage = false): v
  */
 export function loadPracticeHistory(studentId = 'guest_student'): PracticeSessionRecord[] {
   try {
-    const raw = getStorageItem(`${STORAGE_KEY}_${studentId}`);
+    const raw = getStorageItem(practiceHistoryKey(studentId));
     if (!raw) return [];
     return JSON.parse(raw);
   } catch {
@@ -99,13 +101,13 @@ export function savePracticeAttempt(
     completedAt: record.completedAt || new Date().toISOString(),
   };
 
-  const key = `${STORAGE_KEY}_${fullRecord.studentId}`;
+  const key = practiceHistoryKey(fullRecord.studentId);
   // A failed read must not turn an existing history into an empty replacement.
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : getStorageItem(key);
   const existing: PracticeSessionRecord[] = raw ? JSON.parse(raw) : [];
   if (!Array.isArray(existing)) throw Error('The saved practice history is unreadable.');
   const updated = [fullRecord, ...existing.filter((attempt) => attempt.id !== fullRecord.id)];
-  setStorageItem(`${STORAGE_KEY}_${fullRecord.studentId}`, JSON.stringify(updated), true);
+  setStorageItem(key, JSON.stringify(updated), true);
 
   return fullRecord;
 }
@@ -138,7 +140,7 @@ export function getIndicatorAttempts(
 export function resetIndicatorHistory(indicatorCode: string, studentId = 'guest_student') {
   try {
     const all = loadPracticeHistory(studentId).filter((r) => r.indicatorCode !== indicatorCode);
-    setStorageItem(`${STORAGE_KEY}_${studentId}`, JSON.stringify(all));
+    setStorageItem(practiceHistoryKey(studentId), JSON.stringify(all));
   } catch (err) {
     console.error('Failed to reset indicator history:', err);
   }

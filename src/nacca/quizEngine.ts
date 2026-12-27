@@ -1,6 +1,7 @@
 import type { NaccaQuestion, QuestionType, StudentNaccaQuestion } from './types';
 import { evaluateAnswer, sanitizeQuestionForStudent } from './answerChecker';
 import { naccaQuestions } from '../learningHub/naccaBank';
+import { schoolKey } from '../currentSchool';
 
 export type AssessmentKind = 'quiz' | 'unit_test';
 
@@ -79,8 +80,8 @@ export interface QuizSubmissionRecord {
   answers: QuizSubmissionAnswer[];
 }
 
-const QUIZZES_STORAGE_KEY = 'nacca_quizzes_v1';
-const SUBMISSIONS_STORAGE_KEY = 'nacca_quiz_submissions_v1';
+const QUIZZES_STORAGE_KEY = schoolKey('nacca_quizzes_v1');
+const SUBMISSIONS_STORAGE_KEY = schoolKey('nacca_quiz_submissions_v1');
 const inMemoryStore = new Map<string, string>();
 
 function getStorage(key: string): string | null {

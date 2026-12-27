@@ -244,7 +244,7 @@ export interface SchoolWebsitePage extends SchoolImagePresentation {
   textStyles?: Record<string, { fontFamily: string; fontSize: number; color: string }>;
 }
 export interface SchoolWebsiteContent {
-  theme?: { accent?: string; fontFamily?: string };
+  theme?: { accent?: string; fontFamily?: string; layout?: 'classic' | 'centred' | 'editorial' };
   brandName: string;
   brandSubtitle: string;
   logo: string;

@@ -1,13 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
 import project from './supabase-project.json';
+import { campusId } from './currentSchool';
+import { matchesSchool } from './schoolScope';
+export { campusId };
 
 const url = import.meta.env.VITE_SUPABASE_URL || project.url;
 const publishableKey = import.meta.env.VITE_SUPABASE_ANON_KEY || project.publishableKey;
 
-export const campusId =
-  typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('school');
 export const authStorageKey =
-  `sb-${new URL(url).hostname.split('.')[0]}-auth-token` + (campusId ? '-school-' + campusId : '');
+  `sb-${new URL(url).hostname.split('.')[0]}-auth-token` +
+  (campusId === null ? '' : '-school-' + campusId);
 export const offlineAccessDisabledKey = `${authStorageKey}-offline-disabled`;
 /** UI-only offline guard; API authorization always verifies the signed token on the server. */
 export function retainedAssuranceLevel(): string | undefined {
@@ -20,19 +22,24 @@ export function retainedAssuranceLevel(): string | undefined {
   }
 }
 /** Identify an existing local session only; all server access is still reauthorized. */
-export function retainedAccountId(): string | undefined {
+export function retainedAccountId(portal: 'school' | 'proprietor' = 'school'): string | undefined {
   try {
     if (localStorage.getItem(offlineAccessDisabledKey)) return undefined;
     const session = JSON.parse(localStorage.getItem(authStorageKey) || 'null');
-    return session?.access_token && session?.refresh_token && typeof session?.user?.id === 'string'
-      ? session.user.id
-      : undefined;
+    if (!session?.access_token || !session.refresh_token || typeof session.user?.id !== 'string')
+      return;
+    const meta = session.user.app_metadata;
+    if (portal === 'proprietor') {
+      if (campusId !== null || meta?.aos_school != null) return;
+      if (meta?.aos_portal === 'groups-v1') return session.user.id;
+    }
+    if (matchesSchool(meta, campusId)) return session.user.id;
   } catch {
     return undefined;
   }
 }
 
-export const isSupabaseConfigured = Boolean(url && publishableKey);
+export const isSupabaseConfigured = Boolean(url && publishableKey && campusId !== undefined);
 export const supabase = isSupabaseConfigured
   ? createClient(url!, publishableKey!, {
       auth: { storageKey: authStorageKey },

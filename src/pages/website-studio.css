@@ -51,6 +51,8 @@
   gap: 8px;
 }
 .studio-identity h1 {
+  overflow-wrap: anywhere;
+  min-width: 0;
   font-size: 19px;
   font-weight: 750;
   letter-spacing: -0.04em;

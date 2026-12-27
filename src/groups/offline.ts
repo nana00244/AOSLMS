@@ -22,7 +22,7 @@ const read = (owner: string): Promise<Device | undefined> =>
   transaction('readonly', (store) => store.get(key(owner)));
 const lifetime = 7 * 86400000;
 export const authorised = (owner: string) =>
-  retainedAccountId() === owner && retainedAssuranceLevel() === 'aal2';
+  retainedAccountId('proprietor') === owner && retainedAssuranceLevel() === 'aal2';
 export function sameRecords(a: Records, b: Records) {
   const equal = (x: Record<string, unknown>, y: Record<string, unknown>) =>
     Object.keys(x).length === Object.keys(y).length && Object.keys(x).every((k) => x[k] === y[k]);

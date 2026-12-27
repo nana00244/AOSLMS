@@ -7,6 +7,7 @@ import '@fontsource/manrope/latin-700.css';
 import '@fontsource/manrope/latin-800.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { campusId, defaultCrest } from './currentSchool';
 import { registerOfflineApp } from './offlineApp';
 import './styles.css';
 import './readability.css';
@@ -16,5 +17,21 @@ import './lms-identity.css';
 import './lms-learning.css';
 import './school-identity.css';
 import './school-canvas-identity.css';
-registerOfflineApp();
-createRoot(document.getElementById('root')!).render(<App />);
+if (campusId !== null) {
+  document.title = 'School portal';
+  document.querySelector('link[rel="manifest"]')?.remove();
+  document.querySelector('link[rel="icon"]')?.setAttribute('href', defaultCrest);
+  document
+    .querySelectorAll('meta[name="description"], meta[property^="og:"]')
+    .forEach((tag) => tag.remove());
+}
+if (campusId !== undefined) registerOfflineApp();
+createRoot(document.getElementById('root')!).render(
+  campusId === undefined ? (
+    <main className="school-admin-gate">
+      <p role="alert">Invalid school address. Use the full link provided by your school.</p>
+    </main>
+  ) : (
+    <App />
+  ),
+);

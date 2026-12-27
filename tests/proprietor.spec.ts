@@ -391,7 +391,7 @@ test('Proprietor public campus address keeps the website and authentication scho
   await expect(page.getByText('Hello from Adom').first()).toBeVisible();
   await expect(page.locator('body')).not.toContainText('Ayisatu Owen');
   await page.goto('/?school=' + id + '#/');
-  await page.getByLabel('Username or email').fill('head');
+  await page.getByLabel('School username').fill('head');
   await page.getByLabel('Password', { exact: true }).fill('test-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect.poll(() => submitted).toBe(true);

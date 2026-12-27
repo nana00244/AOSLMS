@@ -1,4 +1,7 @@
 import { campusId } from './supabase';
+import { defaultCrest, primarySchool } from './currentSchool';
+import { useSchoolIdentity } from './useSchoolIdentity';
+import { schoolDirectory, normalizeSchoolSite } from './schoolWebsiteModel';
 import { invokeBackend as campusRequest } from './backend';
 import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
 import { HashRouter, Routes, Route, Navigate, NavLink, useLocation, Link } from 'react-router-dom';
@@ -40,7 +43,7 @@ import {
 } from 'lucide-react';
 import { StoreProvider, useStore } from './store';
 import schoolSite from './school-site.json';
-import { type Role } from './data';
+import { initials, type Role, type SchoolWebsiteContent } from './data';
 import { Button, Toast, Avatar, Field } from './components/ui';
 import { Dashboard } from './pages/Dashboard';
 import { Students } from './pages/Students';
@@ -250,18 +253,25 @@ const studentNav = [
   { label: 'My Schedule', path: '/student/schedule', icon: CalendarDays, roles: ['Student'] },
 ];
 function Login() {
-  const [identity, setIdentity] = useState<{ brandName: string; logo: string }>();
+  const [identity, setIdentity] = useState<SchoolWebsiteContent>();
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
-    if (campusId)
-      void campusRequest('school-website', { action: 'public-content', school: campusId })
+    if (!primarySchool)
+      void campusRequest('school-website', {
+        action: 'public-content',
+        ...(campusId ? { school: campusId } : {}),
+      })
         .then((r) => {
-          setIdentity(r.site);
-          document.title = r.site.brandName + ' · AOS';
+          if (campusId && !r.site) throw Error('School unavailable');
+          setIdentity(normalizeSchoolSite(r.site, campusId ? 'School portal' : schoolSite.brand));
         })
-        .catch(() => {});
+        .catch(() => setUnavailable(true));
   }, []);
-  const brand = campusId ? identity?.brandName || 'AOS' : schoolSite.brand;
+  const brand = identity?.brandName || (campusId ? 'School portal' : schoolSite.brand);
+  useSchoolIdentity(identity, brand, undefined, 'Sign in');
   const { signIn, authLoading, storageError, theme, toggleTheme, data, refresh } = useStore();
+  const logo = identity?.logo || data.settings.crest;
+  const pages = identity?.pages || {};
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -291,16 +301,18 @@ function Login() {
       )}
       <section className="login-story">
         <div className="brand">
-          <span className={`brand-icon ${data.settings.crest ? 'has-school-logo' : ''}`}>
-            {data.settings.crest ? (
-              <img src={data.settings.crest} alt="School logo" />
-            ) : (
+          <span className={`brand-icon ${logo ? 'has-school-logo' : ''}`}>
+            {logo ? (
+              <img src={logo} alt="School logo" />
+            ) : primarySchool ? (
               <GraduationCap />
+            ) : (
+              <strong aria-hidden="true">{initials(brand).toUpperCase()}</strong>
             )}
           </span>
           <div>
             {brand}
-            <small>Schools</small>
+            <small>{primarySchool ? 'Schools' : 'School portal'}</small>
           </div>
           <button
             className="icon-btn theme-toggle login-theme-toggle"
@@ -313,26 +325,49 @@ function Login() {
         </div>
         <div className="login-story-main">
           <h1>
-            Your school day,
-            <br />
-            all in one place.
+            {!primarySchool ? (
+              pages.home?.title || brand
+            ) : (
+              <>
+                Your school day,
+                <br />
+                all in one place.
+              </>
+            )}
           </h1>
           <p>
-            A thoughtful space for learning, teaching, and everything that makes your school thrive.
+            {!primarySchool
+              ? identity?.pages?.home?.intro || 'Sign in to your school workspace.'
+              : 'A thoughtful space for learning, teaching, and everything that makes your school thrive.'}
           </p>
-          <dl className="school-register">
-            <div>
-              <dt>Every day counts</dt>
-              <dd>Attendance, made simple</dd>
-            </div>
-            <div>
-              <dt>Room to grow</dt>
-              <dd>Celebrate every achievement</dd>
-            </div>
-          </dl>
+          {!primarySchool ? (
+            <nav className="school-register" aria-label="School information">
+              {identity &&
+                schoolDirectory(identity)
+                  .slice(0, 3)
+                  .map((link, i) => (
+                    <Link key={link.path + i} to={link.path}>
+                      {link.label}
+                      <ArrowRight size={18} />
+                    </Link>
+                  ))}
+            </nav>
+          ) : (
+            <dl className="school-register">
+              <div>
+                <dt>Every day counts</dt>
+                <dd>Attendance, made simple</dd>
+              </div>
+              <div>
+                <dt>Room to grow</dt>
+                <dd>Celebrate every achievement</dd>
+              </div>
+            </dl>
+          )}
         </div>
         <div className="login-footer">
-          {data.settings.motto} <span>{brand}</span>
+          {identity?.topLineLeft || data.settings.motto}{' '}
+          <span>{identity?.topLineRight || brand}</span>
         </div>
       </section>
       <section className="login-panel">
@@ -341,18 +376,19 @@ function Login() {
             <GraduationCap size={16} /> School website <ArrowRight size={15} />
           </Link>
           {(!campusId || identity?.logo) && (
-            <img
-              className="login-school-logo"
-              src={identity?.logo || data.settings.crest || './crest.svg'}
-              alt="School logo"
-            />
+            <img className="login-school-logo" src={logo || defaultCrest} alt="School logo" />
           )}
-          <h2>Good to have you here.</h2>
+          <h2>{primarySchool ? 'Good to have you here.' : brand}</h2>
           <p>
-            Sign in with the credentials provided by your school administrator to access your
-            portal.
+            {campusId
+              ? 'Use the username and password issued by this school.'
+              : 'Sign in with the credentials provided by your school administrator to access your portal.'}
           </p>
-          {authLoading ? (
+          {campusId && unavailable ? (
+            <p role="alert">
+              This school is unavailable. Check the school address or reconnect and reload.
+            </p>
+          ) : authLoading || (campusId && !identity) ? (
             <p role="status">Checking your session…</p>
           ) : (
             <form
@@ -369,14 +405,14 @@ function Login() {
                 }
               }}
             >
-              <Field label="Username or email">
+              <Field label={campusId ? 'School username' : 'Username or email'}>
                 <input
                   type="text"
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
                   required
-                  placeholder="Enter username or email"
+                  placeholder={campusId ? 'Enter school username' : 'Enter username or email'}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                 />
@@ -511,6 +547,10 @@ function Shell() {
   } = useStore();
   const [mobile, setMobile] = useState(false);
   const [compact, setCompact] = useState(false);
+  const website = data.settings.publicSite;
+  const published = website && 'brandName' in website ? website : undefined;
+  const logo = data.settings.crest || (!primarySchool && published?.logo);
+  useSchoolIdentity(published, data.settings.name, data.settings.crest, role || undefined);
   const location = useLocation();
   useEffect(() => {
     if (!mobile) return;
@@ -564,11 +604,13 @@ function Shell() {
       )}
       <aside className={`sidebar ${mobile ? 'open' : ''}`}>
         <Link to="/" className="brand" onClick={() => setMobile(false)}>
-          <span className={`brand-icon ${data.settings.crest ? 'has-school-logo' : ''}`}>
-            {data.settings.crest ? (
-              <img src={data.settings.crest} alt="School logo" />
-            ) : (
+          <span className={`brand-icon ${logo ? 'has-school-logo' : ''}`}>
+            {logo ? (
+              <img src={logo} alt="School logo" />
+            ) : primarySchool ? (
               <GraduationCap size={27} />
+            ) : (
+              <strong aria-hidden="true">{initials(data.settings.name).toUpperCase()}</strong>
             )}
           </span>
           <div>

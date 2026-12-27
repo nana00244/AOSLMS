@@ -45,7 +45,7 @@ const write = (name, body) =>
     typeof body === 'string' ? body : JSON.stringify(body, null, 2) + '\n',
     { flag: 'wx' },
   );
-write('src/school-site.json', school);
+write('src/school-site.json', { ...school, usePrimaryDefaults: false });
 write('src/supabase-project.json', {
   url: 'https://' + school.project + '.supabase.co',
   publishableKey,
@@ -65,10 +65,12 @@ write('public/manifest.webmanifest', {
   ...manifest,
   name: school.brand + ' School',
   short_name: school.brand,
+  icons: manifest.icons.map((icon) => ({ ...icon, src: './school-mark.svg' })),
 });
 write(
   'index.html',
   readFileSync('index.html', 'utf8')
+    .replace('./crest.svg', './school-mark.svg')
     .replace(/<meta\s+name="description"[^>]*>/, '')
     .replace(/<meta\s+property="og:[^>]*>/g, '')
     .replace(/<title>.*?<\/title>/, '<title>' + school.brand + ' School</title>'),

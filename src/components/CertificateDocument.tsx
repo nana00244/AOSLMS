@@ -1,3 +1,4 @@
+import { defaultCrest } from '../currentSchool';
 import { Award, Printer } from 'lucide-react';
 import type { DigitalCertificate } from '../data';
 import { certificateTemplate, resolveCertificateDesign } from '../certificateTemplates';
@@ -47,7 +48,7 @@ export function CertificateDocument({
         <div className="certificate-decoration" aria-hidden="true" />
         <div className="certificate-content">
           <div className="certificate-school">
-            <img src={design.crest || './crest.svg'} alt="" />
+            <img src={design.crest || defaultCrest} alt="" />
             <span>{design.schoolName}</span>
           </div>
           <h2 className="certificate-title">{design.title}</h2>

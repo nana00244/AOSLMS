@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seed, type Role } from '../src/data';
+import { practiceHistoryKey } from '../src/nacca/practiceHistory';
 import type { HubSnapshot, LearningLesson } from '../src/learningHub/types';
 
 // The full curriculum is a large lazy module; allow its initial load separately
@@ -616,8 +617,9 @@ for (const [subject, indicator] of [
       .locator('.practice-arena-teacher-task-box textarea')
       .fill('I drew a key and marked the school gate.');
     await page.getByRole('button', { name: 'Save response' }).click();
-    const records = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem('nacca_student_practice_history_hub-student-0') || '[]'),
+    const records = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key) || '[]'),
+      practiceHistoryKey('hub-student-0'),
     );
     expect(records).toEqual(
       expect.arrayContaining([
@@ -762,25 +764,27 @@ test('completed adaptive practice and earlier device history appear in student P
 }) => {
   test.setTimeout(90000); // This scenario reloads the full curriculum three times.
   const { hub } = await setup(page, 'Student');
-  await page.evaluate(() =>
-    localStorage.setItem(
-      'nacca_student_practice_history_hub-student-0',
-      JSON.stringify([
-        {
-          id: 'attempt-earlier',
-          studentId: 'hub-student-0',
-          indicatorCode: 'B6.5.4.1.1',
-          subject: 'Science',
-          level: 'Basic 6',
-          category: 'auto',
-          score: 75,
-          correctCount: 3,
-          totalCount: 4,
-          completedAt: '2026-10-20T08:00:00.000Z',
-          questions: [],
-        },
-      ]),
-    ),
+  await page.evaluate(
+    (key) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify([
+          {
+            id: 'attempt-earlier',
+            studentId: 'hub-student-0',
+            indicatorCode: 'B6.5.4.1.1',
+            subject: 'Science',
+            level: 'Basic 6',
+            category: 'auto',
+            score: 75,
+            correctCount: 3,
+            totalCount: 4,
+            completedAt: '2026-10-20T08:00:00.000Z',
+            questions: [],
+          },
+        ]),
+      ),
+    practiceHistoryKey('hub-student-0'),
   );
   // Reopen the app with this pre-existing device history before starting a new attempt.
   // A hash-only navigation keeps the current in-memory Learning Hub snapshot.

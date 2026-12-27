@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { campusId } from './currentSchool';
+import { matchesSchool } from './schoolScope';
 import type { State } from './data';
 import { changesBetween } from './backendAccess';
 import type { ScoreImportRequest } from './scoreImport';
@@ -123,7 +125,8 @@ export async function uploadLearningFile(file: File): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured');
   if (file.size > 5 * 1024 * 1024) throw new Error('Choose a file smaller than 5 MB');
   const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error('Sign in before uploading');
+  if (!data.user || !matchesSchool(data.user.app_metadata, campusId))
+    throw new Error('Sign in to this school before uploading');
   const path = `${data.user.id}/${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
   const { error } = await supabase.storage
     .from('learning-files')

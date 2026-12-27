@@ -20,6 +20,8 @@ test('production shell reopens offline with local content and never caches APIs'
     return (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname);
   });
   expect(assets).toContain('/index.html');
+  expect(assets).toContain('/school.html');
+  expect(assets).toContain('/school-mark.svg');
   expect(assets).toContain('/manifest.webmanifest');
   expect(assets).toContain('/crest.svg');
   expect(assets).toContain('/assets/wrong-answer-gameshow.mp3');
@@ -64,6 +66,9 @@ test('production shell reopens offline with local content and never caches APIs'
       return response.ok;
     }),
   ).toBe(true);
+  const hosted = await second.goto('/?school=' + crypto.randomUUID() + '#/school');
+  expect(await hosted!.text()).not.toMatch(/Ayisatu|Techiman|manifest.webmanifest|crest\.svg/i);
+  await expect(second.getByRole('status')).toContainText('school website is unavailable');
   await second.close();
 });
 

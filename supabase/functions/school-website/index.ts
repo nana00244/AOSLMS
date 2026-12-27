@@ -1,4 +1,5 @@
 import { json, serveApi, readJson, serviceClient } from '../_shared/http.ts';
+import { schoolScope } from '../../../src/schoolScope.ts';
 
 serveApi(async (request) => {
   const input = await readJson(request, 1024);
@@ -7,12 +8,12 @@ serveApi(async (request) => {
     Object.keys(input).some((k) => k !== 'action' && k !== 'school')
   )
     return json({ error: 'Unknown action' }, 400);
+  const school = schoolScope(new URL(request.url).searchParams, input.school);
+  if (school === undefined) return json({ error: 'Invalid school' }, 400);
   try {
     const client = serviceClient();
-    if (input.school !== undefined) {
-      if (typeof input.school !== 'string' || !/^[0-9a-f-]{36}$/.test(input.school))
-        return json({ error: 'Invalid school' }, 400);
-      const result = await client.rpc('campus_site', { school_id: input.school });
+    if (school) {
+      const result = await client.rpc('campus_site', { school_id: school });
       if (result.error) throw result.error;
       return result.data
         ? json({ site: result.data })

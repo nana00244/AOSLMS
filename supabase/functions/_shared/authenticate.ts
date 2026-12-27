@@ -2,6 +2,7 @@ import { isAuthSessionMissingError, type SupabaseClient } from '@supabase/supaba
 import { HttpError } from './security.ts';
 import { requireMfa } from './mfa.ts';
 import { campusClient, type BoundClient } from './campus.ts';
+import { matchesSchool, schoolScope } from '../../../src/schoolScope.ts';
 
 const unavailable = () =>
   new HttpError(503, 'Access verification is temporarily unavailable. Please try again.');
@@ -24,13 +25,10 @@ export async function authenticateClient(client: BoundClient, request: Request, 
     throw unavailable();
   }
   if (!data.user) throw new HttpError(401, 'Unauthorized');
-  const school = data.user.app_metadata?.aos_school;
-  const requested = new URL(request.url).searchParams.get('school');
-  if (requested !== (school ?? null))
+  const school = schoolScope(new URL(request.url).searchParams);
+  if (!matchesSchool(data.user.app_metadata, school))
     throw new HttpError(403, 'Use your own school sign-in address.');
   if (school) {
-    if (data.user.app_metadata?.aos_portal !== 'school-v1')
-      throw new HttpError(403, 'School account unavailable.');
     client = campusClient(client, school, data.user.id);
   }
   const { data: profile, error: profileError } = await Promise.resolve(

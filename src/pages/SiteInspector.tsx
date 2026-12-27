@@ -9,6 +9,7 @@ import {
 } from '../schoolWebsiteAssets';
 import { createSiteItem, sectionTemplates } from './siteTemplates';
 import { SchoolImageControls } from '../components/SchoolImageControls';
+import { primarySchool, schoolAccent } from '../currentSchool';
 
 type Item = SchoolWebsiteBlock['items'][number];
 type Typography = NonNullable<SchoolWebsitePage['textStyles']>[string];
@@ -296,11 +297,26 @@ function SiteSettings({
   return (
     <>
       <h3>Site design</h3>
+      <Select<'classic' | 'centred' | 'editorial'>
+        label="Page layout"
+        value={site.theme?.layout || (primarySchool ? 'classic' : 'editorial')}
+        choices={[
+          { value: 'classic', label: 'Classic · side by side' },
+          { value: 'centred', label: 'Centred · portrait' },
+          { value: 'editorial', label: 'Editorial · page directory' },
+        ]}
+        onChange={(layout) =>
+          edit((current) => ({ ...current, theme: { ...current.theme, layout } }))
+        }
+      />
+      {!primarySchool && (
+        <p>Your published colour also appears on your sign-in page and in school portals.</p>
+      )}
       <label className="site-edit-field">
         <span>Accent colour</span>
         <input
           type="color"
-          value={site.theme?.accent || '#244b8b'}
+          value={site.theme?.accent || schoolAccent || '#244b8b'}
           onChange={(event) => {
             const accent = event.target.value;
             edit((current) => ({ ...current, theme: { ...current.theme, accent } }));
@@ -330,14 +346,16 @@ function SiteSettings({
         </button>
       )}
       <h3>School identity</h3>
-      {fields.map(([field, label]) => (
-        <Field
-          key={field}
-          label={label}
-          value={site[field]}
-          onChange={(value) => edit((current) => ({ ...current, [field]: value }))}
-        />
-      ))}
+      {fields
+        .filter(([field]) => primarySchool || field !== 'lmsPath')
+        .map(([field, label]) => (
+          <Field
+            key={field}
+            label={label}
+            value={site[field]}
+            onChange={(value) => edit((current) => ({ ...current, [field]: value }))}
+          />
+        ))}
       <ImageField
         label="School logo"
         imagesOnly

@@ -8,6 +8,32 @@ import { SchoolSiteCanvas } from './SchoolSiteCanvas';
 import { schoolLinkDestination } from './schoolSiteLinks';
 
 describe('school website canvas', () => {
+  it('keeps pages, block defaults and portal destinations local to the selected school', () => {
+    const site = normalizeSchoolSite(
+      {
+        brandName: 'River House',
+        pages: {
+          home: { blocks: [{ kind: 'text', title: 'School programme' }] },
+          about: { title: 'Removed' },
+        },
+        removedPages: ['about'],
+        navigation: [{ label: 'About', path: '/school/about' }],
+        lmsPath: 'https://another.example/',
+      },
+      'River House',
+    );
+    expect(Object.keys(site.pages)).toEqual(['home']);
+    expect(site.navigation).toEqual([]);
+    expect(site.pages.home.blocks[0].items).toEqual([]);
+    expect(site.lmsPath).toBe('/');
+    expect(JSON.stringify(site)).not.toMatch(/Ayisatu|Techiman|Bono East/i);
+    expect(normalizeSchoolSite({ intro: 'Our classes' }, 'Hill School').pages.home.intro).toBe(
+      'Our classes',
+    );
+    expect(
+      normalizeSchoolSite({ pages: {}, navigation: [], removedPages: ['about'] }).pages.about,
+    ).toBeUndefined();
+  });
   it('renders gallery descriptions, FAQ answers and free elements on the visitor page', () => {
     const site = normalizeSchoolSite(undefined);
     const gallery = createSection('gallery');

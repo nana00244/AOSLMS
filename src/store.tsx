@@ -9,6 +9,8 @@ import { authStorageKey, supabase, retainedAccountId, offlineAccessDisabledKey }
 import { forgetCachedHub } from './learningHub/offlineHub';
 import { loginIdentifier, campusEmail } from './accountRules';
 import { campusId } from './supabase';
+import { schoolKey, primarySchool, defaultCrest } from './currentSchool';
+import { matchesSchool } from './schoolScope';
 import { lockOffline } from './groups/offline';
 import { emptyState } from './emptyState';
 import { MfaSecurity } from './components/MfaSecurity';
@@ -166,7 +168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const signingOut = useRef(false);
   const signingIn = useRef(false);
   const [theme, setThemeState] = useState<Theme>(() => {
-    const stored = localStorage.getItem('aos-theme');
+    const stored = localStorage.getItem(campusId ? schoolKey('aos-theme') : 'aos-theme');
     return stored === 'light' || stored === 'dark'
       ? stored
       : window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -174,13 +176,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         : 'light';
   });
   useEffect(() => {
-    localStorage.setItem('aos-theme', theme);
+    localStorage.setItem(campusId ? schoolKey('aos-theme') : 'aos-theme', theme);
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
   useEffect(() => {
     const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (favicon) favicon.href = data.settings.crest || './crest.svg';
+    if (favicon && primarySchool) favicon.href = data.settings.crest || defaultCrest;
   }, [data.settings.crest]);
   function notify(message: string) {
     setToast(message);
@@ -634,9 +636,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem(offlineAccessDisabledKey);
       }
       if (session) {
-        if (session.user.app_metadata?.aos_portal === 'groups-v1') {
+        if (!campusId && session.user.app_metadata?.aos_portal === 'groups-v1') {
           clearWorkspace();
           window.location.hash = '/proprietor';
+          return;
+        }
+        if (!matchesSchool(session.user.app_metadata, campusId)) {
+          clearWorkspace();
+          setStorageError(
+            'This account belongs to another school. Use your school sign-in address.',
+          );
           return;
         }
         const changedUser = owner.current !== session.user.id;
@@ -795,20 +804,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void task.catch(() => {});
       }, 250);
     };
-    const channel = supabase
-      .channel(`workspace-revision-${authProfile.id}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'workspace_revisions' },
-        (payload) => {
-          const revision = payload.new.revision;
-          reload(Number.isSafeInteger(revision) && revision >= 0 ? revision : undefined);
-        },
-      )
-      .subscribe((status) => {
-        connected = !campusId && status === 'SUBSCRIBED';
-        if (status === 'SUBSCRIBED') reload();
-      });
+    const channel = campusId
+      ? null
+      : supabase
+          .channel(`workspace-revision-${authProfile.id}`)
+          .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'workspace_revisions' },
+            (payload) => {
+              const revision = payload.new.revision;
+              reload(Number.isSafeInteger(revision) && revision >= 0 ? revision : undefined);
+            },
+          )
+          .subscribe((status) => {
+            connected = status === 'SUBSCRIBED';
+            if (status === 'SUBSCRIBED') reload();
+          });
     const resume = () => {
       if (fullCheck || queuedRevision !== undefined) reload(queuedRevision);
     };
@@ -833,7 +844,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', resume);
       window.removeEventListener('online', resume);
-      void supabase?.removeChannel(channel);
+      if (channel) void supabase?.removeChannel(channel);
     };
   }, [authProfile?.id]);
   const user = authProfile;

@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "query", "key": "school" }],
+      "destination": "/school.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

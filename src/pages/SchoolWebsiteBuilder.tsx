@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { primarySchool } from '../currentSchool';
 import {
   ArrowDown,
   ArrowLeft,
@@ -202,6 +203,7 @@ export function SchoolWebsiteBuilder({
     change((s) => ({
       ...s,
       pages: { ...s.pages, [key]: { title, eyebrow: '', intro: '', image: '', blocks } },
+      removedPages: s.removedPages?.filter((removed) => removed !== key),
       navigation: [...s.navigation, { label: title, path: schoolPagePath(key) }],
     }));
     choosePage(key);
@@ -218,6 +220,10 @@ export function SchoolWebsiteBuilder({
   }
   async function publish() {
     if (locked || stale) return;
+    if (!site.brandName?.trim() || !site.lmsLabel?.trim() || !site.pages.home.title?.trim()) {
+      setNotice('Enter a school name, sign-in label and homepage title before publishing.');
+      return;
+    }
     setPublishing(true);
     setNotice('Publishing…');
     try {
@@ -276,7 +282,7 @@ export function SchoolWebsiteBuilder({
           <span className="studio-mark">
             <PanelsTopLeft />
           </span>
-          <h1>Website studio</h1>
+          <h1>{primarySchool ? 'Website studio' : published.brandName}</h1>
         </div>
         <div className="studio-tools">
           <div className="studio-history">

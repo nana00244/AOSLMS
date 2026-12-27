@@ -1,3 +1,4 @@
+import { primarySchool, defaultCrest } from '../currentSchool';
 import { useMemo, useState, type FormEvent } from 'react';
 import { BillingPanel } from '../components/BillingPanel';
 import { billKey } from '../data';
@@ -508,7 +509,7 @@ export function PaymentRecorder() {
       {receipt && (
         <Modal title="Official payment receipt" onClose={() => setReceipt(null)}>
           <div className="receipt print-area">
-            <img src={data.settings.crest || './crest.svg'} alt="School crest" width="48" />
+            <img src={data.settings.crest || defaultCrest} alt="School crest" width="48" />
             <h2>{data.settings.name}</h2>
             <p>{data.settings.address}</p>
             <h3>PAYMENT RECEIPT</h3>
@@ -669,7 +670,7 @@ export const STATUTORY_CATEGORIES = [
   {
     label: 'Property Rate',
     category: 'Property Rate',
-    payee: 'Techiman Municipal Assembly - Revenue Office',
+    payee: primarySchool ? 'Techiman Municipal Assembly - Revenue Office' : '',
     Icon: Building,
   },
   {

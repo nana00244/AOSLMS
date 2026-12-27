@@ -3,8 +3,7 @@ import { Button, Field } from '../components/ui';
 import { download } from '../store';
 import type { Actions } from './School';
 import type { Campus, Records } from './model';
-export const schoolUrl = (school: string, path = '/') =>
-  location.origin + location.pathname + '?school=' + encodeURIComponent(school) + '#' + path;
+import { schoolUrl } from '../currentSchool';
 export function CampusLinks({
   school,
   lead,
@@ -27,6 +26,11 @@ export function CampusLinks({
         <a href={schoolUrl(school.id, '/school')} target="_blank" rel="noopener noreferrer">
           School website ↗
         </a>
+        {school.adminReady && (
+          <a href={schoolUrl(school.id, '/school-admin')} target="_blank" rel="noopener noreferrer">
+            Website editor ↗
+          </a>
+        )}
       </div>
       <details>
         <summary>Share school addresses</summary>

@@ -1,3 +1,4 @@
+import { defaultCrest } from '../currentSchool';
 import { GraduationCap } from 'lucide-react';
 import { gradeLetter, ordinal, studentGrades, type State, type Student } from '../data';
 import { attitudeItems, readAttitudes } from '../reportAttitudes';
@@ -114,7 +115,7 @@ export function ReportSheet({
       <header className="assessment-header">
         <img
           className="assessment-crest"
-          src={data.settings.crest || './crest.svg'}
+          src={data.settings.crest || defaultCrest}
           alt="School crest"
         />
         <h1 className="assessment-school-title">{data.settings.name}</h1>

@@ -1,3 +1,4 @@
+import { defaultCrest } from '../currentSchool';
 import { attitudeItems, attitudeError, readAttitudes, type Attitudes } from '../reportAttitudes';
 import { reportPeriod } from '../registerRoster';
 import { termRegister } from '../attendanceSummary';
@@ -2122,7 +2123,7 @@ function ReportCardEditor({
             system.
           </p>
           <div className="report-logo-editor">
-            <img src={schoolLogo || './crest.svg'} alt="School logo preview" />
+            <img src={schoolLogo || defaultCrest} alt="School logo preview" />
             <div>
               <Field
                 label="Upload school logo"

@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { invokeBackend } from '../backend';
 import { campusId } from '../supabase';
+import { schoolName } from '../currentSchool';
+import { useSchoolIdentity } from '../useSchoolIdentity';
 import { useStore } from '../store';
 import { normalizeSchoolSite, schoolPagePath } from '../schoolWebsiteModel';
 import { SchoolSiteCanvas } from './SchoolSiteCanvas';
@@ -13,12 +15,27 @@ export function PublicSchool() {
   const { data, user, role, authLoading } = useStore();
   const admin = pathname === '/school-admin' || pathname === '/admin/website';
   const saved = useMemo(
-    () => normalizeSchoolSite(data.settings.publicSite),
-    [data.settings.publicSite],
+    () =>
+      normalizeSchoolSite(
+        data.settings.publicSite,
+        schoolName === undefined ? undefined : data.settings.name || schoolName,
+      ),
+    [data.settings.publicSite, data.settings.name],
   );
   const [published, setPublished] = useState<typeof saved>();
   const [loadFailed, setLoadFailed] = useState(false);
-  const [starter] = useState(() => normalizeSchoolSite(undefined));
+  const [starter] = useState(() => normalizeSchoolSite(undefined, schoolName));
+  const site = admin ? saved : published || starter;
+  const path = pathname.replace(/\/+$/, '');
+  const pageKey = Object.keys(site.pages).find(
+    (key) => schoolPagePath(key) === path || (key !== 'home' && path === '/school/' + key),
+  );
+  useSchoolIdentity(
+    site,
+    undefined,
+    undefined,
+    admin ? 'Website studio' : pageKey && site.pages[pageKey].title,
+  );
   useEffect(() => {
     if (admin) return;
     let active = true;
@@ -27,7 +44,8 @@ export function PublicSchool() {
       ...(campusId ? { school: campusId } : {}),
     })
       .then((result) => {
-        if (active) setPublished(normalizeSchoolSite(result.site));
+        if (campusId && !result.site?.pages?.home) throw Error('Website unavailable');
+        if (active) setPublished(normalizeSchoolSite(result.site, schoolName));
       })
       .catch(() => {
         if (active) setLoadFailed(true);
@@ -68,11 +86,6 @@ export function PublicSchool() {
         </p>
       </main>
     );
-  const site = published || starter;
-  const path = pathname.replace(/\/+$/, '');
-  const pageKey = Object.keys(site.pages).find(
-    (key) => schoolPagePath(key) === path || (key !== 'home' && path === '/school/' + key),
-  );
   if (!pageKey)
     return (
       <main className="school-admin-gate">

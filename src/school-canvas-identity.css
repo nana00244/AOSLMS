@@ -126,7 +126,108 @@
     max-width: 100%;
   }
 }
+.school-site.school-canvas[data-theme-color='true'] {
+  --school-blue: var(--forest);
+  --color-link: var(--heading-ink);
+  --color-accent: var(--heading-ink);
+  --color-paper-2: color-mix(in srgb, var(--forest) 6%, white);
+}
+.school-site.school-canvas .school-nav a[aria-current='page'] {
+  text-decoration: none;
+  color: var(--heading-ink, var(--forest));
+}
+.school-site.school-canvas :is(.school-hero, .school-page-hero) h1 {
+  text-wrap: balance;
+}
+.school-site.school-canvas .school-footer-actions > a {
+  color: var(--heading-ink, var(--forest));
+}
+.school-site.school-canvas .school-directory a:active {
+  background: var(--paper);
+}
+.school-site.school-canvas[data-theme-color='true']
+  :is(.school-lms, .school-button, .school-topline) {
+  background: var(--forest);
+  color: var(--accent-ink);
+}
+.school-site.school-canvas[data-theme-color='true'] :is(.school-lms, .school-button):hover {
+  text-decoration: underline;
+}
+.school-site.school-canvas[data-theme-color='true'] .school-page-hero:not(.school-photo-hero) {
+  background: var(--color-paper-2);
+}
+.school-site.school-canvas[data-layout='centred']
+  :is(.school-hero, .school-page-hero):not(.school-photo-hero) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-lg);
+  padding-block: clamp(var(--space-xl), 7cqw, var(--space-3xl));
+  min-height: 0;
+}
+.school-canvas[data-layout='centred'] :not(.school-photo-hero) > .hero-copy :is(h1, p) {
+  margin-inline: auto;
+}
+.school-canvas[data-layout='centred']
+  .school-hero:not(.school-photo-hero)
+  :is(.hero-actions, .school-kicker) {
+  justify-content: center;
+}
+.school-site.school-canvas[data-layout='editorial'] .school-hero:not(.school-photo-hero) {
+  min-height: 0;
+  padding-block: clamp(var(--space-xl), 8cqw, var(--space-4xl));
+  margin-bottom: var(--space-lg);
+}
+.school-canvas[data-layout='editorial'] .hero-copy > .school-kicker {
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-md);
+  font-weight: 700;
+}
+.school-canvas .school-directory {
+  flex: 0 1 35%;
+  min-width: 0;
+  color: var(--heading-ink, var(--forest));
+  border-top: 2px solid currentColor;
+}
+.school-canvas .school-directory a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  align-items: center;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: inherit;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  padding-block: var(--space-md);
+}
+.school-canvas .school-directory span {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.school-canvas .school-directory a:hover {
+  text-decoration: underline;
+}
+.school-canvas .school-directory a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
 @container school-canvas (max-width: 800px) {
+  .school-site.school-canvas[data-layout='editorial'] .school-hero:not(.school-photo-hero) {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline: var(--space-lg);
+  }
+  .school-site.school-canvas .school-directory {
+    flex-basis: auto;
+  }
+  .school-site.school-canvas .school-header {
+    height: auto;
+  }
+  .school-site.school-canvas .school-footer {
+    flex-wrap: wrap;
+  }
   .school-canvas .school-photo-hero {
     min-height: 500px;
     width: 100%;

@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { SchoolWebsiteContent as Site } from '../data';
+import { schoolKey } from '../currentSchool';
 
 type History = { past: Site[]; current: Site; future: Site[]; base: string; dirty: boolean };
 type Action =
@@ -56,12 +57,14 @@ function reduce(history: History, action: Action): History {
 }
 
 export function useWebsiteDraft(owner: string, published: Site, version: string) {
-  const key = 'aos-website-draft-v1:' + owner;
+  const legacyKey = 'aos-website-draft-v1:' + owner;
+  const key = schoolKey(legacyKey);
   const [problem, setProblem] = useState('');
   const [history, dispatch] = useReducer(reduce, undefined, () => {
     const initial = fresh(published, version);
     try {
-      const raw = localStorage.getItem(key);
+      // The old key already contains this school's globally unique Auth account ID.
+      const raw = localStorage.getItem(key) ?? localStorage.getItem(legacyKey);
       if (!raw) return initial;
       const saved = JSON.parse(raw);
       if (
@@ -83,6 +86,7 @@ export function useWebsiteDraft(owner: string, published: Site, version: string)
       if (history.dirty)
         localStorage.setItem(key, JSON.stringify({ base: history.base, site: history.current }));
       else localStorage.removeItem(key);
+      if (key !== legacyKey && history.dirty) localStorage.removeItem(legacyKey);
       setProblem('');
     } catch {
       setProblem('Browser storage is unavailable. Keep this editor open until you publish.');

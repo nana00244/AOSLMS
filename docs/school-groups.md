@@ -17,6 +17,18 @@ Registration provisions a separate LMS database schema and a public school websi
 4. Open **School website** to check the public name, district, region and address. The school administrator can use the website editor to publish pages and images. Keep personal contact details and student information off public pages. Private LMS data and accounts are separate from published content.
 5. **Open school** on the proprietor card opens the quick register. Names, classes and attendance sync with the LMS. Admission numbers and quick percentages are held separately. Quick scores never replace formal assessment results. Use the school LMS for class transfers with history, detailed student edits and formal grades.
 
+## Personalise a school
+
+Open **Website editor** from the school's card and sign in with that school's administrator account. Choose **Brand & navigation**. The **Classic** layout supports text alongside an image. **Centred** stacks the heading and inline media. **Editorial** adds a directory of published navigation links to a homepage without a hero image. The editor and public site use the same layouts. Set the colour, font, logo and page links, check the mobile preview, then publish.
+
+The published accent carries into sign-in and the LMS. Light colours are darkened on panels with white lettering. The website logo is public. Use **Settings** to set the official name and crest used on school records. **Users & access** shows the school-specific sign-in link. Share the complete address. School sign-in links always open that school's portal.
+
+## Existing installations
+
+Release the updated Supabase functions that use shared authentication and workspace validation alongside the frontend. In particular, the workspace function must accept the new layout field before administrators publish a layout. No database migration is required for this change.
+
+Existing website drafts follow the signed-in administrator. Older local quizzes and practice history saved without a school identifier remain on the device. They are excluded from automatic loading and sync because two schools can use the same learner number. Before upgrading, sync outstanding work from the correct account on devices used by only one school. Preserve any unresolved device data for review. Records already synced to a school remain in that school.
+
 ## Work through a connection interruption
 
 On a trusted private device, verify your authenticator online and choose **Enable offline access**. The portal downloads the group directory, active hosted registers and approved reports. The local copy contains sensitive pupil information in browser storage. Do not enable this on a public computer. Offline access requires the retained verified account and a refresh at least every seven days. New revocations take effect on the next server check.

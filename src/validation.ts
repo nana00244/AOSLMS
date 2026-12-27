@@ -337,6 +337,7 @@ export const workspaceSchema = z
                   .regex(/^#[0-9a-f]{6}$/i)
                   .optional(),
                 fontFamily: z.string().max(80).optional(),
+                layout: z.enum(['classic', 'centred', 'editorial']).optional(),
               })
               .optional(),
             brandSubtitle: text,

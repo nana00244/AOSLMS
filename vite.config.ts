@@ -33,6 +33,17 @@ function offlineApp(): Plugin {
           else if (entry.isFile()) contents.set(name, readFileSync(join(directory, entry.name)));
         }
       };
+      // Link previews and offline navigations must not show the primary school's identity
+      // before JavaScript loads the requested school's public content.
+      const index = contents.get('index.html');
+      if (typeof index !== 'string') throw Error('School website shell missing');
+      const hosted = index
+        .replace(/<meta\s+(?:name="description"|property="og:[^"]+")[^>]*>/g, '')
+        .replace(/<link rel="manifest"[^>]*>/, '')
+        .replace('./crest.svg', './school-mark.svg')
+        .replace(/<title>.*?<\/title>/, '<title>School portal</title>');
+      this.emitFile({ type: 'asset', fileName: 'school.html', source: hosted });
+      contents.set('school.html', hosted);
       if (publicDir) visit(publicDir);
       const names = [...contents.keys()].sort();
       // Worker behavior changes also need a distinct cache, even when all app assets match.
@@ -100,10 +111,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== BASE.origin) return;
   const navigation = request.mode === 'navigate' && (url.pathname === BASE.pathname || url.pathname === new URL(INDEX).pathname);
+  const school = url.searchParams.has('school');
   url.search = '';
   url.hash = '';
   if (!navigation && !KNOWN.has(url.href)) return;
-  const key = navigation ? INDEX : url.href;
+  const key = navigation ? (school ? new URL('school.html', BASE).href : INDEX) : url.href;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const stored = await cache.match(key);

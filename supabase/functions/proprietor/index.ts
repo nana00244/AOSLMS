@@ -64,6 +64,7 @@ const denied = () =>
   new HttpError(403, 'Access unavailable. Check your account and school with the group owner.');
 serveApi(async (request) => {
   try {
+    if (new URL(request.url).searchParams.has('school')) throw denied();
     if (new URL(Deno.env.get('SUPABASE_URL')!).hostname !== config.project + '.supabase.co')
       throw new HttpError(503, 'Check the configured school project.');
     const token = request.headers.get('authorization')?.match(/^Bearer (.{1,8192})$/i)?.[1];
@@ -114,6 +115,8 @@ serveApi(async (request) => {
         'Unable to verify sign-in.',
       );
     const actor = data.user.id;
+    if (data.user.app_metadata?.aos_school || data.user.app_metadata?.aos_portal === 'school-v1')
+      throw denied();
     const dedicated = data.user.app_metadata?.aos_portal === 'groups-v1';
     if (!dedicated) {
       const profile = await client

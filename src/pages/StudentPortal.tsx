@@ -1,3 +1,4 @@
+import { defaultCrest } from '../currentSchool';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -549,7 +550,7 @@ export function ReportCardView() {
           </p>
           <Card className="student-print-area print-area">
             <div className="student-report-heading">
-              <img src={data.settings.crest || './crest.svg'} alt="School crest" width="50" />
+              <img src={data.settings.crest || defaultCrest} alt="School crest" width="50" />
               <div>
                 <h2>{data.settings.name}</h2>
                 <p>Unverified Terminal Report Card · Academic year {report.year}</p>

@@ -26,8 +26,9 @@ import {
   Youtube,
   X,
 } from 'lucide-react';
-import type { SchoolWebsiteBlock, SchoolWebsiteContent } from '../data';
-import { schoolPagePath } from '../schoolWebsiteModel';
+import { initials, type SchoolWebsiteBlock, type SchoolWebsiteContent } from '../data';
+import { schoolPagePath, schoolDirectory, contrastingInk } from '../schoolWebsiteModel';
+import { primarySchool, schoolAccent } from '../currentSchool';
 import { SectionElements } from './SectionElements';
 import { WebsiteMedia } from './WebsiteMedia';
 import { SchoolCarousel } from './SchoolCarousel';
@@ -48,17 +49,6 @@ type CanvasProps = {
   onSelectElement?: (sectionId: string, elementId: string) => void;
   onMoveElement?: (move: WebsiteElementMove) => void;
 };
-
-/** Choose the higher-contrast of white and black for an editor-selected colour. */
-function contrastingInk(color?: string) {
-  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return undefined;
-  const channels = [1, 3, 5].map((start) => {
-    const srgb = parseInt(color.slice(start, start + 2), 16) / 255;
-    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-  return luminance + 0.05 > Math.sqrt(0.0525) ? '#000' : '#fff';
-}
 
 function SiteLink({
   to,
@@ -87,11 +77,20 @@ function Brand({ site }: { site: SchoolWebsiteContent }) {
   return (
     <SiteLink to="/school" className="school-brand">
       <span className="school-seal">
-        {site.logo ? <img src={site.logo} alt="" /> : <GraduationCap />}
+        {site.logo ? (
+          <img src={site.logo} alt="" />
+        ) : primarySchool ? (
+          <GraduationCap />
+        ) : (
+          <strong aria-hidden="true">{initials(site.brandName).toUpperCase()}</strong>
+        )}
       </span>
       <span>
         {site.brandName}
-        <small>{site.brandSubtitle}</small>
+        {site.brandSubtitle &&
+          !(site.brandSubtitle === 'School' && /\bschool$/i.test(site.brandName)) && (
+            <small>{site.brandSubtitle}</small>
+          )}
       </span>
     </SiteLink>
   );
@@ -471,23 +470,25 @@ export function SchoolSiteCanvas({
     if (key) onNavigatePage?.(key);
   }
 
+  const accent = site.theme?.accent || schoolAccent;
+  const layout = site.theme?.layout || (primarySchool ? 'classic' : 'editorial');
+  const directory = home && layout === 'editorial' && !page.image ? schoolDirectory(site) : [];
   const themeStyle = {
-    '--forest': site.theme?.accent,
+    '--forest': accent,
     '--site-font': site.theme?.fontFamily,
-    '--accent-ink': contrastingInk(site.theme?.accent),
+    '--accent-ink': contrastingInk(accent),
     '--heading-ink':
-      contrastingInk(site.theme?.accent) === '#000'
-        ? 'color-mix(in srgb, var(--forest) 50%, #101820)'
-        : site.theme?.accent,
+      contrastingInk(accent) === '#000' ? 'color-mix(in srgb, var(--forest) 50%, #101820)' : accent,
   } as CSSProperties;
   const heroText = (
     <>
-      {page.eyebrow && (
-        <p className="school-kicker" style={page.textStyles?.eyebrow}>
-          {home && <span />}
-          {page.eyebrow}
-        </p>
-      )}
+      {page.eyebrow &&
+        !(home && page.eyebrow === site.brandName && page.title.includes(site.brandName)) && (
+          <p className="school-kicker" style={page.textStyles?.eyebrow}>
+            {home && <span />}
+            {page.eyebrow}
+          </p>
+        )}
       <h1 style={page.textStyles?.title}>{page.title}</h1>
       {page.intro && <p style={page.textStyles?.intro}>{page.intro}</p>}
     </>
@@ -496,7 +497,8 @@ export function SchoolSiteCanvas({
     <div
       className="school-site school-canvas"
       data-editing={Boolean(onSelect)}
-      data-theme-color={Boolean(site.theme?.accent)}
+      data-theme-color={Boolean(accent)}
+      data-layout={layout}
       data-theme-font={Boolean(site.theme?.fontFamily)}
       style={themeStyle}
       onClickCapture={handleCanvasClick}
@@ -575,6 +577,17 @@ export function SchoolSiteCanvas({
         {page.image && !background ? (
           <WebsiteMedia variant="hero" src={page.image} target={{}} layout={page.mediaLayout} />
         ) : null}
+        {directory.length > 0 && (
+          <nav className="school-directory" aria-label="Explore our school">
+            {directory.map(({ path, label }, i) => (
+              <SiteLink key={path + i} to={path}>
+                <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                {label}
+                <ArrowRight aria-hidden="true" size={20} />
+              </SiteLink>
+            ))}
+          </nav>
+        )}
       </section>
       {page.blocks.map((section) => (
         <CanvasSection
@@ -599,7 +612,7 @@ export function SchoolSiteCanvas({
           <p>{site.footerNote}</p>
           <p className="school-copyright">
             <Copyright size={14} aria-hidden="true" />
-            {site.footerCopyright}
+            {site.footerCopyright.replace(/^\s*\u00a9\s*/, '')}
           </p>
         </div>
         <div className="school-footer-actions">
@@ -608,12 +621,18 @@ export function SchoolSiteCanvas({
               const href = schoolLinkDestination(link.url);
               if (!href) return null;
               const Icon = socialIcons[link.platform];
+              if (href.startsWith('/'))
+                return (
+                  <Link key={link.id} to={href} aria-label={link.label || link.platform}>
+                    <Icon size={17} />
+                  </Link>
+                );
               return (
                 <a
                   key={link.id}
                   href={href}
-                  target={href.startsWith('/') ? undefined : '_blank'}
-                  rel={href.startsWith('/') ? undefined : 'noopener noreferrer'}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={link.label || link.platform}
                   title={link.label || link.platform}
                 >
@@ -622,7 +641,7 @@ export function SchoolSiteCanvas({
               );
             })}
           </div>
-          <SiteLink to={site.lmsPath || '/'}>
+          <SiteLink to={primarySchool ? site.lmsPath || '/' : '/'}>
             {site.lmsLabel} <ArrowRight size={16} />
           </SiteLink>
         </div>

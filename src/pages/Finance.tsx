@@ -1,3 +1,4 @@
+import { defaultCrest } from '../currentSchool';
 import { useState } from 'react';
 import { BillingPanel } from '../components/BillingPanel';
 import { studentBill } from '../data';
@@ -642,7 +643,7 @@ export function Finance() {
             <Tabs items={['A4', '58mm thermal']} value={paper} onChange={setPaper} />
           </div>
           <div className={`receipt print-area ${paper === '58mm thermal' ? 'thermal' : ''}`}>
-            <img src={data.settings.crest || './crest.svg'} alt="Crest" width="48" />
+            <img src={data.settings.crest || defaultCrest} alt="Crest" width="48" />
             <h2>{data.settings.name}</h2>
             <p>{data.settings.address}</p>
             <h3>PAYMENT RECEIPT</h3>

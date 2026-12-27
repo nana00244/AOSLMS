@@ -1,4 +1,5 @@
-import { supabase } from './supabase';
+import { campusId, supabase } from './supabase';
+import { matchesSchool } from './schoolScope';
 
 const bucket = 'school-website-assets';
 export const websiteMediaAccept = 'image/*,video/mp4,video/webm,.mp4,.webm';
@@ -51,7 +52,8 @@ async function storeWebsiteFile(blob: Blob, extension: string) {
     data: { user },
     error: authError,
   } = await supabase.auth.getUser();
-  if (authError || !user) throw new Error('Sign in as an administrator before uploading images.');
+  if (authError || !user || !matchesSchool(user.app_metadata, campusId))
+    throw new Error('Sign in as an administrator of this school before uploading images.');
   const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
   const { error } = await supabase.storage.from(bucket).upload(path, blob, {
     contentType: blob.type,

@@ -20,6 +20,11 @@ export function campusEmail(id: string, username: string) {
 }
 export function loginIdentifier(value: string): string {
   const identifier = value.trim().toLowerCase();
+  if (
+    identifier.endsWith('.schools.aoslms.invalid') ||
+    identifier.endsWith('@groups.aoslms.invalid')
+  )
+    throw Error('Use the sign-in address provided by your school.');
   return identifier.includes('@') ? identifier : usernameAuthEmail(identifier);
 }
 

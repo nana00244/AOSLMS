@@ -1,5 +1,7 @@
 import { useAnswerSounds } from '../learningHub/useAnswerSounds';
 import site from '../school-site.json';
+import { practiceHistoryKey } from '../nacca/practiceHistory';
+import { campusId } from '../currentSchool';
 import { currentPracticeCode } from '../learningHub/indicatorLessonId';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { shuffled, shuffledOptionIndices } from '../nacca/attemptOrder';
@@ -156,7 +158,7 @@ export function LearningHub() {
     };
     const timer = window.setInterval(refresh, 60000);
     const storage = (event: StorageEvent) => {
-      if (event.key !== `nacca_student_practice_history_${progressStudent}`) return;
+      if (!progressStudent || event.key !== practiceHistoryKey(progressStudent)) return;
       // Only another tab's practice progress invalidates this view; theme and
       // auth storage events must not repeatedly reload the full Hub.
       lastBackgroundRead.current.at = 0;
@@ -397,7 +399,7 @@ export function LearningHub() {
                 <>
                   <section className="lh-hero">
                     <div>
-                      <h2>Your {site.brand} workbook</h2>
+                      <h2>Your {campusId ? data.settings.name : site.brand} workbook</h2>
                       <p>
                         Explore Ghana’s curriculum, understand new ideas, and build your
                         confidence—one skill at a time.
@@ -727,7 +729,8 @@ export function LearningHub() {
       )}
       <footer className="lh-footer">
         <span>
-          <GraduationCap size={17} /> Learning Hub · {site.brand} Schools
+          <GraduationCap size={17} /> Learning Hub ·{' '}
+          {campusId ? data.settings.name : site.brand + ' Schools'}
         </span>
         <span>Every learner can grow.</span>
       </footer>
