@@ -13,6 +13,7 @@ import {
 import { getLessonPracticeIndicator } from './learningHub/practiceNavigation';
 import {
   naccaQuestions,
+  naccaHubLessons,
   naccaIndicators,
   naccaLevels,
   naccaSubjects,
@@ -33,8 +34,8 @@ describe('Learning Hub curriculum integrity', () => {
   it('includes catalog JHS lessons in the question bank and displays all represented levels', () => {
     const jhsIndicators = naccaIndicators.filter((indicator) => /^B[789]$/.test(indicator.level));
     const jhsQuestions = naccaQuestions.filter((question) => /^B[789]$/.test(question.level));
-    expect(jhsIndicators).toHaveLength(162);
-    expect(jhsQuestions).toHaveLength(1206);
+    expect(jhsIndicators).toHaveLength(1525);
+    expect(jhsQuestions).toHaveLength(8021);
     expect(naccaLevels.filter((level) => /^B[789]$/.test(level.name))).toHaveLength(3);
     const subjects = new Set(jhsIndicators.map((i) => i.subject));
     expect(subjects.size).toBe(12);
@@ -42,7 +43,7 @@ describe('Learning Hub curriculum integrity', () => {
       expect(naccaSubjects.filter((s) => s.name === subject)).toHaveLength(1);
       for (const level of ['B7', 'B8', 'B9']) {
         const lessons = hubLessons.filter(
-          (l) => l.subject === subject && l.level === level && l.sourcePage,
+          (l) => l.subject === subject && l.level === level && l.questions.length === 8,
         );
         expect(lessons, subject + level).toHaveLength(4);
         for (const lesson of lessons) {
@@ -56,8 +57,8 @@ describe('Learning Hub curriculum integrity', () => {
       }
     }
     const summary = summarizeQuestionBank(naccaQuestions, naccaIndicators);
-    expect(summary.questionCount).toBe(28214);
-    expect(summary.indicatorCount).toBe(1595);
+    expect(summary.questionCount).toBe(35029);
+    expect(summary.indicatorCount).toBe(2958);
     expect(summary.subjects).toEqual([
       'English Language',
       'Mathematics',
@@ -85,6 +86,61 @@ describe('Learning Hub curriculum integrity', () => {
       'JHS 2',
       'JHS 3',
     ]);
+  });
+  it('routes all 1,510 Common Core outcomes to cited lessons and practice', () => {
+    // Counts from the B7, B8 and B9 indicator tables, excluding the 15 older standard-level lessons.
+    const expected = {
+      Mathematics: [74, 58, 52],
+      'Social Studies': [17, 18, 20],
+      Computing: [56, 39, 37],
+      Science: [53, 46, 56],
+      'Career Technology': [44, 43, 48],
+      'Creative Arts and Design': [33, 34, 34],
+      'Religious and Moral Education': [27, 22, 20],
+      'Ghanaian Language': [48, 28, 28],
+      French: [64, 55, 48],
+      'English Language': [53, 49, 51],
+      Arabic: [69, 71, 61],
+      'Physical Education and Health': [19, 18, 17],
+    };
+    const lessons = [...hubLessons, ...naccaHubLessons].filter((l) =>
+      /^B[789](\.\d+){4,}$/.test(l.standard),
+    );
+    expect(new Set(lessons.map((l) => l.id)).size).toBe(1510);
+    for (const [subject, counts] of Object.entries(expected)) {
+      expect(
+        ['B7', 'B8', 'B9'].map(
+          (level) => lessons.filter((l) => l.level === level && l.subject === subject).length,
+        ),
+        subject,
+      ).toEqual(counts);
+    }
+    const tasks = new Set(
+      naccaQuestions
+        .filter((q) => q.rubric?.criteria.length && /^B[789]$/.test(q.level))
+        .map((q) => q.subject + ':' + q.indicator_code),
+    );
+    for (const lesson of lessons) {
+      const item = getLessonPracticeIndicator(lesson)!;
+      expect(item.code).toBe(lesson.standard);
+      expect(item.source_page).toBeGreaterThan(0);
+      expect(item.source_page).toBe(lesson.sourcePage);
+      expect(lesson.questions.length).toBeGreaterThanOrEqual(3);
+      if (lesson.practiceQuestionCount) {
+        expect(tasks.has(item.subject + ':' + item.code)).toBe(true);
+        expect(lesson.practiceQuestionCount).toBe(5);
+        expect(new Set(lesson.questions.map((q) => q.prompt)).size).toBe(4);
+        expect(lesson.body.join(' ')).not.toMatch(/undefined|�/);
+        const [first, second, third, fourth] = lesson.body
+          .slice(1, 5)
+          .map((line) => line.split(' → '));
+        const correct = new Map(lesson.questions.map((q) => [q.id, q.options[q.answer]]));
+        expect(correct.get(lesson.id + '-q1')).toBe(first[1]);
+        expect(correct.get(lesson.id + '-q2')).toBe(second[0]);
+        expect(correct.get(lesson.id + '-q3')).toBe(third[1] + ' • ' + first[1]);
+        expect(correct.get(lesson.id + '-q4')).toBe(fourth.join(' → '));
+      }
+    }
   });
   it('includes the 49 supplied Basic 2 English indicators and only scores authentic MCQs', () => {
     expect(basicTwoEnglishLessons).toHaveLength(49);

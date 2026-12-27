@@ -1,4 +1,6 @@
 import { indicatorLessonId } from './indicatorLessonId.ts';
+import { commonCoreIndicators, commonCoreQuestions } from './commonCoreBank.ts';
+import { curriculumSources } from './sources.ts';
 import { computingIndicators, computingQuestions } from './computingBank.ts';
 import { historyIndicators, historyQuestions } from './historyBank.ts';
 import {
@@ -22,6 +24,7 @@ import { sortIndicators, sortQuestions } from '../nacca/sortOrder.ts';
 const jhsLessons = hubLessons.filter((lesson) => /^B[789]$/.test(lesson.level));
 
 const rawIndicators = [
+  ...commonCoreIndicators,
   ...computingIndicators,
   ...historyIndicators,
   ...primaryCurriculumIndicators,
@@ -98,6 +101,7 @@ const rawIndicators = [
 export const naccaIndicators: NaccaIndicator[] = sortIndicators(rawIndicators);
 
 const rawQuestions = [
+  ...commonCoreQuestions,
   ...computingQuestions,
   ...historyQuestions,
   ...primaryCurriculumQuestions,
@@ -360,6 +364,27 @@ export const naccaHubLessons: HubLesson[] = naccaIndicators
       !catalogJhsIndicatorKeys.has(`${indicator.subject}:${indicator.level}:${indicator.code}`),
   )
   .map((ind) => {
+    const questions = questionsByIndicator.get(questionIndicatorKey(ind.subject, ind.code)) ?? [];
+    if (/^B[789]$/.test(ind.level)) {
+      const source = curriculumSources.find(
+        (s) => s.subjects.includes(ind.subject) && s.levels.includes(ind.level),
+      )!;
+      return {
+        id: indicatorLessonId(ind.subject, ind.code),
+        title: `${ind.code} · ${ind.sub_strand}`,
+        subject: ind.subject,
+        level: ind.level,
+        strand: ind.strand,
+        standard: ind.code,
+        description: ind.objective!,
+        body: ind.sourceNotes!,
+        sourceUrl: source.url,
+        sourceTitle: `${source.title} · PDF page ${ind.source_page}`,
+        sourcePage: ind.source_page,
+        practiceQuestionCount: questions.length,
+        questions: toHubQuestions(questions.filter((q) => q.type === 'mcq')),
+      };
+    }
     const primaryCurriculum =
       ind.subject === 'History'
         ? 'History B1–B6'
@@ -370,7 +395,6 @@ export const naccaHubLessons: HubLesson[] = naccaIndicators
             : ind.subject === 'Creative Arts'
               ? 'Creative Arts B1–B6'
               : undefined;
-    const questions = questionsByIndicator.get(questionIndicatorKey(ind.subject, ind.code)) ?? [];
     const sourceUrl =
       ind.subject === 'Mathematics'
         ? 'https://mingycomputersgh.wordpress.com/wp-content/uploads/2023/10/mathematics-1.pdf'

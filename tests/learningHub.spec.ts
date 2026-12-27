@@ -454,6 +454,20 @@ test('JHS course opens its cited curriculum page and subject-specific practice',
   await expect(page).toHaveURL(/subject=French/);
 });
 
+test('JHS mapped writing lesson opens the matching French indicator', async ({ page }) => {
+  await setup(page, 'Student');
+  await page.goto('/#/learning-hub?tab=Courses&lesson=nacca-french-b9-9-3-1-4');
+  await expect(page.getByRole('heading', { name: /Feelings · Writing/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /French.*PDF page 161/ })).toHaveAttribute(
+    'href',
+    /FRENCH-LANGUAGE.pdf#page=161$/,
+  );
+  await page.getByRole('button', { name: 'Start practice', exact: true }).click();
+  await expect(page.locator('.practice-arena-stem-text')).toContainText('Feelings · Writing');
+  await expect(page).toHaveURL(/practice=B9\.9\.3\.1\.4/);
+  await expect(page).toHaveURL(/subject=French/);
+});
+
 for (const subject of ['Mathematics', 'Science']) {
   for (const level of ['Basic 1', 'Basic 4', 'Basic 6']) {
     test(`indicator practice opens ${subject} ${level} from its lesson`, async ({ page }) => {

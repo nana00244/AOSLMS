@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hubLessons } from './learningHub/catalog';
 import { naccaHubLessons, naccaIndicators, naccaQuestions } from './learningHub/naccaBank';
 import { getLessonPracticeIndicator } from './learningHub/practiceNavigation';
 import { createAdaptiveSession, getNextAdaptiveQuestion } from './nacca/adaptiveEngine';
@@ -27,9 +28,9 @@ describe('indicator practice navigation', () => {
         expect(question.level).toBe(lesson.level);
       }
     }
-    const imported = naccaIndicators.filter((i) => !/^B[789]$/.test(i.level));
-    expect(naccaHubLessons).toHaveLength(imported.length);
-    expect(naccaHubLessons.some((l) => /^B[789]$/.test(l.level))).toBe(false);
+    const catalog = new Set(hubLessons.filter((l) => /^B[789]$/.test(l.level)).map((l) => l.id));
+    expect(naccaHubLessons).toHaveLength(naccaIndicators.length - catalog.size);
+    expect(naccaHubLessons.some((l) => catalog.has(l.id))).toBe(false);
   });
 
   it('keeps custom Basic 1 lessons in their own lesson player', () => {

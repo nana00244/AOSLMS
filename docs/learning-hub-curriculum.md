@@ -2,11 +2,29 @@
 
 ## JHS coverage, December 2026
 
-The Hub contains **162 JHS lessons and 1,206 multiple-choice questions**. Each year has 54 lessons and 402 questions. Each of the twelve subjects has four new lessons per year, with four introductory questions and four applications per lesson. Mathematics and Science also retain their original three lessons per year and their saved assignment IDs.
+The [supplied Common Core PDFs](../src/learningHub/sources.ts) map to **1,510 indicator lessons**. Another 15 Mathematics and Science lessons cover broader content standards and keep their original assignment IDs. The JHS collection has 1,525 lessons, 6,658 multiple-choice questions and 1,363 teacher-assessed tasks.
 
-The [JHS bank](../src/learningHub/jhsBank.json) records the subject, strand, indicator and one-based PDF page for each new lesson. The [source directory](../src/learningHub/sources.ts) links the supplied NaCCA Common Core Programme PDFs for Mathematics, Science, Computing, English Language, Ghanaian Language, French, Arabic, Social Studies, Religious and Moral Education, Career Technology, Creative Arts and Design, and Physical Education and Health. Ghanaian Language examples use Twi. Codes use B7, B8 and B9, normalising spacing and the parallel JHS labels found in Social Studies.
+| Subject | JHS 1 | JHS 2 | JHS 3 |
+| --- | ---: | ---: | ---: |
+| Mathematics | 74 | 58 | 52 |
+| Social Studies | 17 | 18 | 20 |
+| Computing | 56 | 39 | 37 |
+| Science | 53 | 46 | 56 |
+| Career Technology | 44 | 43 | 48 |
+| Creative Arts and Design | 33 | 34 | 34 |
+| Religious and Moral Education | 27 | 22 | 20 |
+| Ghanaian Language | 48 | 28 | 28 |
+| French | 64 | 55 | 48 |
+| English Language | 53 | 49 | 51 |
+| Arabic | 69 | 71 | 61 |
+| Physical Education and Health | 19 | 18 | 17 |
+| **Total** | **557** | **481** | **472** |
 
-The activities invite learners to write, discuss, draw or demonstrate. Only the multiple-choice checks are automatically marked. These lessons sample selected outcomes in each subject. Teachers still assess practical performance and decide how lessons fit the school scheme.
+The [original JHS bank](../src/learningHub/jhsBank.json) covers 144 indicators and the [catalogue](../src/learningHub/catalog.ts) covers three further Science indicators. The [remaining outcomes](../src/learningHub/jhsIndicatorsBank.json) use short explanations and four paired examples per topic. Related indicators share examples. Each has its own objective, four automatically marked checks and a task with two marking criteria. The checks test recognition, recall in the reverse direction, paired answers and error correction. A teacher assesses the actual performance. Oral exercises use a partner or teacher. Ghanaian Language uses Twi examples with prompts for the language studied locally.
+
+Pages count from the PDF cover. Codes use B7, B8 and B9. Count indicator rows once, excluding cross-references in examples, continuation headers and repeated pages. The table heading and surrounding sequence disambiguate repeated codes and incorrect grade prefixes. The bank records these cases under `printedCode`. For example, Computing page 39 repeats B7.2.1.1.3 for a later outcome recorded as B7.2.1.1.7. French page 161 prints B9.9.31.4 for B9.9.3.1.4. Spacing, missing separators and obvious transcription errors such as B982.1.1.1 on Computing page 57 are normalised.
+
+After an edit, run `npm run grading:generate` and release the generated grading bank, lesson catalogue and skill index together. Keep existing indicator IDs and question meanings stable for saved work.
 
 ## Original Mathematics and Science lessons, October 2026
 

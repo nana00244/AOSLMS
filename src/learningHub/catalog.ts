@@ -33,6 +33,7 @@ const lesson = (
   description: string,
   body: string[],
   questions: HubQuestion[],
+  sourcePage?: number,
 ): HubLesson => ({
   id,
   title,
@@ -45,6 +46,15 @@ const lesson = (
   questions,
   sourceUrl: subject === 'Mathematics' ? mathSource : scienceSource,
   sourceTitle: `NaCCA ${subject} Common Core Programme, B7–B9 (mirror)`,
+  ...(sourcePage
+    ? {
+        sourcePage,
+        sourceUrl: curriculumSources.find(
+          (s) => s.subjects.includes(subject) && s.levels.includes(level),
+        )!.url,
+        sourceTitle: `NaCCA ${subject} Common Core Programme · PDF page ${sourcePage}`,
+      }
+    : {}),
 });
 export const hubLessons: HubLesson[] = [
   ...basicTwoEnglishLessons,
@@ -591,6 +601,7 @@ export const hubLessons: HubLesson[] = [
         'Water dissolves salt while leaving sand insoluble, enabling filtration.',
       ),
     ],
+    90,
   ),
   lesson(
     'b8-science-atoms',
@@ -677,6 +688,7 @@ export const hubLessons: HubLesson[] = [
         'Chemical bonding and fixed composition distinguish a compound from a mixture.',
       ),
     ],
+    124,
   ),
   lesson(
     'b9-science-acids',
@@ -720,6 +732,7 @@ export const hubLessons: HubLesson[] = [
         'An approved indicator procedure allows investigation without unsafe tasting or mixing.',
       ),
     ],
+    125,
   ),
   lesson(
     'b9-science-bonding',

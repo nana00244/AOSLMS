@@ -12,7 +12,7 @@ Open **Teacher planner** in a Teacher or Administrator workspace. The planner us
 
 ## Evidence and coverage
 
-The planner draws on 1,595 indicators across primary and JHS subjects, including all twelve Common Core learning areas. Coverage varies by subject and year group. The coverage percentage is the count of distinct indicators marked taught divided by the distinct indicators in the visible term scheme. It does not certify completion of the national syllabus. Teachers see their own scheme. Administrators see their own plans and submitted, returned, approved and taught work for the class.
+The planner draws on 2,958 indicators across primary and JHS subjects, including all twelve Common Core learning areas. Coverage varies by subject and year group. The coverage percentage is the count of distinct indicators marked taught divided by the distinct indicators in the visible term scheme. It does not certify completion of the national syllabus. Teachers see their own scheme. Administrators see their own plans and submitted, returned, approved and taught work for the class.
 
 **Suggested reteaching** uses the latest recorded Learning Hub or recovery evidence for each active learner and skill. It flags the existing recovery band below 50% after rounding. Skills are ranked by count below threshold, then lowest mean and most recent evidence. Results can include previous terms. Check sample size, date and classroom observations. The rules generate editable suggestions and never assign work or mark an indicator taught on their own.
 
