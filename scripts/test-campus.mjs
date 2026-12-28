@@ -595,6 +595,89 @@ try {
   assert.equal(saved.conduct[entrant.id + '|1'].attendanceAttended, '1');
   assert.equal(saved.conduct[pupil + '|1'].attendanceAttended, '2');
   console.log('Teacher attendance, totals, replay and school isolation passed');
+  step = 'hosted workspace access and class register';
+  const attendance = async (cmd, id = campus) =>
+    (await sql('select public.campus_attendance($1,$2,$3) r', [id, teacher, cmd])).r;
+  const snapshot = async (actor, cmd = {}) =>
+    (await sql('select public.campus_snapshot($1,$2,$3) r', [campus, actor, cmd])).r;
+  const access = async (id) =>
+    (await sql('select public.campus_workspace_access($1,$2) r', [id, teacher])).r;
+  assert.equal((await access(campus)).allowed, true);
+  await assert.rejects(access(other), { code: '42501' });
+  await assert.rejects(snapshot(owner), { code: '42501' });
+  const firstRead = await snapshot(uid);
+  assert.deepEqual(firstRead.document, saved);
+  assert.ok(firstRead.audit.length > 0);
+  assert.equal((await snapshot(teacher)).audit, null);
+  assert.deepEqual(await snapshot(uid, { known_revision: firstRead.revision }), {
+    unchanged: true,
+    revision: firstRead.revision,
+  });
+  const key = '2026-01-06|1|' + entrant.id;
+  const correction = {
+    action: 'save',
+    revision: firstRead.revision,
+    changes: [{ collection: 'attendance', id: key, after: 'Late' }],
+    operations: [{ id: crypto.randomUUID() }],
+  };
+  await assert.rejects(attendance(correction, other), { code: '42501' });
+  const corrected = await attendance(correction);
+  assert.equal(corrected.conduct[entrant.id + '|1'].attendanceAttended, '2');
+  assert.equal((await attendance(correction)).alreadyApplied, true);
+  await assert.rejects(attendance({ ...correction, operations: [{ id: crypto.randomUUID() }] }), {
+    code: 'PT409',
+  });
+  const context = await attendance({
+    action: 'context',
+    operations: [correction.operations[0].id],
+    keys: [key],
+  });
+  assert.deepEqual(context.document.attendance, { [key]: 'Late' });
+  assert.equal(context.receipts.length, 1);
+  assert.equal(context.profiles[0].id, teacher);
+  const newDay = {
+    ...correction,
+    changes: [{ collection: 'attendance', id: '2026-01-07|1|' + pupil, after: 'Present' }],
+    operations: [{ id: crypto.randomUUID() }],
+    revision: corrected.revision,
+  };
+  const added = await attendance(newDay);
+  assert.equal(added.conduct[entrant.id + '|1'].attendanceTotal, '3');
+  assert.equal(added.conduct[entrant.id + '|1'].attendanceRecorded, '2');
+  assert.equal(added.conduct[pupil + '|1'].attendanceAttended, '3');
+  assert.equal((await open()).records.register[entrant.id + '|1|2026-01-06'], 'Late');
+  assert.equal((await open()).records.register[pupil + '|1|2026-01-07'], 'Present');
+  assert.deepEqual((await open()).records.pupils, before.records.pupils);
+  assert.deepEqual((await open()).records.marks, before.records.marks);
+  const pending = {
+    ...newDay,
+    revision: added.revision,
+    operations: [{ id: crypto.randomUUID() }],
+  };
+  assert.equal(
+    await attendance({ ...pending, changes: [{ collection: 'attendance', id: key }] }),
+    null,
+  );
+  await assert.rejects(
+    attendance({
+      ...pending,
+      changes: [{ collection: 'attendance', id: '2026-01-10|1|' + pupil, after: 'Late' }],
+    }),
+    { code: '23514' },
+  );
+  assert.equal((await snap()).revision, added.revision);
+  assert.equal(
+    (await attendance({ action: 'context', operations: [pending.operations[0].id], keys: [key] }))
+      .receipts.length,
+    0,
+  );
+  const updated = await snap();
+  assert.deepEqual((await snapshot(uid)).document, updated.document);
+  assert.deepEqual(
+    await sql('select revision,records from public.aos_campuses where id=$1', [other]),
+    sibling,
+  );
+  console.log('Class register, retry, rollback, snapshot parity and sibling isolation passed');
 } catch (e) {
   console.error(step, e.message, e.detail, e.where, e.hint, e.internalQuery);
   process.exitCode = 1;

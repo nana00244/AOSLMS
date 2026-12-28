@@ -29,6 +29,27 @@ export async function authenticateClient(client: BoundClient, request: Request, 
   if (!matchesSchool(data.user.app_metadata, school))
     throw new HttpError(403, 'Use your own school sign-in address.');
   if (school) {
+    if (endpoint === 'workspace') {
+      const access = await client
+        .rpc('campus_workspace_access', {
+          school_id: school,
+          actor_id: data.user.id,
+        })
+        .then(
+          (result) => result,
+          () => {
+            throw unavailable();
+          },
+        );
+      if (access.error?.code === '42501') throw new HttpError(403, 'School access is unavailable.');
+      if (access.error || !access.data) throw unavailable();
+      const { profile, allowed } = access.data;
+      if (!profile?.active || profile.id !== data.user.id) throw unavailable();
+      if (!allowed)
+        throw new HttpError(429, 'Request limit reached. Please try again in a minute.');
+      await requireMfa(client, token, profile, data.user);
+      return { client: campusClient(client, school, data.user.id), profile, authUser: data.user };
+    }
     client = campusClient(client, school, data.user.id);
   }
   const { data: profile, error: profileError } = await Promise.resolve(

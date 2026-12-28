@@ -163,6 +163,12 @@ export function projectWorkspace(state: State, user: User): State {
   for (const [key, value] of Object.entries(state)) {
     if (key === 'version') continue;
     if (derivedFields.has(key)) continue;
+    // Administrators see the entire map. Avoid building a Map and thousands of
+    // temporary key/value pairs for the register on every portal load.
+    if (user.role === 'Administrator' && maps.has(key)) {
+      result[key] = value;
+      continue;
+    }
     result[key] = materialize(
       key,
       new Map(entries(key, value).filter(([id, row]) => readable(state, user, key, id, row))),

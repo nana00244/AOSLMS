@@ -11,7 +11,13 @@ export function campusClient(
   actor_id: string,
 ): BoundClient {
   const send = async (cmd: Row) => {
-    const result = await base.rpc('campus_query', { school_id, actor_id, cmd });
+    const direct =
+      cmd.op === 'rpc' && (cmd.fn === 'campus_attendance' || cmd.fn === 'campus_snapshot');
+    const result = await base.rpc(direct ? cmd.fn : 'campus_query', {
+      school_id,
+      actor_id,
+      cmd: direct ? cmd.args : cmd,
+    });
     if (result.error?.code === '42501')
       throw new HttpError(403, 'School access is paused or unavailable.');
     return result;

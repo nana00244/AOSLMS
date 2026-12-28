@@ -72,10 +72,9 @@ it('separates usernames, checks the trusted school binding and keeps profile rea
       getClaims: async () => ({ data: { claims: { sub: actor, aal: 'aal2' } } }),
     },
     from: vi.fn(),
-    rpc: vi
-      .fn()
-      .mockResolvedValueOnce({ data: [{ id: actor, role: 'Administrator', active: true }] })
-      .mockResolvedValueOnce({ data: true }),
+    rpc: vi.fn().mockResolvedValue({
+      data: { profile: { id: actor, role: 'Administrator', active: true }, allowed: true },
+    }),
   };
   expect(campusEmail(school, 'Head')).not.toBe(campusEmail(other, 'head'));
   await expect(authenticateClient(root as any, request(other), 'workspace')).rejects.toMatchObject({
@@ -89,10 +88,24 @@ it('separates usernames, checks the trusted school binding and keeps profile rea
   const session = await authenticateClient(root as any, request(school), 'workspace');
   expect(session.client.campusId).toBe(school);
   expect(root.from).not.toHaveBeenCalled();
-  for (const [fn, args] of root.rpc.mock.calls) {
-    expect(fn).toBe('campus_query');
-    expect(args).toMatchObject({ actor_id: actor, school_id: school });
-  }
+  expect(root.rpc).toHaveBeenCalledExactlyOnceWith('campus_workspace_access', {
+    actor_id: actor,
+    school_id: school,
+  });
+  root.rpc.mockResolvedValueOnce({
+    data: { profile: { id: actor, active: true }, allowed: false },
+  });
+  await expect(authenticateClient(root as any, request(school), 'workspace')).rejects.toMatchObject(
+    {
+      status: 429,
+    },
+  );
+  root.rpc.mockResolvedValueOnce({ error: { code: '42501' } });
+  await expect(authenticateClient(root as any, request(school), 'workspace')).rejects.toMatchObject(
+    {
+      status: 403,
+    },
+  );
 });
 it('preserves projections, filters and pagination on the scoped learning hub and Ghana reporting reads', async () => {
   const rpc = vi

@@ -37,7 +37,8 @@ serveApi(async (request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   try {
     const { client, profile } = await authenticate(request, 'workspace');
-    const snapshotCache = client.campusId ? createSnapshotCache() : primaryCache;
+    // Hosted requests never share a snapshot across calls or schools.
+    const snapshotCache = client.campusId ? createSnapshotCache(false) : primaryCache;
     const input = await readJson(request, 20 * 1024 * 1024);
     if (['archive-years', 'archive-read', 'close-year'].includes(input.action)) {
       if (!profile.active || profile.role !== 'Administrator')
@@ -333,7 +334,9 @@ serveApi(async (request) => {
         ? await readSnapshot()
         : savedSnapshot || (requestWasSave ? await readSnapshot() : stored);
     snapshotCache.remember(current);
-    const currentProfiles = current.profiles.map((p: any) => (p.id === profile.id ? profile : p));
+    const currentProfiles = client.campusId
+      ? current.profiles
+      : current.profiles.map((p: any) => (p.id === profile.id ? profile : p));
     const currentUser = currentProfiles.find((p: any) => p.id === profile.id);
     if (!currentUser?.active) return json({ error: 'Account is inactive' }, 403);
     state = readReportSignatures({
@@ -343,11 +346,14 @@ serveApi(async (request) => {
       logs: [],
     });
     if (currentUser.role === 'Administrator') {
-      const { data: logs, error: logError } = await client
-        .from('audit_log')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(1000);
+      const { data: logs, error: logError } =
+        current.audit && !savedSnapshot
+          ? { data: current.audit, error: null }
+          : await client
+              .from('audit_log')
+              .select('*')
+              .order('created_at', { ascending: false })
+              .limit(1000);
       if (logError) throw logError;
       state.logs = logs.map((l: any) => ({
         id: String(l.id),

@@ -24,9 +24,21 @@ export async function scopedSave(client: any, profile: any, input: any) {
   )
     throw Error('Invalid save batch');
   const requested = saves.flatMap((s) => s.changes);
-  const read = await client.rpc('read_workspace_save_context', {
-    changes: requested.map(({ collection, id }: any) => ({ collection, id })),
-  });
+  const register =
+    client.campusId &&
+    profile.role === 'Teacher' &&
+    requested.length > 0 &&
+    requested.length <= 2000 &&
+    requested.every((c: any) => c.collection === 'attendance');
+  const read = register
+    ? await client.rpc('campus_attendance', {
+        action: 'context',
+        keys: requested.map((c: any) => c.id),
+        operations: saves.map((s) => s.operationId),
+      })
+    : await client.rpc('read_workspace_save_context', {
+        changes: requested.map(({ collection, id }: any) => ({ collection, id })),
+      });
   if (read.error) throw read.error;
   const stored = read.data;
   const p = stored.profiles.find((p: any) => p.id === profile.id);
@@ -45,14 +57,16 @@ export async function scopedSave(client: any, profile: any, input: any) {
   const initial = readReportSignatures({ ...emptyState(), ...stored.document, users: [user] });
   // SQL NULL aggregates represent empty requested maps.
   for (const c of requested) (initial as any)[c.collection] ||= {};
-  const receipts = await client
-    .from('workspace_save_receipts')
-    .select('operation_id,revision')
-    .eq('actor', profile.id)
-    .in(
-      'operation_id',
-      saves.map((s) => s.operationId),
-    );
+  const receipts = register
+    ? { data: stored.receipts }
+    : await client
+        .from('workspace_save_receipts')
+        .select('operation_id,revision')
+        .eq('actor', profile.id)
+        .in(
+          'operation_id',
+          saves.map((s) => s.operationId),
+        );
   if (receipts.error) throw receipts.error;
   if (receipts.data.some((r: any) => r.revision > stored.revision))
     throw Error('Conflict: records changed. Reload and try again.');
@@ -78,27 +92,44 @@ export async function scopedSave(client: any, profile: any, input: any) {
     .filter((c) => JSON.stringify(c.before) !== JSON.stringify(c.after));
   state = overlayChanges(initial, delta);
   let revision = stored.revision;
+  let conduct;
   if (remaining.length) {
-    const commit = await client.rpc('commit_workspace_maps_once', {
-      expected_revision: stored.revision,
-      changes: delta,
-      actor: profile.id,
-      operations: remaining.map((s) => ({
-        id: s.operationId,
-        event: typeof s.event === 'string' ? s.event : 'School records updated',
-      })),
-    });
+    const operations = remaining.map((s) => ({
+      id: s.operationId,
+      event: typeof s.event === 'string' ? s.event : 'School records updated',
+    }));
+    let commit = register
+      ? await client.rpc('campus_attendance', {
+          action: 'save',
+          revision: stored.revision,
+          changes: delta,
+          operations,
+        })
+      : null;
+    if (commit?.error) throw commit.error;
+    if (!commit?.data)
+      commit = await client.rpc('commit_workspace_maps_once', {
+        expected_revision: stored.revision,
+        changes: delta,
+        actor: profile.id,
+        operations,
+      });
     if (commit.error) throw commit.error;
     if (commit.data.alreadyApplied) throw Error('Conflict: records changed. Reload and try again.');
     revision = commit.data.revision;
+    conduct = commit.data.conduct;
   }
+  if (conduct) state = { ...state, conduct };
   const visible = projectWorkspace(state, user);
   const changes = touched.map((c) => ({
     collection: c.collection,
     id: c.id,
     after: recordValue(visible, c),
   }));
-  if (touched.some((c) => c.collection === 'attendance')) {
+  if (conduct) {
+    for (const [id, after] of Object.entries(visible.conduct))
+      changes.push({ collection: 'conduct', id, after });
+  } else if (touched.some((c) => c.collection === 'attendance')) {
     // One mark can add or remove a class day for pupils who were not edited.
     // Read the database-calculated reports, including transfer and term effects.
     const reports = await client.rpc('read_workspace_save_context', {
