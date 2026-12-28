@@ -31,6 +31,22 @@ const teacher: User = {
 const accountant: User = { ...teacher, role: 'Accountant' };
 
 describe('server-side workspace access', () => {
+  it('checks successive register edits against the preceding mark without changing the source', () => {
+    const id = '2026-01-05|1|' + first.id;
+    const state = { ...base, attendance: {} };
+    const mark = { collection: 'attendance', id, after: 'Present' };
+    const next = applyChanges(state, teacher, [
+      mark,
+      { ...mark, before: 'Present', after: 'Late' },
+    ]);
+    expect(next.attendance[id]).toBe('Late');
+    expect(state.attendance).toEqual({});
+    expect(() => applyChanges(state, teacher, [mark, mark])).toThrow(/Conflict/);
+    expect(
+      applyChanges(next, teacher, [{ collection: 'attendance', id, before: 'Late' }]).attendance,
+    ).toEqual({});
+  });
+
   it('keeps signatures scoped to one class and allows only class teachers and administrators to write', () => {
     const image =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';

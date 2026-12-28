@@ -122,7 +122,11 @@ serveApi(async (request) => {
       input.action,
     );
     const readSnapshot = (knownRevision: number | null = null) =>
-      snapshotCache.read(client, knownRevision);
+      snapshotCache.read(
+        client,
+        knownRevision,
+        knownRevision !== null && input.registerDelta === true && profile.role === 'Administrator',
+      );
     const stored = await readSnapshot(
       input.action === 'load' &&
         Number.isSafeInteger(input.knownRevision) &&
@@ -131,6 +135,7 @@ serveApi(async (request) => {
         : null,
     );
     if (stored.unchanged) return json({ unchanged: true, revision: stored.revision });
+    if (stored.registerDelta) return json(stored);
     // Snapshot caching must never preserve an actor's revoked role/class privileges.
     const profiles = stored.profiles.map((p: any) => (p.id === profile.id ? profile : p));
     const snapshotProfile = profiles.find((p: any) => p.id === profile.id);

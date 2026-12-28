@@ -298,7 +298,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               throw Error('This account has no saved offline workspace on this device yet.');
             result = { state: cached.state, revision: cached.revision };
           }
-        } else result = await loadWorkspace(snapshot.current?.revision);
+        } else {
+          const previous = snapshot.current;
+          const admin = previous?.state.users.some(
+            (u) => u.id === userId && u.active && u.role === 'Administrator',
+          );
+          result = await loadWorkspace(
+            previous?.revision,
+            admin && previous ? previous : undefined,
+          );
+        }
       } catch (error) {
         if (isMfaRequired(error)) throw error;
         if (isAccessDenied(error)) {

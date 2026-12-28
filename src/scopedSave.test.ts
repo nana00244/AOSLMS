@@ -1,7 +1,25 @@
 import { expect, test, vi } from 'vitest';
 import { scopedSave } from '../supabase/functions/workspace/scopedSave';
 import { seed } from './data';
-import { mergeSaveResult } from './saveAcknowledgement';
+import { mergeRegisterRefresh, mergeSaveResult } from './saveAcknowledgement';
+
+test('only merges a register refresh into its exact base and preserves unrelated entries', () => {
+  const current = { revision: 7, state: seed() };
+  const attendance = { '2026-01-05|1|new': 'Late' as const };
+  const refresh = {
+    baseRevision: 7,
+    revision: 9,
+    registerDelta: { attendance, conduct: {}, logs: [] },
+  };
+  const next = mergeRegisterRefresh(current, refresh)!;
+  expect(next.revision).toBe(9);
+  expect(next.state.attendance).toEqual({ ...current.state.attendance, ...attendance });
+  expect(next.state.students).toBe(current.state.students);
+  expect(next.state.logs).toEqual([]);
+  expect(current.state.attendance['2026-01-05|1|new']).toBeUndefined();
+  expect(mergeRegisterRefresh(next, refresh)).toBeUndefined();
+  expect(mergeRegisterRefresh(undefined, refresh)).toBeUndefined();
+});
 const operationId = '00000000-0000-4000-8000-000000000001';
 test('scoped save validates attitudes and preserves blanks in compact acknowledgements', async () => {
   for (const [attitudes, valid] of [

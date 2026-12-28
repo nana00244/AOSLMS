@@ -673,6 +673,34 @@ try {
   );
   const updated = await snap();
   assert.deepEqual((await snapshot(uid)).document, updated.document);
+  const poll = { known_revision: firstRead.revision, registerDelta: true };
+  const refresh = await snapshot(uid, poll);
+  assert.equal(refresh.baseRevision, firstRead.revision);
+  assert.equal(refresh.revision, added.revision);
+  assert.deepEqual(
+    { ...firstRead.document.attendance, ...refresh.registerDelta.attendance },
+    updated.document.attendance,
+  );
+  assert.deepEqual(
+    { ...firstRead.document.conduct, ...refresh.registerDelta.conduct },
+    updated.document.conduct,
+  );
+  assert.ok(refresh.registerDelta.logs.length > 0);
+  assert.equal((await snapshot(teacher, poll)).registerDelta, undefined);
+  assert.equal(
+    (await snapshot(uid, { known_revision: firstRead.revision })).registerDelta,
+    undefined,
+  );
+  const partial = await attendance({
+    ...pending,
+    changes: [{ collection: 'attendance', id: '2026-01-07|1|' + entrant.id, after: 'Absent' }],
+  });
+  assert.equal(partial.conduct[entrant.id + '|1'].attendanceTotal, '3');
+  assert.equal(partial.conduct[entrant.id + '|1'].attendanceRecorded, '3');
+  assert.equal(partial.conduct[entrant.id + '|1'].attendanceAttended, '2');
+  assert.equal((await snapshot(uid, poll)).registerDelta, undefined);
+  const one = await snapshot(uid, { ...poll, known_revision: added.revision });
+  assert.deepEqual(one.registerDelta.attendance, { ['2026-01-07|1|' + entrant.id]: 'Absent' });
   assert.deepEqual(
     await sql('select revision,records from public.aos_campuses where id=$1', [other]),
     sibling,

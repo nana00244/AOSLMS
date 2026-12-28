@@ -25,12 +25,13 @@ export function createSnapshotCache(retain = true) {
       cached = undefined;
     },
     remember,
-    async read(client: any, knownRevision: number | null = null) {
+    async read(client: any, knownRevision: number | null = null, registerDelta = false) {
       const candidate = cached;
       const { data, error } = await client.rpc(
         client.campusId ? 'campus_snapshot' : 'read_workspace_snapshot_json',
         {
           known_revision: candidate?.revision ?? knownRevision,
+          ...(client.campusId && registerDelta ? { registerDelta: true } : {}),
         },
       );
       if (error) throw error;

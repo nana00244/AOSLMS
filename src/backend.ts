@@ -3,6 +3,7 @@ import { campusId } from './currentSchool';
 import { matchesSchool } from './schoolScope';
 import type { State } from './data';
 import { changesBetween } from './backendAccess';
+import { mergeRegisterRefresh } from './saveAcknowledgement';
 import type { ScoreImportRequest } from './scoreImport';
 import type { PendingSave } from './pendingSaves';
 
@@ -73,11 +74,19 @@ export type SaveResult = Snapshot | SaveAcknowledgement;
 export function loadWorkspace(): Promise<Snapshot>;
 export function loadWorkspace(
   knownRevision: number | undefined,
+  current?: Snapshot,
 ): Promise<Snapshot | { unchanged: true; revision: number }>;
-export function loadWorkspace(
+export async function loadWorkspace(
   knownRevision?: number,
+  current?: Snapshot,
 ): Promise<Snapshot | { unchanged: true; revision: number }> {
-  return invokeBackend('workspace', { action: 'load', knownRevision });
+  const result = await invokeBackend('workspace', {
+    action: 'load',
+    knownRevision,
+    ...(campusId && current ? { registerDelta: true } : {}),
+  });
+  if (!result.registerDelta) return result;
+  return mergeRegisterRefresh(current, result) ?? loadWorkspace();
 }
 export const commitPendingSave = (save: PendingSave): Promise<SaveResult> =>
   invokeBackend(

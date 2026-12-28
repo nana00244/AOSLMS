@@ -305,8 +305,11 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
       ['logs', 'version', 'teacherAssignments'].includes(key)
     )
       throw new Error('This record requires the account administration endpoint');
-    const rows = new Map(entries(key, (next as any)[key]));
-    const old = rows.get(id);
+    // The cloned register is already indexed. Rebuilding it for each pupil
+    // turns one class save into a full register copy per mark.
+    const collection = (next as any)[key];
+    const rows = maps.has(key) && collection ? null : new Map(entries(key, collection));
+    const old = rows ? rows.get(id) : Object.hasOwn(collection, id) ? collection[id] : undefined;
     if (
       after?.storagePath &&
       after.storagePath !== old?.storagePath &&
@@ -485,9 +488,18 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
       }
     }
     if (key === 'students' && old && after) after = preserveTransfer(old, after, state.settings);
-    if (after === undefined) rows.delete(id);
-    else rows.set(id, after);
-    (next as any)[key] = materialize(key, rows);
+    if (rows) {
+      if (after === undefined) rows.delete(id);
+      else rows.set(id, after);
+      (next as any)[key] = materialize(key, rows);
+    } else if (after === undefined) delete collection[id];
+    else
+      Object.defineProperty(collection, id, {
+        value: after,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
   }
   const removed = state.students
     .filter((s) => !next.students.some((n) => n.id === s.id))
