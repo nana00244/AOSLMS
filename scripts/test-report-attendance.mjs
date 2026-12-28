@@ -138,6 +138,19 @@ try {
       'utf8',
     ),
   );
+  // This primary-school fixture has no hosted schools to upgrade.
+  await db.exec(`create table public.aos_campuses(id uuid,kind text);
+    create function private.campus_schema(uuid) returns text language sql as $$
+      select 'school_' || replace($1::text,'-','') $$;`);
+  await db.exec(
+    readFileSync(
+      new URL(
+        '../supabase/migrations/20261228050100_hosted_attendance_capacity.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
   await db.exec('set role service_role');
   await put('students', 'i:a:1', {
     id: 'a',

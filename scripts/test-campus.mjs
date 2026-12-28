@@ -63,7 +63,10 @@ try {
   ]) {
     const id = crypto.randomUUID();
     await sql('insert into auth.users(id,email) values($1,$2)', [id, email]);
-    await sql('update auth.users set raw_app_meta_data=$1 where id=$2', [{ aos_portal: portal }, id]);
+    await sql('update auth.users set raw_app_meta_data=$1 where id=$2', [
+      { aos_portal: portal },
+      id,
+    ]);
     assert.equal(await sql('select id from public.profiles where id=$1', [id]), undefined);
     assert.deepEqual(await primaryRevision(), originalRevision);
   }
@@ -538,6 +541,60 @@ try {
   assert.deepEqual(duplicate.conflicts, ['pupils:' + collisionId]);
   assert.equal((await snap()).document.students.length, 2);
   console.log('Incremental enrolment and duplicate admission passed');
+  step = 'teacher attendance with multiple admissions';
+  const teacher = crypto.randomUUID();
+  await db.exec('reset role');
+  await sql('insert into auth.users(id,raw_app_meta_data) values($1,$2)', [
+    teacher,
+    { aos_portal: 'school-v1', aos_school: campus },
+  ]);
+  await db.exec('set role service_role');
+  await sql('select public.campus_account($1,$2,$3,$4,false)', [
+    campus,
+    uid,
+    teacher,
+    {
+      username: 'class.teacher',
+      role: 'Teacher',
+      full_name: 'Class teacher',
+      classes: ['JHS 1'],
+      email: 'teacher@example.org',
+      active: true,
+    },
+  ]);
+  const before = await open();
+  const save = {
+    op: 'rpc',
+    fn: 'commit_workspace_maps_once',
+    args: {
+      actor: teacher,
+      expected_revision: (await snap()).revision,
+      operations: [{ id: crypto.randomUUID(), event: 'Mark attendance' }],
+      changes: [
+        { collection: 'attendance', id: '2026-01-06|1|' + pupil, after: 'Present' },
+        { collection: 'attendance', id: '2026-01-06|1|' + entrant.id, after: 'Absent' },
+      ],
+    },
+  };
+  const mark = async (school) =>
+    (await sql('select public.campus_query($1,$2,$3) r', [school, teacher, save])).r;
+  await assert.rejects(mark(other), { code: '42501' });
+  await mark(campus);
+  assert.equal((await mark(campus)).alreadyApplied, true);
+  const after = await open();
+  assert.deepEqual(after.records.pupils, before.records.pupils);
+  assert.deepEqual(after.records.marks, before.records.marks);
+  assert.deepEqual(after.records.register, {
+    ...before.records.register,
+    [pupil + '|1|2026-01-06']: 'Present',
+    [entrant.id + '|1|2026-01-06']: 'Absent',
+  });
+  const saved = (await snap()).document;
+  assert.equal(saved.attendance['2026-01-06|1|' + entrant.id], 'Absent');
+  assert.equal(saved.conduct[entrant.id + '|1'].attendanceTotal, '2');
+  assert.equal(saved.conduct[entrant.id + '|1'].attendanceAttended, '1');
+  assert.equal(saved.conduct[pupil + '|1'].attendanceAttended, '2');
+  console.log('Teacher attendance, totals, replay and school isolation passed');
 } catch (e) {
   console.error(step, e.message, e.detail, e.where, e.hint, e.internalQuery);
   process.exitCode = 1;
