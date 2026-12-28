@@ -69,7 +69,8 @@ export function overlayChanges(state: State, changes: Change[]): State {
         ...(after === undefined ? [] : [after]),
       ];
     else {
-      next[collection] = { ...value };
+      // Copy a register once for the whole class, not once per pupil.
+      if (value === (state as any)[collection]) next[collection] = { ...value };
       if (after === undefined) delete next[collection][id];
       else next[collection][id] = after;
     }

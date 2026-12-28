@@ -93,14 +93,32 @@ export async function scopedSave(client: any, profile: any, input: any) {
     revision = commit.data.revision;
   }
   const visible = projectWorkspace(state, user);
+  const changes = touched.map((c) => ({
+    collection: c.collection,
+    id: c.id,
+    after: recordValue(visible, c),
+  }));
+  if (touched.some((c) => c.collection === 'attendance')) {
+    // One mark can add or remove a class day for pupils who were not edited.
+    // Read the database-calculated reports, including transfer and term effects.
+    const reports = await client.rpc('read_workspace_save_context', {
+      changes: visible.students.flatMap((pupil) =>
+        [1, 2, 3].map((term) => ({ collection: 'conduct', id: pupil.id + '|' + term })),
+      ),
+    });
+    if (reports.error) throw reports.error;
+    if (reports.data.revision !== revision) return { reload: true, revision, changes: [] };
+    const confirmed = projectWorkspace(
+      { ...state, conduct: reports.data.document.conduct || {} },
+      user,
+    );
+    for (const [id, after] of Object.entries(confirmed.conduct))
+      changes.push({ collection: 'conduct', id, after });
+  }
   return {
     confirmed: true,
     revision,
     baseRevision: stored.revision,
-    changes: touched.map((c) => ({
-      collection: c.collection,
-      id: c.id,
-      after: recordValue(visible, c),
-    })),
+    changes,
   };
 }

@@ -78,9 +78,9 @@ serveApi(async (request) => {
       if (error) throw error;
       return json({ state: readReportSignatures({ ...emptyState(), ...data.document }) });
     }
-    // These writes also recalculate report totals in the database. A scoped acknowledgement
-    // cannot include all affected pupils, so return the complete confirmed projection.
-    const reportFieldsChanged = (input.saves || [input]).some((save: any) =>
+    const saves = input.action === 'save-batch' ? input.saves : [input];
+    if (!Array.isArray(saves)) return json({ error: 'Invalid save batch' }, 400);
+    const reportFieldsChanged = saves.some((save: any) =>
       save.changes?.some((change: any) =>
         ['attendance', 'conduct', 'students'].includes(change.collection),
       ),
@@ -89,10 +89,22 @@ serveApi(async (request) => {
       return json(await signStudentPhotos(client, profile, input.photos));
     if (
       input.response === 'ack' &&
-      !reportFieldsChanged &&
+      (!reportFieldsChanged ||
+        (profile.role === 'Teacher' &&
+          saves.every(
+            (save: any) =>
+              save.changes?.length <= 2000 &&
+              save.changes.every((change: any) => change.collection === 'attendance'),
+          ))) &&
       (input.action === 'save-batch' || (input.action === 'save-pending' && isFastSave(input)))
-    )
-      return json(await scopedSave(client, profile, input));
+    ) {
+      const result = await scopedSave(client, profile, input);
+      if (!('reload' in result)) return json(result);
+      // The save succeeded but another revision arrived before we read its totals.
+      // Load one consistent view without submitting the teacher's edits a second time.
+      input.action = 'load';
+      delete input.knownRevision;
+    }
     if (
       ![
         'load',
