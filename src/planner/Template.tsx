@@ -3,7 +3,8 @@ import { Button } from '../components/ui';
 import { displayHubLevel } from '../learningHub/displayOrder';
 import { skillById } from '../recovery/content';
 import type { Lesson } from './types';
-import type { TwoDayNotes } from './validation';
+import { weekly } from './schedule';
+import type { Day, TwoDayNotes, WeeklyNotes } from './validation';
 import './template.css';
 
 const phases = [
@@ -12,9 +13,9 @@ const phases = [
   ['Reflection', 'Learner and Teacher Reflection'],
 ];
 const levels = [
-  ['Learners needing support', 'support', 'secondSupport', 'Extra support'],
-  ['Average learners', 'core', 'secondCore', 'Independent practice'],
-  ['Fast learners', 'extension', 'secondExtension', 'Extension challenge'],
+  ['Learners needing support', 'support', 'Extra support'],
+  ['Average learners', 'core', 'Independent practice'],
+  ['Fast learners', 'extension', 'Extension challenge'],
 ] as const;
 
 function board(text: string) {
@@ -72,33 +73,60 @@ function steps(text: string, main: boolean, day: number, minutes: number) {
 
 export function Template({
   lesson,
-  notes,
+  notes: original,
   school,
   onEdit,
 }: {
   lesson: Lesson;
-  notes: TwoDayNotes;
+  notes: WeeklyNotes | TwoDayNotes;
   school: string;
-  onEdit?: (notes: TwoDayNotes) => void;
+  onEdit?: (notes: WeeklyNotes) => void;
 }) {
   const [editing, toggle] = useState(false);
   const edit = editing && onEdit;
+  const notes = weekly(original);
+  const { days } = notes;
+  const count = days.length;
   const skill = skillById.get(lesson.skillId)!;
   const level = displayHubLevel(skill.level);
   const minutes = lesson.minutes || 0;
   const side = Math.round(minutes / 6);
   const times = [side, minutes - 2 * side, side];
   const strandNumber = skill.code.split('.')[1];
-  function field(k: keyof TwoDayNotes, label: string, render?: (s: string) => ReactNode) {
-    if (!edit) return render ? render(notes[k]) : notes[k];
+  function input(
+    value: string,
+    label: string,
+    change: (next: string) => void,
+    render?: (s: string) => ReactNode,
+  ) {
+    if (!edit) return render ? render(value) : value;
     return (
       <textarea
         aria-label={label}
-        rows={Math.min(14, Math.ceil(notes[k].length / 55) || 1)}
+        rows={Math.min(14, Math.ceil(value.length / 55) || 1)}
         maxLength={4000}
-        value={notes[k]}
-        onChange={(e) => edit({ ...notes, [k]: e.target.value })}
+        value={value}
+        onChange={(e) => change(e.target.value)}
       />
+    );
+  }
+  function field(
+    k: Exclude<keyof WeeklyNotes, 'days'>,
+    label: string,
+    render?: (s: string) => ReactNode,
+  ) {
+    return input(notes[k], label, (value) => onEdit?.({ ...notes, [k]: value }), render);
+  }
+  function dayField(d: number, k: keyof Day, label: string, render?: (s: string) => ReactNode) {
+    return input(
+      days[d][k],
+      label,
+      (value) =>
+        onEdit?.({
+          ...notes,
+          days: days.map((day, i) => (i === d ? { ...day, [k]: value } : day)),
+        }),
+      render,
     );
   }
   const rows: [string, ReactNode][] = [
@@ -118,10 +146,17 @@ export function Template({
         {skill.code} · {field('objective', 'Learning objective')}
       </>,
     ],
-    ['Duration', '2 days (' + minutes + ' minutes each day)'],
+    [
+      'Duration',
+      count === 1
+        ? '1 day (' + minutes + ' minutes)'
+        : count + ' days (' + minutes + ' minutes each day)',
+    ],
     ['Topic', notes.topic],
-    ['Day 1 focus', field('firstFocus', 'Day 1 focus')],
-    ['Day 2 focus', field('secondFocus', 'Day 2 focus')],
+    ...days.map((_, i): [string, ReactNode] => {
+      const label = 'Day ' + (i + 1) + ' focus';
+      return [label, dayField(i, 'focus', label)];
+    }),
     ['Performance Indicators', field('performance', 'Performance indicators')],
     ['Core Competencies', field('competencies', 'Core competencies')],
     ['Key Words', field('keywords', 'Key words')],
@@ -137,14 +172,6 @@ export function Template({
         (skill.source_page ? ' · p. ' + skill.source_page : ''),
     ],
   ];
-  const days = [
-    { title: notes.firstFocus, keys: ['starter', 'teaching', 'plenary'], summary: 'board' },
-    {
-      title: notes.secondFocus,
-      keys: ['secondStarter', 'secondTeaching', 'secondPlenary'],
-      summary: 'secondBoard',
-    },
-  ] as const;
   return (
     <>
       {onEdit && (
@@ -155,7 +182,7 @@ export function Template({
           <span>
             {editing
               ? 'Separate activities with a blank line. Put each objective on a new line.'
-              : 'Review both days before submitting for approval.'}
+              : 'Review the plan before submitting for approval.'}
           </span>
         </div>
       )}
@@ -186,7 +213,10 @@ export function Template({
           </tbody>
         </table>
         <h3>Learning objectives</h3>
-        <p>By the end of the two lessons, learners should be able to</p>
+        <p>
+          By the end of {count === 1 ? 'the lesson' : 'these ' + count + ' lessons'}, learners
+          should be able to
+        </p>
         {field('objectives', 'Learning objectives', (s) => (
           <ol>
             {s
@@ -198,7 +228,7 @@ export function Template({
           </ol>
         ))}
         <h3 className="lesson-chapter">2. LESSON DEVELOPMENT</h3>
-        {days.map(({ title, keys }, d) => (
+        {days.map(({ focus: title }, d) => (
           <div className="lesson-day" key={d}>
             <h4>
               DAY {d + 1} · {title.toUpperCase()}
@@ -215,13 +245,13 @@ export function Template({
               </thead>
               <tbody>
                 <tr>
-                  {keys.map((k, i) => (
+                  {(['starter', 'teaching', 'plenary'] as const).map((k, i) => (
                     <td key={k}>
                       <strong className="lesson-mobile-phase">
                         Phase {i + 1} · {phases[i][0]} ({times[i]} minutes)
                       </strong>
                       <b>{phases[i][1]}</b>
-                      {field(k, 'Day ' + (d + 1) + ' ' + phases[i][0], (text) =>
+                      {dayField(d, k, 'Day ' + (d + 1) + ' ' + phases[i][0], (text) =>
                         steps(text, i === 1, d + 1, times[i]),
                       )}
                     </td>
@@ -232,33 +262,46 @@ export function Template({
           </div>
         ))}
         <h3 className="lesson-chapter">3. BOARD SUMMARY</h3>
-        {days.map(({ title, summary }, i) => (
-          <div className="lesson-board" key={summary}>
+        {days.map(({ focus: title }, i) => (
+          <div className="lesson-board" key={i}>
             <h4>
               DAY {i + 1} · {title.toUpperCase()}
             </h4>
-            {field(summary, 'Day ' + (i + 1) + ' board summary', board)}
+            {dayField(i, 'board', 'Day ' + (i + 1) + ' board summary', board)}
           </div>
         ))}
         <h3 className="lesson-chapter">4. DIFFERENTIATED LEARNING ACTIVITIES</h3>
-        <table className="lesson-levels">
-          <thead>
-            <tr>
-              <th>Learner category</th>
-              <th>Day 1</th>
-              <th>Day 2</th>
-            </tr>
-          </thead>
-          <tbody>
-            {levels.map(([name, k, k2, label]) => (
-              <tr key={k}>
-                <th scope="row">{name}</th>
-                <td>{field(k, label)}</td>
-                <td>{field(k2, 'Day 2 ' + label)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        {Array.from({ length: Math.ceil(count / 3) }, (_, g) => {
+          const start = g === 0 ? 0 : Math.ceil(count / 2);
+          const group = days.slice(start, count > 3 && !g ? Math.ceil(count / 2) : count);
+          return (
+            <table className="lesson-levels" key={g}>
+              <thead>
+                <tr>
+                  <th>Learner category</th>
+                  {group.map((_, i) => (
+                    <th key={i}>Day {start + i + 1}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {levels.map(([name, k, label]) => (
+                  <tr key={k}>
+                    <th scope="row">{name}</th>
+                    {group.map((_, i) => {
+                      const d = start + i;
+                      return (
+                        <td key={d} data-day={'Day ' + (d + 1)}>
+                          {dayField(d, k, d ? 'Day ' + (d + 1) + ' ' + label : label)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          );
+        })}
       </div>
       {edit && (
         <div>

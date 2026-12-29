@@ -1,4 +1,4 @@
-import type { TwoDayNotes } from './validation.ts';
+import type { TwoDayNotes, WeeklyNotes } from './validation.ts';
 export interface Question {
   id: string;
   prompt: string;
@@ -25,7 +25,7 @@ export interface Lesson {
   date: string;
   minutes: number;
   skillId: string;
-  notes: Notes | TwoDayNotes;
+  notes: Notes | TwoDayNotes | WeeklyNotes;
   resources: { title: string; url: string }[];
   questions: Question[];
 }

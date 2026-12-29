@@ -1,4 +1,4 @@
-/* Hallmark · School planner · teacher’s two-day lesson sheet · existing AOS typography */
+/* Hallmark · School planner · teacher’s weekly lesson sheet · existing AOS typography */
 /* Critique · Keep long activities readable in the narrow phase columns and preserve ruled tables in print. */
 .lesson-template {
   --rule: var(--school-blue-rule);
@@ -86,6 +86,9 @@
 .lesson-template .lesson-phases th:nth-child(2) {
   width: 39%;
 }
+.lesson-template .lesson-levels + .lesson-levels {
+  margin-top: 1em;
+}
 .lesson-template .lesson-mobile-phase {
   display: none;
 }
@@ -139,13 +142,11 @@
     width: 100%;
   }
   .lesson-template .lesson-levels td:before {
-    content: 'Day 1';
+    content: attr(data-day);
     font-weight: bold;
     display: block;
   }
-  .lesson-template .lesson-levels td:last-child:before {
-    content: 'Day 2';
-  }
+
   .lesson-template .lesson-levels th {
     background: var(--school-blue-tint);
   }

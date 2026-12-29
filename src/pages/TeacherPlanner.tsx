@@ -474,7 +474,9 @@ function Planner({ user }: { user: User }) {
                   prepare(true);
                   scroll();
                 }}
-                reteach={(r) => newLesson(createLesson(ctx, r.skill, slot.week, slot.date))}
+                reteach={(r, days) =>
+                  newLesson(createLesson(ctx, r.skill, slot.week, slot.date, days))
+                }
               />
             )}
           </>

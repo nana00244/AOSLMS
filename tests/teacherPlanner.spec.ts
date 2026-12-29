@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
 import { test, expect, type Page } from '@playwright/test';
 import { mockWorkspace } from './helpers/workspace';
 import { seed } from '../src/data';
@@ -102,7 +104,9 @@ test('teacher approves a suggested skill, head reviews, then approved work power
   const { backend, root, click, records, assigned } = await school(page);
   await expect(root.getByText(/1 of 1 checked below 50%/)).toBeVisible({ timeout: 30000 });
   expect(records.size).toBe(0);
+  await root.getByLabel('Days or periods').selectOption('3');
   await click('Plan reteaching');
+  await expect(root.locator('.lesson-day')).toHaveCount(3);
   await click('Edit lesson notes');
   await expect(root.getByLabel('Teaching and learning materials')).not.toHaveValue('');
   await root.getByLabel('Extra support', { exact: true }).fill('Use folded strips.');
@@ -172,10 +176,15 @@ test('mobile scheme schedules multiple indicators and keeps them separate by ter
   const checkboxes = root.getByRole('checkbox');
   await checkboxes.nth(0).check();
   await checkboxes.nth(1).check();
+  await root.getByLabel('Days or periods').nth(0).selectOption('1');
+  await root.getByLabel('Days or periods').nth(1).selectOption('5');
   await root.getByLabel('First lesson date').fill('2026-10-05');
   await click('Save 2 weekly drafts');
   await expect(root.locator('.tp-list button')).toHaveCount(2);
   expect([...records.values()].map((p) => p.date)).toEqual(['2026-10-05', '2026-10-12']);
+  expect([...records.values()].map((p) => ('days' in p.notes ? p.notes.days.length : 0))).toEqual([
+    1, 5,
+  ]);
   await click('Print scheme');
   await expect(page.locator('body')).toHaveAttribute('data-sheet', /Week 2/);
   const fits = async () =>
@@ -239,4 +248,75 @@ test('indicator prepares two days of Computing notes, saves edits and prints the
     'data-sheet',
     /Type one space between words\./,
   );
+});
+
+test('four English periods download as editable Word tables and searchable PDF with current edits', async ({
+  page,
+}, info) => {
+  test.setTimeout(150000);
+  const { root, click, records } = await school(page);
+  await root.getByRole('combobox', { name: 'Class', exact: true }).selectOption('Basic 4 - Blue');
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('English Language');
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('Basic 4');
+  await root.getByLabel('Find an indicator').fill('B4.4.14.1.1');
+  await root.getByRole('checkbox').first().check();
+  await root.getByLabel('Days or periods').selectOption('4');
+  await click('Prepare lesson');
+  const sheet = root.locator('.lesson-template');
+  await expect(sheet.locator('.lesson-day')).toHaveCount(4);
+  await expect(sheet.locator('.lesson-board')).toHaveCount(4);
+  await expect(sheet).toContainText('4 days (60 minutes each day)');
+  await click('Edit lesson notes');
+  await root
+    .getByLabel('Day 4 board summary')
+    .fill('We describe a family together.\n\nPerson | Action\nMy sister | Reads a book');
+  await root.getByLabel('Day 3 Extra support').fill('Build a sentence from two cards.');
+  await root.getByLabel('Minutes per day').fill('45');
+  const files: Record<string, Buffer> = {};
+  for (const [name, ext] of [
+    ['Word', 'docx'],
+    ['PDF', 'pdf'],
+  ]) {
+    const pending = page.waitForEvent('download', { timeout: 45000 });
+    await click('Download ' + name);
+    const download = await pending;
+    expect(download.suggestedFilename()).toMatch(new RegExp('[.]' + ext + '$'));
+    const path = info.outputPath('English-4-periods.' + ext);
+    await download.saveAs(path);
+    files[ext] = await readFile(path);
+  }
+  const xml = strFromU8(unzipSync(files.docx)['word/document.xml']);
+  expect(xml.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(8);
+  expect(xml).toContain('<w:tblHeader');
+  expect(xml).toContain('We describe a family together.');
+  expect(xml).toContain('Build a sentence from two cards.');
+  expect(xml).toContain('DAY 4');
+  expect(xml).not.toContain('DAY 5');
+  expect(files.pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = pdf.getDocument({ data: new Uint8Array(files.pdf) });
+  const doc = await loading.promise;
+  let text = '';
+  for (let i = 1; i <= doc.numPages; i++) {
+    const content = await (await doc.getPage(i)).getTextContent();
+    text += content.items.map((t) => ('str' in t ? t.str : '')).join(' ') + ' ';
+  }
+  await loading.destroy();
+  const words = text.replace(/\s+/g, ' ');
+  for (const phrase of [
+    'DAY 4',
+    '45 minutes',
+    'We describe a family together.',
+    'My sister',
+    'Build a sentence from two cards.',
+    'DIFFERENTIATED LEARNING ACTIVITIES',
+  ])
+    expect(words).toContain(phrase);
+  expect(words).not.toContain('DAY 5');
+  expect(records.size).toBe(0);
+  await click('Save draft');
+  await root.locator('.tp-list button').first().click();
+  await expect(sheet.locator('.lesson-day')).toHaveCount(4);
+  await expect(sheet).toContainText('We describe a family together.');
 });

@@ -44,6 +44,7 @@ export function Editor({
   const [error, warn] = useState('');
   const [confirmed, check] = useState(false);
   const skill = skillById.get(l.skillId);
+  const notes = l.notes;
   const mine = !plan || plan.owner === userId;
   const editable = mine && (!plan || plan.status === 'draft' || plan.status === 'returned');
   const review = head && plan && !mine && plan.status === 'submitted';
@@ -162,11 +163,11 @@ export function Editor({
         )}
       </section>
       <section className="tp-panel tp-stack">
-        {'topic' in l.notes ? (
+        {'topic' in notes ? (
           <Template
             school={school}
             lesson={l}
-            notes={l.notes}
+            notes={notes}
             onEdit={editable ? (notes) => patch({ notes }) : undefined}
           />
         ) : (
@@ -189,14 +190,14 @@ export function Editor({
                     <textarea
                       maxLength={4000}
                       rows={k === 'teaching' ? 6 : 3}
-                      value={l.notes[k]}
+                      value={notes[k]}
                       onChange={(e) => patch({ notes: { ...l.notes, [k]: e.target.value } })}
                     />
                   </label>
                 ) : (
                   <>
                     <h3>{labels[k]}</h3>
-                    <p className="tp-prose">{l.notes[k]}</p>
+                    <p className="tp-prose">{notes[k]}</p>
                   </>
                 )}
               </div>

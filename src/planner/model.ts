@@ -1,3 +1,4 @@
+import { scheduleNotes } from './schedule';
 import { skillById, type Skill } from '../recovery/content';
 import type { Lesson, Plan, Question, Notes } from './types';
 import { draftNotes } from './suggestions';
@@ -27,14 +28,20 @@ export const skillTitle = (id: string) => {
   return s ? s.code + ' · ' + s.sub_strand : id;
 };
 export type Context = Pick<Lesson, 'year' | 'term' | 'classId' | 'subject'>;
-export function createLesson(ctx: Context, skill: Skill, week: number, date: string): Lesson {
+export function createLesson(
+  ctx: Context,
+  skill: Skill,
+  week: number,
+  date: string,
+  days = 2,
+): Lesson {
   return {
     ...ctx,
     week,
     date,
     minutes: 60,
     skillId: skill.id,
-    notes: draftNotes(skill),
+    notes: scheduleNotes(skill, draftNotes(skill), days),
     resources: [],
     questions: suggestQuestions(skill),
   };

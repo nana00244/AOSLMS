@@ -21,6 +21,21 @@ import type { Lesson, Plan } from './types';
 import type { Priority } from './suggestions';
 import { marks } from './paper';
 
+function PeriodCount({ value, change }: { value: number; change: (days: number) => void }) {
+  return (
+    <label>
+      Days or periods
+      <select value={value} onChange={(e) => change(Number(e.target.value))}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <option key={n} value={n}>
+            {n === 1 ? '1 day or period' : n + ' days or periods'}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function Schedule({
   ctx,
   plans,
@@ -37,6 +52,7 @@ export function Schedule({
   const [level, select] = useState(() => defaultLevel(ctx.classId, levels));
   const [query, search] = useState('');
   const [chosen, choose] = useState<string[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
   const [week, setWeek] = useState(() => nextSlot(plans).week);
   const [date, setDate] = useState(() => nextSlot(plans).date);
   const available = options.filter(
@@ -146,6 +162,10 @@ export function Schedule({
               <br />
               {skillTitle(id)}
             </span>
+            <PeriodCount
+              value={counts[id] ?? 2}
+              change={(n) => setCounts({ ...counts, [id]: n })}
+            />
             <Button variant="ghost" onClick={() => choose(chosen.filter((s) => s !== id))}>
               Remove
             </Button>
@@ -153,13 +173,12 @@ export function Schedule({
         ))}
         {chosen.length === 1 && (
           <small>
-            Prepare two days of editable lesson notes, board summaries and differentiated
-            activities.
+            Each period includes a starter, main activity, reflection and board summary.
           </small>
         )}
         {chosen.length > 1 && (
           <small>
-            Each selected indicator becomes a saved draft with two days of editable notes and
+            Each selected indicator becomes a saved draft with its own schedule, editable notes and
             assessment. No drafts will be submitted automatically.
           </small>
         )}
@@ -169,7 +188,13 @@ export function Schedule({
           onClick={() =>
             create(
               chosen.map((id, i) =>
-                createLesson(ctx, skillById.get(id)!, week + i, addDays(date, 7 * i)),
+                createLesson(
+                  ctx,
+                  skillById.get(id)!,
+                  week + i,
+                  addDays(date, 7 * i),
+                  counts[id] ?? 2,
+                ),
               ),
             )
           }
@@ -230,9 +255,10 @@ export function Scheme({
   priorities: Priority[];
   open: (p: Plan) => void;
   add: () => void;
-  reteach: (r: Priority) => void;
+  reteach: (r: Priority, days: number) => void;
   info: string;
 }) {
+  const [periods, setPeriods] = useState(2);
   const [filter, set] = useState('');
   const [all, expand] = useState(false);
   const { taught, planned, percent } = coverage(plans);
@@ -269,6 +295,7 @@ export function Scheme({
             <p>{info}</p>
           ) : priorities.length ? (
             <>
+              <PeriodCount value={periods} change={setPeriods} />
               {(all ? priorities : priorities.slice(0, 2)).map((r) => (
                 <div key={r.skill.id} className="tp-row">
                   <div>
@@ -278,7 +305,7 @@ export function Scheme({
                       Latest evidence · {r.latest}
                     </p>
                   </div>
-                  <Button variant="secondary" onClick={() => reteach(r)}>
+                  <Button variant="secondary" onClick={() => reteach(r, periods)}>
                     Plan reteaching
                   </Button>
                 </div>

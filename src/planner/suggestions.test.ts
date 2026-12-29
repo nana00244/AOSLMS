@@ -138,31 +138,62 @@ describe('Planning suggestions', () => {
   });
 });
 
-it('builds complete editable two-day plans with separate checks across the curriculum', () => {
+it('prepares one to five complete periods across the indicator bank', () => {
   const invalid: string[] = [];
-  for (const s of skills) {
+  for (const skill of skills) {
     const lesson = createLesson(
-      { classId: s.level, year: '2026/2027', subject: s.subject, term: 1 },
-      s,
+      { classId: skill.level, year: '2026/2027', term: 1, subject: skill.subject },
+      skill,
       1,
       '2026-09-08',
+      5,
     );
-    const n = lesson.notes;
-    if (
-      !('topic' in n) ||
-      !lessonSchema.safeParse(lesson).success ||
-      !ready(lesson) ||
-      [n.teaching, n.secondTeaching].some((phase) => phase.split(/\n\n+/).length !== 6) ||
-      [n.plenary, n.secondPlenary].some(
-        (phase) => !phase.includes('Exit ticket') || !phase.includes('Homework'),
-      ) ||
-      lesson.questions.some((q) =>
-        [n.teaching, n.secondTeaching, n.starter].some((text) =>
-          text.split('\n').includes(q.prompt),
-        ),
+    const single = createLesson(
+      { classId: skill.level, year: '2026/2027', term: 1, subject: skill.subject },
+      skill,
+      1,
+      '2026-09-08',
+      1,
+    );
+    for (const plan of [lesson, single]) {
+      const n = plan.notes;
+      if (
+        !('days' in n) ||
+        n.days.length !== (plan === single ? 1 : 5) ||
+        !lessonSchema.safeParse(plan).success ||
+        !ready(plan) ||
+        new Set(n.days.map((d) => d.teaching)).size !== n.days.length ||
+        n.days.some(
+          (d) =>
+            d.teaching.split(/\n\n+/).length !== 6 ||
+            !d.plenary.includes('Exit ticket') ||
+            !d.plenary.includes('Homework') ||
+            lesson.questions.some((q) =>
+              [d.teaching, d.starter].some((t) => t.split('\n').includes(q.prompt)),
+            ),
+        )
       )
-    )
-      invalid.push(s.id);
+        invalid.push(skill.id);
+    }
   }
   expect(invalid).toEqual([]);
-}, 30000);
+}, 60000);
+
+it('keeps previously saved lessons readable and rejects invalid schedules', () => {
+  const skill = skills.find((s) => s.subject === 'English Language')!;
+  const ctx = { classId: skill.level, year: '2026/2027', term: 1, subject: skill.subject };
+  for (const count of [1, 2, 3, 4, 5]) {
+    const lesson = createLesson(ctx, skill, 1, '2026-09-08', count);
+    const n = lesson.notes;
+    if (!('days' in n)) throw Error('Missing days');
+    expect(n.days).toHaveLength(count);
+    expect(lessonSchema.parse({ ...lesson, notes: draftNotes(skill) }).notes).toEqual(
+      draftNotes(skill),
+    );
+    for (const days of [[], Array(6).fill(n.days[0])]) {
+      expect(lessonSchema.safeParse({ ...lesson, notes: { ...n, days } }).success).toBe(false);
+    }
+    n.days[count - 1].board = ' ';
+    expect(ready(lesson)).toBe(false);
+  }
+});

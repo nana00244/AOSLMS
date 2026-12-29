@@ -59,6 +59,23 @@ const twoDayNotes = originalNotes.extend({
   secondExtension: text,
 });
 export type TwoDayNotes = z.infer<typeof twoDayNotes>;
+const day = originalNotes
+  .omit({ objective: true, materials: true })
+  .extend({ focus: text, board: text });
+const weeklyNotes = twoDayNotes
+  .pick({
+    objective: true,
+    materials: true,
+    topic: true,
+    focus: true,
+    performance: true,
+    competencies: true,
+    keywords: true,
+    objectives: true,
+  })
+  .extend({ days: z.array(day).min(1).max(5) });
+export type Day = z.infer<typeof day>;
+export type WeeklyNotes = z.infer<typeof weeklyNotes>;
 export const lessonSchema = z
   .object({
     classId: label,
@@ -69,7 +86,7 @@ export const lessonSchema = z
     date: z.iso.date(),
     minutes: z.number().int().min(5).max(300),
     skillId: label,
-    notes: z.union([twoDayNotes, originalNotes]),
+    notes: z.union([weeklyNotes, twoDayNotes, originalNotes]),
     resources: z
       .array(
         z
@@ -136,5 +153,12 @@ export const requestSchema = z.discriminatedUnion('action', [
     .strict(),
 ]);
 export function ready(l: Lesson) {
-  return Object.values(l.notes).every((value) => !!value.trim()) && l.questions.length > 0;
+  return (
+    l.questions.length > 0 &&
+    Object.values(l.notes).every((value) =>
+      Array.isArray(value)
+        ? value.length > 0 && value.every((day: Day) => Object.values(day).every((s) => s.trim()))
+        : !!value.trim(),
+    )
+  );
 }

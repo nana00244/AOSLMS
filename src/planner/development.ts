@@ -66,7 +66,8 @@ export function developLesson(
   const topic = numbered(s.sub_strand) || s.strand;
   const unit = unitFor.get(s.id);
   const study = unit ? undefined : jhsStudy[questionIndicatorKey(s.subject, s.code)]?.introduction;
-  const body = lessons.get(s.id)?.body;
+  const source = lessons.get(s.id)?.body;
+  const body = source?.[0]?.startsWith('Curriculum indicator ') ? undefined : source;
   const [first, second] = teachingExamples(s);
   const final = s.items.at(-1)!;
   const prior = prerequisite(s);
