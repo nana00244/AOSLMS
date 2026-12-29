@@ -122,6 +122,7 @@ export function OfficePreview({
           <>
             <span>{position}</span>
             <Button
+              type="button"
               variant="secondary"
               aria-label="Zoom out"
               disabled={scale <= 0.1}
@@ -131,6 +132,7 @@ export function OfficePreview({
             </Button>
             <span aria-live="polite">{Math.round(scale * 100)}%</span>
             <Button
+              type="button"
               variant="secondary"
               aria-label="Zoom in"
               disabled={scale >= 4}
@@ -138,10 +140,11 @@ export function OfficePreview({
             >
               <Plus size={16} />
             </Button>
-            <Button variant="secondary" onClick={() => viewer.current?.fitWidth()}>
+            <Button type="button" variant="secondary" onClick={() => viewer.current?.fitWidth()}>
               Fit width
             </Button>
             <Button
+              type="button"
               variant="secondary"
               aria-label={expanded ? 'Restore preview' : 'Expand preview'}
               onClick={() => setExpanded(!expanded)}
@@ -151,7 +154,7 @@ export function OfficePreview({
           </>
         )}
         {!legacy && (
-          <Button variant="ghost" className="office-text-button" onClick={showText}>
+          <Button type="button" variant="ghost" className="office-text-button" onClick={showText}>
             Text view
           </Button>
         )}

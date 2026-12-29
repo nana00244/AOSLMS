@@ -18,6 +18,8 @@ export interface Student {
 }
 export interface Assignment {
   id: string;
+  filename?: string;
+  storagePath?: string;
   title: string;
   subject: string;
   classId: string;

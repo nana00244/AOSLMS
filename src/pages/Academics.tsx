@@ -22,7 +22,7 @@ import {
   Printer,
   CheckCircle2,
   Pencil,
-  FileText,
+  Paperclip,
   Download,
   Trash2,
   Upload,
@@ -32,8 +32,12 @@ import {
 import { csv, useStore } from '../store';
 import { ScoreSheetImport } from '../components/ScoreSheetImport';
 import { AIReportRemark } from '../components/AIReportRemark';
-import { downloadLearningFile, uploadLearningFile, invokeBackend } from '../backend';
-import { isSupabaseConfigured } from '../supabase';
+import { uploadLearningFile, invokeBackend } from '../backend';
+import {
+  AssignmentAttachmentEditor,
+  CourseworkFile,
+  CourseworkUpload,
+} from '../components/CourseworkFile';
 import {
   uid,
   today,
@@ -84,6 +88,7 @@ const subjectLabels: Record<string, string> = {
 };
 
 export function Coursework() {
+  const [editFile, setEditFile] = useState<Assignment | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const { data, role, ownId, allowedClasses, user, update, notify } = useStore();
   const [cls, setCls] = useState(allowedClasses[0] || ''),
@@ -330,6 +335,37 @@ export function Coursework() {
   const submissions = data.submissions.filter(
     (s) => s.assignmentId === selected?.id && (!student || s.studentId === ownId),
   );
+  function assignmentFiles(assignment: Assignment) {
+    return (
+      <div className="reader-row coursework-files">
+        {assignment.storagePath && <CourseworkFile item={assignment} />}
+        {canManageCoursework && (
+          <>
+            <Button type="button" variant="ghost" onClick={() => setEditFile(assignment)}>
+              <Paperclip size={15} />
+              {assignment.storagePath ? 'Replace file' : 'Attach file'}
+            </Button>
+            {data.submissions.some((s) => s.assignmentId === assignment.id) && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setActive(assignment.id);
+                  requestAnimationFrame(() =>
+                    document
+                      .getElementById('coursework-submissions')
+                      ?.scrollIntoView({ block: 'start' }),
+                  );
+                }}
+              >
+                View submissions
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
   const pending = data.submissions.filter(
     (submission) =>
       submission.score === undefined &&
@@ -597,6 +633,7 @@ export function Coursework() {
                 </span>
                 <span>{a.points} points</span>
               </div>
+              {assignmentFiles(a)}
               <div className="assignment-footer">
                 <small>
                   {student && ownEntries.length
@@ -641,6 +678,7 @@ export function Coursework() {
                 <p>
                   {assignment.subject} · {assignment.category} · {assignment.points} points
                 </p>
+                {assignmentFiles(assignment)}
                 <Button
                   variant="ghost"
                   onClick={() => {
@@ -1177,8 +1215,12 @@ export function Coursework() {
           <p className="muted">Grade submissions for {scoreSubject} to populate this scorebook.</p>
         )}
       </Card>
+      {editFile && canManageCoursework && (
+        <AssignmentAttachmentEditor assignment={editFile} onClose={() => setEditFile(null)} />
+      )}
       {selected && (
         <Card>
+          <div id="coursework-submissions" />
           <CardTitle
             title={student ? 'My submissions' : selected.title}
             description={
@@ -1187,6 +1229,7 @@ export function Coursework() {
                 : `${selected.subject} · Select a submission to review and grade.`
             }
           />
+          <CourseworkFile item={selected} />
           <div className="table-scroll">
             <table>
               <thead>
@@ -1222,6 +1265,7 @@ export function Coursework() {
                       </td>
                       <td className="feedback-cell">{recordedFeedback || 'Feedback pending'}</td>
                       <td>
+                        <CourseworkFile item={s} />
                         {!student && (
                           <Button variant="ghost" onClick={() => setGrading(s)}>
                             <Pencil size={15} />
@@ -1245,7 +1289,11 @@ export function Coursework() {
       )}{' '}
       {submit && <SubmissionForm assignment={submit} onClose={() => setSubmit(null)} />}{' '}
       {grading && selected && (
-        <Modal title="Review submission" onClose={() => setGrading(null)}>
+        <Modal
+          wide={!!grading.storagePath}
+          title="Review submission"
+          onClose={() => setGrading(null)}
+        >
           <Person
             name={data.students.find((s) => s.id === grading.studentId)?.name || 'Student'}
             sub={selected.title}
@@ -1259,23 +1307,8 @@ export function Coursework() {
                 </a>
               </p>
             )}
-            {grading.filename && (
-              <p>
-                <FileText size={16} /> Attached file: {grading.filename}
-              </p>
-            )}
-            {grading.storagePath && (
-              <Button
-                onClick={() => {
-                  void downloadLearningFile(grading.storagePath!).catch((e: Error) =>
-                    notify(e.message),
-                  );
-                }}
-              >
-                Download submitted file
-              </Button>
-            )}
           </div>
+          <CourseworkFile item={grading} inline />
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -1361,8 +1394,9 @@ export function Coursework() {
   );
 }
 function AssignmentForm({ cls, onClose }: { cls: string; onClose: () => void }) {
-  const { data, role, me, allowedClasses, update, notify } = useStore();
-  const viewerUser = data.users.find((user) => user.name === me);
+  const { data, role, user: viewerUser, allowedClasses, update, notify } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [selectedClass, setSelectedClass] = useState(cls);
   const allowedForClass = viewerUser?.classAllowedSubjects?.[selectedClass];
   const assignmentSubjects = classSubjects(selectedClass).filter(
@@ -1375,7 +1409,13 @@ function AssignmentForm({ cls, onClose }: { cls: string; onClose: () => void }) 
   const [category, setCategory] = useState('Homework');
   const [points, setPoints] = useState('15');
   return (
-    <Modal title="Create an assignment" onClose={onClose}>
+    <Modal
+      wide
+      title="Create an assignment"
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -1385,94 +1425,117 @@ function AssignmentForm({ cls, onClose }: { cls: string; onClose: () => void }) 
             notify('This teacher has no subject access for the selected class.');
             return;
           }
-          const a: Assignment = {
-            id: uid(),
-            title: String(f.get('title')),
-            description: String(f.get('description')),
-            classId: String(f.get('class')),
-            subject: selectedSubject,
-            points: Number(f.get('points')),
-            due: String(f.get('due')),
-            term: `Term ${data.settings.term}`,
-            category: String(f.get('category')),
-          };
-          if (
-            !(await update(
-              (d) => ({ ...d, assignments: [a, ...d.assignments] }),
-              `Assignment published: ${a.title}`,
-            ))
-          )
-            return;
-          notify('Assignment published to the class.');
-          onClose();
+          if (busy) return;
+          setBusy(true);
+          setError('');
+          try {
+            const file = f.get('file');
+            const attachment =
+              file instanceof File && file.name
+                ? { filename: file.name, storagePath: await uploadLearningFile(file, 'assignment') }
+                : {};
+            const a: Assignment = {
+              ...attachment,
+              id: uid(),
+              title: String(f.get('title')),
+              description: String(f.get('description')),
+              classId: String(f.get('class')),
+              subject: selectedSubject,
+              points: Number(f.get('points')),
+              due: String(f.get('due')),
+              term: `Term ${data.settings.term}`,
+              category: String(f.get('category')),
+            };
+            if (
+              !(await update(
+                (d) => ({ ...d, assignments: [a, ...d.assignments] }),
+                `Assignment published: ${a.title}`,
+              ))
+            )
+              return;
+            notify('Assignment published to the class.');
+            onClose();
+          } catch (err) {
+            setError(err instanceof Error ? err.message : 'Could not publish the assignment.');
+          } finally {
+            setBusy(false);
+          }
         }}
       >
-        <Field label="Assignment title">
-          <input name="title" required />
-        </Field>
-        <Field label="Instructions">
-          <textarea name="description" required rows={4} />
-        </Field>
-        <div className="form-grid">
-          <Field label="Class">
-            <select
-              name="class"
-              value={selectedClass}
-              onChange={(event) => setSelectedClass(event.target.value)}
-            >
-              {allowedClasses.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
+        <fieldset className="library-fields" disabled={busy}>
+          <Field label="Assignment title">
+            <input name="title" required />
           </Field>
-          <Field label="Subject">
-            <select name="subject">
-              {!assignmentSubjects.length && <option value="">No subjects assigned</option>}
-              {assignmentSubjects.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+          <Field label="Instructions">
+            <textarea name="description" required rows={4} />
           </Field>
-          <Field label="Assessment category">
-            <select
-              name="category"
-              value={category}
-              onChange={(e) => {
-                const nextCategory = e.target.value;
-                setCategory(nextCategory);
-                setPoints(nextCategory === 'Terminal exam' ? '100' : '15');
-              }}
-            >
-              <option>Homework</option>
-              <option>Project</option>
-              <option>Class test</option>
-              <option>Practical</option>
-              <option>Exercise</option>
-              <option>Groupwork</option>
-              <option>Terminal exam</option>
-            </select>
-          </Field>
-          <Field label="Maximum points">
-            <input
-              name="points"
-              type="number"
-              min="1"
-              max="1000"
-              value={points}
-              onChange={(e) => setPoints(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Due date">
-            <input name="due" type="date" defaultValue={today()} required />
-          </Field>
-        </div>
-        <div className="modal-actions">
-          <Button variant="secondary" type="button" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">Publish assignment</Button>
-        </div>
+          <div className="form-grid">
+            <Field label="Class">
+              <select
+                name="class"
+                value={selectedClass}
+                onChange={(event) => setSelectedClass(event.target.value)}
+              >
+                {allowedClasses.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Subject">
+              <select name="subject">
+                {!assignmentSubjects.length && <option value="">No subjects assigned</option>}
+                {assignmentSubjects.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Assessment category">
+              <select
+                name="category"
+                value={category}
+                onChange={(e) => {
+                  const nextCategory = e.target.value;
+                  setCategory(nextCategory);
+                  setPoints(nextCategory === 'Terminal exam' ? '100' : '15');
+                }}
+              >
+                <option>Homework</option>
+                <option>Project</option>
+                <option>Class test</option>
+                <option>Practical</option>
+                <option>Exercise</option>
+                <option>Groupwork</option>
+                <option>Terminal exam</option>
+              </select>
+            </Field>
+            <Field label="Maximum points">
+              <input
+                name="points"
+                type="number"
+                min="1"
+                max="1000"
+                value={points}
+                onChange={(e) => setPoints(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Due date">
+              <input name="due" type="date" defaultValue={today()} required />
+            </Field>
+          </div>
+          <CourseworkUpload assignment />
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <div className="modal-actions">
+            <Button variant="secondary" type="button" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit">{busy ? 'Publishing…' : 'Publish assignment'}</Button>
+          </div>
+        </fieldset>{' '}
       </form>
     </Modal>
   );
@@ -1485,16 +1548,25 @@ function SubmissionForm({
   onClose: () => void;
 }) {
   const { data, ownId, update, notify } = useStore();
+  const [busy, setBusy] = useState(false);
   const existing = data.submissions.find((s) => s.assignmentId === a.id && s.studentId === ownId);
   const recordedScore = a.scores?.[ownId]?.score ?? existing?.score;
   const recordedFeedback = a.scores?.[ownId]?.feedback ?? existing?.feedback;
   return (
-    <Modal title={a.title} onClose={onClose}>
+    <Modal
+      wide
+      title={a.title}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+    >
       <Badge tone="blue">
         {a.subject} · {a.points} points
       </Badge>
       <p className="assignment-instructions">{a.description}</p>
       <p>Due {a.due}</p>
+      <CourseworkFile item={a} inline />
+      {existing && <CourseworkFile item={existing} inline />}
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -1502,40 +1574,38 @@ function SubmissionForm({
           const file = f.get('file') as File;
           const text = String(f.get('answer')),
             link = String(f.get('link'));
-          if (!text.trim() && !link && !file?.size) {
+          if (busy) return;
+          if (!text.trim() && !link && !file?.name && !existing?.storagePath) {
             notify('Add an answer, research link, or document.');
             return;
           }
-          if (file?.size > 5 * 1024 * 1024) {
-            notify('Choose a document smaller than 5 MB.');
-            return;
-          }
-          let storagePath = existing?.storagePath;
+          setBusy(true);
           try {
-            if (isSupabaseConfigured && file?.size) storagePath = await uploadLearningFile(file);
+            const storagePath = file?.name ? await uploadLearningFile(file) : existing?.storagePath;
+            const s: Submission = {
+              id: existing?.id || uid(),
+              assignmentId: a.id,
+              studentId: ownId,
+              text,
+              link,
+              filename: file?.size ? file.name : existing?.filename,
+              storagePath,
+              date: new Date().toISOString(),
+            };
+            if (
+              !(await update(
+                (d) => ({ ...d, submissions: [...d.submissions.filter((x) => x.id !== s.id), s] }),
+                `Submitted ${a.title}`,
+              ))
+            )
+              return;
+            notify('Your work has been submitted.');
+            onClose();
           } catch (error) {
             notify(error instanceof Error ? error.message : 'Upload failed');
-            return;
+          } finally {
+            setBusy(false);
           }
-          const s: Submission = {
-            id: existing?.id || uid(),
-            assignmentId: a.id,
-            studentId: ownId,
-            text,
-            link,
-            filename: file?.size ? file.name : existing?.filename,
-            storagePath,
-            date: new Date().toISOString(),
-          };
-          if (
-            !(await update(
-              (d) => ({ ...d, submissions: [...d.submissions.filter((x) => x.id !== s.id), s] }),
-              `Submitted ${a.title}`,
-            ))
-          )
-            return;
-          notify('Your work has been submitted.');
-          onClose();
         }}
       >
         <Field label="Your response">
@@ -1555,21 +1625,7 @@ function SubmissionForm({
             disabled={recordedScore !== undefined}
           />
         </Field>
-        <Field
-          label="Document (optional)"
-          hint={
-            isSupabaseConfigured
-              ? 'Private school storage · maximum 5 MB.'
-              : 'Connect to school storage to upload documents.'
-          }
-        >
-          <input
-            name="file"
-            type="file"
-            accept=".pdf,.doc,.docx,.txt,.png,.jpg"
-            disabled={recordedScore !== undefined}
-          />
-        </Field>
+        <CourseworkUpload disabled={busy || recordedScore !== undefined} />
         {recordedScore !== undefined ? (
           <div className="notice">
             <strong>
@@ -1579,7 +1635,9 @@ function SubmissionForm({
           </div>
         ) : (
           <div className="modal-actions">
-            <Button type="submit">{existing ? 'Update submission' : 'Submit assignment'}</Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Submitting…' : existing ? 'Update submission' : 'Submit assignment'}
+            </Button>
           </div>
         )}
       </form>

@@ -65,13 +65,19 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
     <>
       {doc && (
         <div className="reader-row">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
             Previous
           </Button>
           <span aria-live="polite">
             Page {page} of {doc.numPages}
           </span>
           <Button
+            type="button"
             variant="secondary"
             disabled={page >= doc.numPages}
             onClick={() => setPage(page + 1)}

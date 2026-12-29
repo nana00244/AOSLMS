@@ -214,3 +214,103 @@ for (const ext of ['docx', 'xlsx', 'pptx']) {
     },
   );
 }
+
+async function courseworkFiles(page: import('@playwright/test').Page, role: 'Student' | 'Teacher') {
+  const state = seed();
+  Object.assign(state.assignments[1], { filename: 'club.docx', storagePath: 'u2/club.docx' });
+  Object.assign(state.submissions[0], { filename: 'club.xlsx', storagePath: 'u3/club.xlsx' });
+  const backend = await mockWorkspace(page, state, role);
+  const prefix = 'https://itqfnzqksuacbeemrqok.supabase.co/storage/v1/object/sign/';
+  await page.route('**/functions/v1/workspace*', (r) => {
+    const input = r.request().postDataJSON();
+    if (input?.action !== 'file-url') return r.fallback();
+    const record = input.assignmentId
+      ? backend.state().assignments.find((a) => a.id === input.assignmentId)
+      : backend.state().submissions.find((s) => s.id === input.submissionId);
+    expect(record?.storagePath).toBe(input.path);
+    return r.fulfill({ json: { url: prefix + record!.filename } });
+  });
+  await page.route(prefix + '*', (r) =>
+    r.fulfill({
+      path: 'tests/fixtures/office/' + new URL(r.request().url()).pathname.split('/').pop(),
+      headers: { 'Content-Disposition': 'attachment' },
+    }),
+  );
+  page.on('download', () => {
+    throw Error('Preview should not start a download');
+  });
+  return backend;
+}
+
+test('coursework files let students read an assignment and preview a submission before and after saving', async ({
+  page,
+}) => {
+  const backend = await courseworkFiles(page, 'Student');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/student/assignments/a2');
+  await page.getByText('View assignment file', { exact: true }).click();
+  await expect(page.getByText('Page 1 of 2')).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Your response').fill('Reading club slides');
+  await page.getByLabel('Document (optional)').setInputFiles('tests/fixtures/office/club.pptx');
+  await page.getByText('Preview selected file').click();
+  await expect(page.getByText('Slide 1 of 2')).toBeVisible({ timeout: 15000 });
+  await page.getByLabel('Zoom in').click();
+  expect(backend.saves()).toBe(0);
+  await page.getByText('Submit assignment', { exact: true }).click();
+  await expect
+    .poll(() => backend.state().submissions.find((s) => s.assignmentId === 'a2')?.filename)
+    .toBe('club.pptx');
+  await page.getByText('View submitted file', { exact: true }).click();
+  await expect(page.getByText('Slide 1 of 2')).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Your response').fill('Corrected answer');
+  await page.getByText('Update submission', { exact: true }).click();
+  await expect
+    .poll(() => backend.state().submissions.find((s) => s.assignmentId === 'a2'))
+    .toMatchObject({ text: 'Corrected answer', filename: 'club.pptx' });
+});
+
+test('coursework files let a teacher inspect a spreadsheet while grading without losing feedback', async ({
+  page,
+}) => {
+  const backend = await courseworkFiles(page, 'Teacher');
+  await page.goto('/#/coursework');
+  await page.getByRole('button', { name: 'Review', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Feedback').fill('Correct totals');
+  await dialog.getByText('View submitted file', { exact: true }).click();
+  await expect(dialog.getByText('Sheet 1 of 2')).toBeVisible({ timeout: 15000 });
+  await dialog.getByText('Notes', { exact: true }).click();
+  await expect(dialog.getByText('Sheet 2 of 2')).toBeVisible();
+  await dialog.getByText('Hide submitted file').click();
+  await expect(dialog.getByLabel('Feedback')).toHaveValue('Correct totals');
+  await dialog.getByText('Save grade').click();
+  await expect.poll(() => backend.state().submissions[0].feedback).toBe('Correct totals');
+});
+
+test('coursework files can be published, opened and replaced by a teacher', async ({ page }) => {
+  const backend = await courseworkFiles(page, 'Teacher');
+  await page.goto('/#/coursework');
+  await page.getByText('Create assignment', { exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Assignment title').fill('Class reading project');
+  await dialog.getByLabel('Instructions').fill('Review the table.');
+  await dialog.getByLabel('Assignment attachment').setInputFiles('tests/fixtures/office/club.xlsx');
+  await dialog.getByText('Preview selected file').click();
+  await expect(dialog.getByText('Sheet 1 of 2')).toBeVisible({ timeout: 15000 });
+  await dialog.getByText('Publish assignment').click();
+  const current = () =>
+    backend.state().assignments.find((a) => a.title === 'Class reading project');
+  await expect.poll(() => current()?.filename).toBe('club.xlsx');
+  const card = page.locator('.assignment-card').filter({ hasText: 'Class reading project' });
+  await card.getByText('View assignment file').click();
+  await expect(dialog.getByText('Sheet 1 of 2')).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await card.getByText('Replace file').click();
+  await dialog.getByLabel('Assignment attachment').setInputFiles('tests/fixtures/office/club.docx');
+  await dialog.getByText('Save attachment').click();
+  await expect.poll(() => current()?.filename).toBe('club.docx');
+  await card.getByText('View assignment file').click();
+  await expect(dialog.getByText('Page 1 of 2')).toBeVisible({ timeout: 15000 });
+});

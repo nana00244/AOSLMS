@@ -24,9 +24,9 @@ export const resourceFormats: Record<string, string> = {
 export function extension(name: string) {
   return name.split('.').pop()!.toLowerCase();
 }
-export function resourceFileError(file: File) {
+export function resourceFileError(file: File, limitMB = resourceLimitMB) {
   if (!file.size) return 'Choose a file that isn’t empty.';
-  if (file.size > resourceLimitMB * 1024 ** 2) return 'Choose a file up to 50 MB.';
+  if (file.size > limitMB * 1024 ** 2) return 'Choose a file up to ' + limitMB + ' MB.';
   if (!Object.hasOwn(resourceFormats, extension(file.name)))
     return 'Choose a supported document, image, audio or video file.';
   return '';

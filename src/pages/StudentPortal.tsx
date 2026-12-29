@@ -38,8 +38,8 @@ import { reportCardService } from '../services/reportCardService';
 import { ReportSheet, waitForReportImages } from '../components/ReportSheet';
 import { termRegister } from '../attendanceSummary';
 import { preparePhotoUrls } from '../photoUrls';
-import { downloadLearningFile, uploadLearningFile } from '../backend';
-import { isSupabaseConfigured } from '../supabase';
+import { uploadLearningFile } from '../backend';
+import { CourseworkFile, CourseworkUpload } from '../components/CourseworkFile';
 
 import { ResourceReader } from '../components/ResourceReader';
 
@@ -155,6 +155,8 @@ export function StudentAssignments() {
               {a.subjectName} · {a.points} points · {a.category}
             </p>
             <p>{a.description}</p>
+            <CourseworkFile item={a} />
+            {a.submission && <CourseworkFile item={a.submission} />}
             {a.submission && (
               <p className="muted">
                 Submitted {new Date(a.submission.date).toLocaleString()}
@@ -182,9 +184,7 @@ export function StudentAssignments() {
 export function AssignmentDetail() {
   const { id = '' } = useParams();
   const { data, user, update, notify } = useStore();
-  const [text, setText] = useState('');
-  const [link, setLink] = useState('');
-  const [filename, setFilename] = useState('');
+
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   let assignment = null;
@@ -213,32 +213,36 @@ export function AssignmentDetail() {
         </Card>
       </>
     );
+  const graded = assignment.status === 'graded';
   const save = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (uploading) return;
+    if (uploading || graded) return;
     setUploading(true);
     setError('');
     try {
       if (!user) throw new Error('Student account is not available.');
-      const fileValue = new FormData(e.currentTarget).get('file');
-      const file = fileValue instanceof File ? fileValue : undefined;
-      if (file && file.size > 5 * 1024 * 1024)
-        throw new Error('Choose a document smaller than 5 MB.');
-      const result = submitAssignment(data, id, user.id, {
-        text,
-        link,
-        filename: file?.size ? file.name : assignment?.submission?.filename,
-        storagePath:
-          isSupabaseConfigured && file?.size
-            ? await uploadLearningFile(file)
-            : assignment?.submission?.storagePath,
-      });
-      if (!(await update(() => result.state, `Student submitted assignment ${assignment!.title}`)))
+      const form = new FormData(e.currentTarget);
+      const file = form.get('file');
+      const text = String(form.get('answer') || '').trim();
+      const link = String(form.get('link') || '').trim();
+      const selected = file instanceof File && file.name ? file : undefined;
+      if (!text && !link && !selected && !assignment.submission?.storagePath)
+        throw Error('Add an answer, research link or file.');
+      const storagePath = selected ? await uploadLearningFile(selected) : undefined;
+      if (
+        !(await update(
+          (state) =>
+            submitAssignment(state, id, user.id, {
+              text,
+              link,
+              filename: selected?.name,
+              storagePath,
+            }).state,
+          'Student submitted assignment ' + assignment.title,
+        ))
+      )
         return;
       notify('Your work has been submitted.');
-      setText('');
-      setLink('');
-      setFilename('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to submit work.');
     } finally {
@@ -260,8 +264,9 @@ export function AssignmentDetail() {
       <Card>
         <CardTitle title="Instructions" />
         <p>{assignment.description}</p>
+        <CourseworkFile item={assignment} />
         {assignment.submission && (
-          <div className="notice">
+          <div className="notice submitted-work">
             <strong>Your submission</strong>
             <p>{assignment.submission.text || 'No written response provided.'}</p>
             {assignment.submission.link && (
@@ -269,18 +274,7 @@ export function AssignmentDetail() {
                 Open your link
               </a>
             )}
-            {assignment.submission.filename && <p>{assignment.submission.filename}</p>}
-            {assignment.submission.storagePath && (
-              <Button
-                onClick={() => {
-                  void downloadLearningFile(assignment.submission!.storagePath!).catch((e: Error) =>
-                    setError(e.message),
-                  );
-                }}
-              >
-                Download submitted file
-              </Button>
-            )}
+            <CourseworkFile item={assignment.submission} />
             {assignment.submission.score !== undefined && (
               <p>
                 <strong>
@@ -291,48 +285,39 @@ export function AssignmentDetail() {
             )}
           </div>
         )}
-        <form onSubmit={save}>
+        <form key={id} onSubmit={save}>
           <Field label="Your response">
             <textarea
               rows={5}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
+              name="answer"
+              defaultValue={assignment.submission?.text}
               placeholder="Write your answer here"
-              disabled={assignment.submission?.score !== undefined}
+              disabled={graded || uploading}
             />
           </Field>
           <Field label="Research link (optional)">
             <input
               type="url"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
+              name="link"
+              pattern="https?://.*"
+              defaultValue={assignment.submission?.link}
               placeholder="https://"
-              disabled={assignment.submission?.score !== undefined}
+              disabled={graded || uploading}
             />
           </Field>
-          <Field
-            label="Document (optional)"
-            hint={
-              isSupabaseConfigured
-                ? 'Private school storage · maximum 5 MB.'
-                : 'Connect to Supabase to upload documents.'
-            }
-          >
-            <input
-              type="file"
-              name="file"
-              onChange={(e) => setFilename(e.target.files?.[0]?.name || '')}
-              disabled={assignment.submission?.score !== undefined}
-            />
-          </Field>
-          {filename && <p className="muted">Selected file: {filename}</p>}
+          <CourseworkUpload key={assignment.submission?.date} disabled={graded || uploading} />
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
-          <Button type="submit" disabled={uploading || assignment.submission?.score !== undefined}>
-            <Send size={16} /> {assignment.submission ? 'Update submission' : 'Submit assignment'}
+          <Button type="submit" disabled={uploading || graded}>
+            <Send size={16} />{' '}
+            {uploading
+              ? 'Submitting…'
+              : assignment.submission
+                ? 'Update submission'
+                : 'Submit assignment'}
           </Button>
         </form>
       </Card>

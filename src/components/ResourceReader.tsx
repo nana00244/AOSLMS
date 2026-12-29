@@ -17,6 +17,7 @@ function Handout({ text }: { text: string }) {
       <div className="reader-row">
         <span>Text size</span>
         <Button
+          type="button"
           variant="secondary"
           aria-label="Decrease text size"
           disabled={size <= 16}
@@ -26,6 +27,7 @@ function Handout({ text }: { text: string }) {
         </Button>
         <span aria-live="polite">{size} px</span>
         <Button
+          type="button"
           variant="secondary"
           aria-label="Increase text size"
           disabled={size >= 28}
@@ -65,7 +67,7 @@ function OfficeAttachment({ blob, ext }: { blob: Blob; ext: string }) {
   if (text)
     return (
       <>
-        <Button variant="secondary" onClick={() => setText(undefined)}>
+        <Button type="button" variant="secondary" onClick={() => setText(undefined)}>
           Formatted view
         </Button>
         <Handout text={text} />
@@ -80,8 +82,17 @@ function OfficeAttachment({ blob, ext }: { blob: Blob; ext: string }) {
   );
 }
 
-function Attachment({ resource: r }: { resource: Resource }) {
-  const ext = extension(r.filename || r.storagePath || r.type);
+export function Attachment({
+  resource: r,
+  kind: source = 'resource',
+  file,
+}: {
+  resource: Pick<Resource, 'id' | 'filename' | 'storagePath' | 'url'> &
+    Partial<Pick<Resource, 'type' | 'title'>>;
+  kind?: 'resource' | 'assignment' | 'submission';
+  file?: File;
+}) {
+  const ext = extension(file?.name || r.filename || r.storagePath || r.type || '');
   const kind = resourceFormats[ext]?.split('/')[0];
   const [preview, setPreview] = useState<{
     url?: string;
@@ -96,9 +107,19 @@ function Attachment({ resource: r }: { resource: Resource }) {
     async function load() {
       if (!Object.hasOwn(resourceFormats, ext))
         throw Error('This file format does not have a preview.');
-      const blob = r.storagePath
-        ? await previewLearningFile(r.id, r.storagePath, controller.signal)
-        : legacyFile(r.url!);
+      const blob =
+        file ??
+        (r.storagePath
+          ? await previewLearningFile(
+              source === 'resource'
+                ? { resourceId: r.id }
+                : source === 'assignment'
+                  ? { assignmentId: r.id }
+                  : { submissionId: r.id },
+              r.storagePath,
+              controller.signal,
+            )
+          : legacyFile(r.url!));
       if (controller.signal.aborted) return;
       if (['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'].includes(ext))
         return setPreview({ office: blob });
@@ -135,7 +156,7 @@ function Attachment({ resource: r }: { resource: Resource }) {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [r.id, r.storagePath, r.url, ext, kind]);
+  }, [r.id, r.storagePath, r.url, ext, kind, source, file]);
   const failed = () =>
     setPreview({ error: 'This device couldn’t display the file. Try downloading it.' });
   if (preview.office) return <OfficeAttachment blob={preview.office} ext={ext} />;
@@ -155,7 +176,14 @@ function Attachment({ resource: r }: { resource: Resource }) {
       </Suspense>
     );
   if (!preview.url) return loading;
-  if (kind === 'image') return <img src={preview.url} alt={r.title} onError={failed} />;
+  if (kind === 'image')
+    return (
+      <img
+        src={preview.url}
+        alt={r.title || r.filename || file?.name || 'Attachment'}
+        onError={failed}
+      />
+    );
   if (kind === 'audio') return <audio controls src={preview.url} onError={failed} />;
   return <video controls playsInline src={preview.url} onError={failed} />;
 }
@@ -205,9 +233,12 @@ export function ResourceReader({
               <strong>{r.filename || 'Attachment'}</strong>
               {r.storagePath ? (
                 <Button
+                  type="button"
                   variant="secondary"
                   onClick={() =>
-                    void downloadLearningFile(r.storagePath!).catch((e) => notify(e.message))
+                    void downloadLearningFile(r.storagePath!, { resourceId: r.id }).catch((e) =>
+                      notify(e.message),
+                    )
                   }
                 >
                   <Download size={16} />
@@ -225,7 +256,11 @@ export function ResourceReader({
         {r.content && (
           <>
             <Handout text={r.content} />
-            <Button variant="secondary" onClick={() => download(r.title + '.txt', r.content)}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => download(r.title + '.txt', r.content)}
+            >
               <Download size={16} />
               Download text
             </Button>

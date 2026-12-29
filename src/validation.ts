@@ -73,6 +73,8 @@ export const workspaceSchema = z
         description: text,
         category: text,
         term: text.optional(),
+        filename: text.optional(),
+        storagePath: z.string().max(500).optional(),
         scores: z
           .record(z.string(), z.object({ score: number, feedback: text.optional() }))
           .optional(),

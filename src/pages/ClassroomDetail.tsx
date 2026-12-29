@@ -1,3 +1,4 @@
+import { CourseworkFile } from '../components/CourseworkFile';
 import { useParams } from 'react-router-dom';
 import { BookOpen, Users } from 'lucide-react';
 import { useStore } from '../store';
@@ -72,6 +73,7 @@ export function ClassroomDetail() {
                 <div>
                   <strong>{assignment.title}</strong>
                   <small>{assignment.subject}</small>
+                  <CourseworkFile item={assignment} />
                 </div>
                 <Badge tone="blue">{assignment.category}</Badge>
               </div>

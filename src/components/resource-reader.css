@@ -228,3 +228,32 @@
     padding: 6px 10px;
   }
 }
+
+.coursework-files {
+  margin-block: var(--space-xs);
+  gap: var(--space-xs);
+}
+.coursework-files .btn {
+  padding-inline: 10px;
+}
+.coursework-file {
+  margin-block: var(--space-xs);
+  max-width: 100%;
+}
+.coursework-preview {
+  width: 100%;
+  margin-block: var(--space-md);
+}
+.coursework-preview .reader-row {
+  max-width: 100%;
+}
+.submitted-work.notice {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.submitted-work .coursework-file {
+  display: flex;
+}
+#coursework-submissions {
+  scroll-margin-top: 90px;
+}
