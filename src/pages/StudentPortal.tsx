@@ -41,10 +41,16 @@ import { preparePhotoUrls } from '../photoUrls';
 import { downloadLearningFile, uploadLearningFile } from '../backend';
 import { isSupabaseConfigured } from '../supabase';
 
+import { ResourceReader } from '../components/ResourceReader';
+
 export function StudentStream() {
+  const [resourceId, setResourceId] = useState('');
   const { data, user } = useStore();
   const student = user ? getStudentProfile(data, user.id) : undefined;
   const items = user ? getStudentStream(data, user.id) : [];
+  const resource =
+    items.some((item) => item.type === 'resource' && item.id === resourceId) &&
+    data.resources.find((item) => item.id === resourceId);
   const assignments = user ? getStudentAssignments(data, user.id) : [];
   return (
     <>
@@ -78,6 +84,7 @@ export function StudentStream() {
           title="Recent classroom activity"
           description="Only updates and learning materials for your enrolled classroom are shown."
         />
+        {resource && <ResourceReader resource={resource} onClose={() => setResourceId('')} />}
         {items.map((item) => (
           <div className="class-detail-row" key={`${item.type}-${item.id}`}>
             <span className="activity-icon blue">
@@ -95,18 +102,11 @@ export function StudentStream() {
                 {item.type} · {item.date}
               </small>
               <p>{item.description}</p>
-              {item.type === 'resource' &&
-                data.resources.find((r) => r.id === item.id)?.storagePath && (
-                  <Button
-                    onClick={() => {
-                      void downloadLearningFile(
-                        data.resources.find((r) => r.id === item.id)!.storagePath!,
-                      ).catch((e: Error) => window.alert(e.message));
-                    }}
-                  >
-                    Download resource
-                  </Button>
-                )}
+              {item.type === 'resource' && (
+                <Button variant="secondary" onClick={() => setResourceId(item.id)}>
+                  View resource
+                </Button>
+              )}
               {item.type === 'assignment' && (
                 <Link to={`/student/assignments/${item.id}`}>Open assignment</Link>
               )}

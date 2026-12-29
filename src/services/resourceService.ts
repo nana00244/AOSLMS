@@ -1,4 +1,4 @@
-import type { Resource, Role, State } from '../data';
+import type { Resource, Role } from '../data';
 
 export interface ResourceFilters {
   resources: Resource[];
@@ -11,18 +11,14 @@ export interface ResourceFilters {
   selectedSubject: string;
   searchQuery: string;
   assignedClasses: string[];
-  adminUserIds: string[];
   activeTerm?: number;
 }
 
-const targetsFor = (resource: Resource) => resource.targetClassIds || [resource.classId];
-const isLegacySeedAdminResource = (resource: Resource) => /^r[0-5]$/.test(resource.id);
-
-export function canManageResource(resource: Resource, userId: string, role: Role | null) {
-  return role === 'Administrator' || Boolean(userId && resource.uploadedBy === userId);
+export function canManageResource(_resource: Resource, userId: string, role: Role | null) {
+  return Boolean(userId) && (role === 'Administrator' || role === 'Teacher');
 }
 
-/** Apply teacher isolation, official class targeting, and the library's normal filters. */
+/** Keep student visibility scoped while allowing staff to find any school resource. */
 export function filterResources({
   resources,
   role,
@@ -34,15 +30,13 @@ export function filterResources({
   selectedSubject,
   searchQuery,
   assignedClasses,
-  adminUserIds,
   activeTerm,
 }: ResourceFilters) {
-  const assignedClassSet = new Set(assignedClasses);
+  if (role !== 'Teacher' && role !== 'Administrator' && role !== 'Student') return [];
   const q = searchQuery.trim().toLowerCase();
   return resources.filter((resource) => {
-    // Non-administrators are locked to the active term's resources
     if (
-      role !== 'Administrator' &&
+      role === 'Student' &&
       activeTerm !== undefined &&
       resource.term !== undefined &&
       resource.term !== null &&
@@ -53,40 +47,30 @@ export function filterResources({
         return false;
       }
     }
-    const targets = targetsFor(resource);
-    const own = resource.uploadedBy === userId;
-    const adminUploaded =
-      resource.uploadedByRole === 'Administrator' ||
-      resource.uploadedByRole === 'admin' ||
-      adminUserIds.includes(resource.uploadedBy || '') ||
-      isLegacySeedAdminResource(resource);
-
-    if (role === 'Teacher') {
-      if (activeTab === 'my_uploads') {
-        if (!own) return false;
-      } else {
-        const targetedToMyClass = targets.some(
-          (classId) => classId === 'all' || assignedClassSet.has(classId),
-        );
-        if (!own && !(adminUploaded && targetedToMyClass)) return false;
-      }
-      if (
-        selectedClassFilter !== 'all' &&
-        (!assignedClassSet.has(selectedClassFilter) ||
-          (!targets.includes(selectedClassFilter) && !targets.includes('all')))
-      ) {
-        return false;
-      }
-    } else if (role === 'Student') {
-      if (!targets.some((classId) => classId === 'all' || assignedClassSet.has(classId)))
-        return false;
-    }
+    const targets = resource.targetClassIds?.length ? resource.targetClassIds : [resource.classId];
+    if (activeTab === 'my_uploads' && resource.uploadedBy !== userId) return false;
+    if (
+      role === 'Student' &&
+      !assignedClasses.some((id) => targets.includes(id) || targets.includes('all'))
+    )
+      return false;
+    if (
+      selectedClassFilter !== 'all' &&
+      !targets.includes(selectedClassFilter) &&
+      !targets.includes('all')
+    )
+      return false;
 
     if (
       q &&
-      ![resource.title, resource.description, resource.subject]
-        .filter(Boolean)
-        .some((value) => value!.toLowerCase().includes(q))
+      ![
+        resource.title,
+        resource.description,
+        resource.subject,
+        resource.category,
+        resource.filename,
+        resource.content,
+      ].some((value) => value?.toLowerCase().includes(q))
     ) {
       return false;
     }
@@ -97,13 +81,13 @@ export function filterResources({
     ) {
       return false;
     }
-    if (selectedSubject !== 'all' && (resource.subjectId || resource.subject) !== selectedSubject) {
+    if (
+      selectedSubject !== 'all' &&
+      resource.subjectId !== selectedSubject &&
+      resource.subject !== selectedSubject
+    ) {
       return false;
     }
     return true;
   });
-}
-
-export function adminUserIds(state: State) {
-  return state.users.filter((user) => user.role === 'Administrator').map((user) => user.id);
 }

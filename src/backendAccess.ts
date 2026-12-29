@@ -83,19 +83,20 @@ function studentId(key: string, id: string, value: any): string {
 }
 function classScope(state: State, key: string, id: string, value: any): string[] {
   if (key === 'fees' || key === 'classSignatures') return [id];
+  if (key === 'resources')
+    return value?.targetClassIds?.length ? value.targetClassIds : [value?.classId || ''];
   const sid = studentId(key, id, value);
   if (sid) {
     const pupil = state.students.find((s) => s.id === sid);
     if (key === 'attendance' && pupil) return [classOnDate(pupil, id.split('|')[0])];
     return [pupil?.classId || ''];
   }
-  if (key === 'resources' && value?.targetClassIds?.length) return value.targetClassIds;
   return [value?.classId || ''];
 }
 function subjectScope(state: State, key: string, id: string, value: any): string | undefined {
   if (key === 'grades') {
-    // Report grades are shared across the class for the active term. Assignment,
-    // submission and resource access still requires the assigned subject.
+    // Report grades are shared across the class for the active term. Assignments
+    // and submissions still require the assigned subject.
     const [, term, ...subject] = id.split('|');
     return term === String(state.settings.term) ? undefined : subject.join('|');
   }
@@ -111,13 +112,14 @@ function readable(state: State, user: User, key: string, id: string, value: any)
   if (key === 'logs') return false;
   if (key === 'certificates' && value.recipientType === 'teacher')
     return user.role === 'Teacher' && value.recipientUserId === user.id;
-  // Non-administrators are locked to the active term and cannot access resources or coursework of other terms.
+  // Teachers manage the school's entire library, including past terms.
+  if (key === 'resources' && user.role === 'Teacher') return true;
   if (!isCurrentTerm(state, key, value)) return false;
   if (user.role === 'Accountant') return finance.has(key) || key === 'students';
   if (user.role === 'Teacher') {
     if (finance.has(key)) return false;
     if (
-      (key === 'messages' || key === 'resources') &&
+      key === 'messages' &&
       (['all', 'All', 'All classes', ''].includes(value.classId) ||
         value.targetClassIds?.includes('all'))
     )
@@ -348,6 +350,14 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
       (typeof after === 'string' ? after : after?.id) !== id
     )
       throw new Error('Record identity cannot be changed');
+    if (key === 'resources' && after) {
+      // Attribute new uploads to the authenticated user and preserve legacy authorship.
+      after = {
+        ...after,
+        uploadedBy: old ? old.uploadedBy : user.id,
+        uploadedByRole: old ? old.uploadedByRole : user.role,
+      };
+    }
     if (key === 'certificates') {
       const staffAward = old?.recipientType === 'teacher' || after?.recipientType === 'teacher';
       const teacherProfileIds = [
@@ -421,8 +431,20 @@ export function applyChanges(state: State, user: User, changes: Change[]): State
     if (user.role !== 'Administrator') {
       if (user.role === 'Accountant') {
         if (!finance.has(key)) throw new Error('Finance permission required');
+      } else if (user.role === 'Teacher' && key === 'resources' && old) {
+        if (after) {
+          for (const field of ['classId', 'targetClassIds', 'subject', 'subjectId', 'term'])
+            if (!same(old[field], after[field]))
+              throw new Error('Only administrators may retarget existing resources');
+        }
       } else if (user.role === 'Teacher') {
         if (!academic.has(key)) throw new Error('Teaching permission required');
+        if (
+          key === 'resources' &&
+          after &&
+          (!after.term || !canTeach(user, after.classId, after.subject))
+        )
+          throw new Error('Choose an assigned class and subject for the current term');
         if (key === 'assignments' && after) {
           for (const field of ['scores', 'slotScores']) {
             for (const [sid, score] of Object.entries(after[field] || {})) {

@@ -2,7 +2,7 @@ import { useParams } from 'react-router-dom';
 import { BookOpen, Users } from 'lucide-react';
 import { useStore } from '../store';
 import { Badge, Card, PageHeader, Person, Empty } from '../components/ui';
-import { filterResources, adminUserIds } from '../services/resourceService';
+import { filterResources } from '../services/resourceService';
 
 export function ClassroomDetail() {
   const { classId = '' } = useParams<{ classId: string }>();
@@ -14,13 +14,13 @@ export function ClassroomDetail() {
     role,
     userId: user?.id || '',
     activeTab: 'all',
-    selectedClassFilter: role === 'Teacher' ? classId : 'all',
+    selectedClassFilter: classId,
     selectedCategory: 'all',
     selectedFileType: 'all',
     selectedSubject: 'all',
     searchQuery: '',
     assignedClasses: allowedClasses,
-    adminUserIds: adminUserIds(data),
+    activeTerm: data.settings.term,
   });
   return (
     <>

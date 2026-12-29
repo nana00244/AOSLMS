@@ -1,5 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { downloadLearningFile, uploadLearningFile } from '../backend';
+import { canTeach } from '../backendAccess';
+import { ResourceReader } from '../components/ResourceReader';
+import {
+  extension,
+  resourceFileError,
+  resourceFormats,
+  webLink,
+  youtubeEmbed,
+} from '../services/resourceMedia';
 import { isSupabaseConfigured } from '../supabase';
 import { Link } from 'react-router-dom';
 import {
@@ -11,11 +20,10 @@ import {
   MapPin,
   FileText,
   Download,
-  Eye,
-  Upload,
+  ExternalLink,
+  PlayCircle,
   Search,
   MessageSquare,
-  BookOpen,
   ArrowLeft,
   ArrowRight,
   School,
@@ -26,17 +34,15 @@ import {
 } from 'lucide-react';
 import { useStore, download } from '../store';
 import {
-  classes,
   subjects,
   classSubjects,
-  courseworkSubjectId,
   today,
   uid,
   conflicts,
   type Period,
   type Resource,
 } from '../data';
-import { canManageResource, filterResources, adminUserIds } from '../services/resourceService';
+import { canManageResource, filterResources } from '../services/resourceService';
 import {
   PageHeader,
   Button,
@@ -352,72 +358,42 @@ export function Resources() {
     [selectedCategory, setSelectedCategory] = useState('all'),
     [selectedFileType, setSelectedFileType] = useState('all'),
     [selectedSubject, setSelectedSubject] = useState('all'),
+    [term, setTerm] = useState('all'),
     [upload, setUpload] = useState(false),
     [editing, setEditing] = useState<Resource | null>(null),
-    [view, setView] = useState<Resource | null>(null);
-  const isAdmin = role === 'Administrator';
-  const classesList = isAdmin ? data.classes || [] : allowedClasses;
-  const resourceTypes = [
-    ...new Set(data.resources.map((resource) => resource.fileType || resource.type)),
-  ];
-  const visibleClassIds = cls === 'all' ? allowedClasses : [cls];
-  const resourceSubjects = [
-    ...new Set(
-      visibleClassIds.flatMap((classId) => {
-        const whitelist = user?.classAllowedSubjects?.[classId];
-        return classSubjects(classId).filter(
-          (subject) =>
-            role !== 'Teacher' ||
-            whitelist === undefined ||
-            whitelist.includes(subject) ||
-            whitelist.includes(courseworkSubjectId(subject)),
-        );
-      }),
-    ),
-  ];
-  const resources = useMemo(
-    () =>
-      filterResources({
-        resources: data.resources,
-        role,
-        userId: user?.id || '',
-        activeTab,
-        selectedClassFilter: cls,
-        selectedCategory,
-        selectedFileType,
-        selectedSubject,
-        searchQuery: q,
-        assignedClasses: allowedClasses,
-        adminUserIds: adminUserIds(data),
-        activeTerm: data.settings.term,
-      }),
-    [
-      data,
-      role,
-      user?.id,
-      activeTab,
-      cls,
-      selectedCategory,
-      selectedFileType,
-      selectedSubject,
-      q,
-      allowedClasses,
-    ],
-  );
-  const visibleResources = resources.filter(
-    (resource) =>
-      cls === 'all' ||
-      (resource.targetClassIds || [resource.classId]).includes(cls) ||
-      (resource.targetClassIds || []).includes('all'),
-  );
+    [viewId, setViewId] = useState('');
+  const view = data.resources.find((r) => r.id === viewId);
+  const staff = role === 'Administrator' || role === 'Teacher';
+  const resourceTypes = [...new Set(data.resources.map((r) => r.fileType || r.type))].sort();
+  const resourceSubjects = [...new Set(data.resources.map((r) => r.subject))].sort();
+  const resources = filterResources({
+    resources: data.resources,
+    role,
+    userId: user?.id || '',
+    activeTab,
+    selectedClassFilter: cls,
+    selectedCategory,
+    selectedFileType,
+    selectedSubject,
+    searchQuery: q,
+    assignedClasses: allowedClasses,
+    activeTerm: data.settings.term,
+  }).filter((r) => term === 'all' || !r.term || String(r.term).replace(/^Term /, '') === term);
+  function resetFilters() {
+    setQ('');
+    setCls('all');
+    setSelectedCategory('all');
+    setSelectedFileType('all');
+    setSelectedSubject('all');
+    setTerm('all');
+  }
   return (
     <>
       <PageHeader
-        eyebrow="A WORLD OF IDEAS"
         title="Resource library"
-        description={`Good resources open doors. Find your next discovery here. · Active Term ${data.settings.term}`}
+        description="Find handouts, videos and files by class, subject or term."
         actions={
-          role !== 'Student' && (
+          staff && (
             <Button onClick={() => setUpload(true)}>
               <Plus size={17} />
               Add resource
@@ -425,14 +401,7 @@ export function Resources() {
           )
         }
       />
-      {!isAdmin && (
-        <div className="notice">
-          <ShieldCheck size={18} />
-          Resource access is locked to the school’s active term:{' '}
-          <strong>Term {data.settings.term}</strong>.
-        </div>
-      )}
-      {role === 'Teacher' && (
+      {staff && (
         <Tabs
           items={['All resources', 'My uploads']}
           value={activeTab === 'all' ? 'All resources' : 'My uploads'}
@@ -440,13 +409,11 @@ export function Resources() {
         />
       )}
       <div className="filter-bar resource-filter">
-        <SearchBox value={q} onChange={setQ} placeholder="Find a resource..." />
+        <SearchBox value={q} onChange={setQ} placeholder="Search titles, files or handout text" />
         <select aria-label="Resource class" value={cls} onChange={(e) => setCls(e.target.value)}>
-          <option value="all">{role === 'Teacher' ? 'All my classes' : 'All classes'}</option>
-          {classesList.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
+          <option value="all">All classes</option>
+          {data.classes.map((c) => (
+            <option key={c}>{c}</option>
           ))}
         </select>
         <select
@@ -455,7 +422,7 @@ export function Resources() {
           onChange={(e) => setSelectedCategory(e.target.value)}
         >
           <option value="all">All categories</option>
-          {[...new Set(data.resources.map((resource) => resource.category))].map((category) => (
+          {[...new Set(data.resources.map((r) => r.category))].sort().map((category) => (
             <option key={category}>{category}</option>
           ))}
         </select>
@@ -479,143 +446,128 @@ export function Resources() {
             <option key={subject}>{subject}</option>
           ))}
         </select>
-        <span className="muted">{visibleResources.length} resources</span>
+        <select aria-label="Resource term" value={term} onChange={(e) => setTerm(e.target.value)}>
+          <option value="all">All terms</option>
+          {[1, 2, 3].map((t) => (
+            <option key={t} value={t}>
+              Term {t}
+            </option>
+          ))}
+        </select>
       </div>
-      <div className="resource-grid">
-        {visibleResources.map((r, i) => (
-          <Card className="resource-card" key={r.id}>
-            <div className={`resource-cover tone-${i % 4}`}>
-              <div className="document-art">
-                <FileText size={33} />
-                <span>{r.type}</span>
-              </div>
-              <span className="resource-type">{r.category}</span>
-            </div>
-            <div className="resource-content">
-              <small>{r.subject}</small>
-              <h3>{r.title}</h3>
-              <div className="resource-bottom">
-                <span>{r.date}</span>
+      <div className="reader-row library-count">
+        <span role="status">
+          {resources.length} {resources.length === 1 ? 'resource' : 'resources'}
+        </span>
+        {(q ||
+          [cls, selectedCategory, selectedFileType, selectedSubject, term].some(
+            (f) => f !== 'all',
+          )) && (
+          <Button variant="ghost" onClick={resetFilters}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+      {resources.length ? (
+        <Card className="library-list">
+          {resources.map((r) => {
+            const video = !!youtubeEmbed(r.url);
+            const Icon = video
+              ? PlayCircle
+              : r.url && !r.url.startsWith('data:')
+                ? ExternalLink
+                : FileText;
+            return (
+              <div className="library-item" key={r.id}>
+                <button
+                  className="library-open"
+                  aria-label={'View ' + r.title}
+                  onClick={() => setViewId(r.id)}
+                >
+                  <span className="library-format">
+                    <Icon size={22} />
+                    {video ? 'YouTube' : r.type}
+                  </span>
+                  <span>
+                    <strong>{r.title}</strong>
+                    <span className="library-meta">
+                      {r.subject} / {r.category}
+                    </span>
+                  </span>
+                  <span className="library-meta">
+                    {resourceAudience(r)}
+                    <br />
+                    {r.date}
+                  </span>
+                </button>
                 <div className="row-actions">
+                  <Button variant="secondary" onClick={() => setViewId(r.id)}>
+                    Open
+                  </Button>
+                  {(r.storagePath || (!r.url && r.content)) && (
+                    <button
+                      className="icon-btn"
+                      aria-label={'Download ' + r.title}
+                      onClick={() =>
+                        r.storagePath
+                          ? void downloadLearningFile(r.storagePath).catch((e) => notify(e.message))
+                          : download(r.title + '.txt', r.content)
+                      }
+                    >
+                      <Download size={17} />
+                    </button>
+                  )}
                   {canManageResource(r, user?.id || '', role) && (
                     <>
                       <button
                         className="icon-btn"
-                        aria-label={`Edit ${r.title}`}
+                        aria-label={'Edit ' + r.title}
                         onClick={() => setEditing(r)}
                       >
-                        <Pencil size={16} />
+                        <Pencil size={17} />
                       </button>
                       <button
                         className="icon-btn"
-                        aria-label={`Delete ${r.title}`}
+                        aria-label={'Delete ' + r.title}
                         onClick={async () => {
-                          if (!canManageResource(r, user?.id || '', role)) return;
-                          if (!window.confirm(`Delete “${r.title}”?`)) return;
                           if (
-                            !(await update(
-                              (state) => ({
-                                ...state,
-                                resources: state.resources.filter(
-                                  (item) =>
-                                    item.id !== r.id ||
-                                    !canManageResource(item, user?.id || '', role),
-                                ),
-                              }),
-                              `Resource removed: ${r.title}`,
-                            ))
+                            !window.confirm(
+                              'Delete “' + r.title + '” from the library for everyone?',
+                            )
                           )
                             return;
-                          notify('Resource removed.');
+                          if (
+                            await update(
+                              (state) => ({
+                                ...state,
+                                resources: state.resources.filter((item) => item.id !== r.id),
+                              }),
+                              'Resource removed: ' + r.title,
+                            )
+                          )
+                            notify('Resource removed.');
                         }}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={17} />
                       </button>
                     </>
                   )}
-                  <button
-                    className="icon-btn"
-                    aria-label={`View ${r.title}`}
-                    onClick={() => setView(r)}
-                  >
-                    <Eye size={18} />
-                  </button>
-                  <button
-                    className="icon-btn"
-                    aria-label={`Download ${r.title}`}
-                    onClick={() =>
-                      r.storagePath
-                        ? void downloadLearningFile(r.storagePath).catch((e: Error) =>
-                            notify(e.message),
-                          )
-                        : r.url
-                          ? r.url.startsWith('data:')
-                            ? download(r.filename || r.title, r.url)
-                            : window.open(r.url, '_blank', 'noopener,noreferrer')
-                          : download(r.filename || `${r.title}.txt`, r.content)
-                    }
-                  >
-                    <Download size={17} />
-                  </button>
                 </div>
               </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-      {!visibleResources.length && (
-        <Empty title="Room for new ideas" text="No resources match these filters." />
+            );
+          })}
+        </Card>
+      ) : (
+        <Empty
+          title="No resources found"
+          text={
+            data.resources.length
+              ? 'Try changing your filters or search.'
+              : 'Share the first handout, file or link.'
+          }
+        />
       )}
-      <div className="library-note">
-        <BookOpen size={22} />
-        <div>
-          <strong>A space for your classroom</strong>
-          <p>
-            Materials here are shared with {cls === 'all' ? 'your assigned classrooms' : cls}.
-            Explore, practise, and ask questions.
-          </p>
-        </div>
-      </div>
-      {view && (
-        <Modal title={view.title} onClose={() => setView(null)}>
-          <Badge tone="blue">{view.category}</Badge>
-          {view.storagePath ? (
-            <Button
-              onClick={() => {
-                void downloadLearningFile(view.storagePath!).catch((e: Error) => notify(e.message));
-              }}
-            >
-              Download file
-            </Button>
-          ) : view.url ? (
-            <>
-              <p>
-                {view.url.startsWith('data:')
-                  ? `Uploaded file: ${view.filename}`
-                  : 'Open this learning resource in a new tab.'}
-              </p>
-              {view.url.startsWith('data:') ? (
-                <Button onClick={() => download(view.filename || view.title, view.url!)}>
-                  <Download size={16} />
-                  Download file
-                </Button>
-              ) : (
-                <a className="btn btn-primary" href={view.url} target="_blank" rel="noreferrer">
-                  Open resource ↗
-                </a>
-              )}
-            </>
-          ) : (
-            <>
-              <pre className="resource-preview">{view.content}</pre>
-              <Button onClick={() => download(view.filename || `${view.title}.txt`, view.content)}>
-                <Download size={16} />
-                Download resource
-              </Button>
-            </>
-          )}
-        </Modal>
-      )}
+      {view && <ResourceReader resource={view} onClose={() => setViewId('')} />}
       {upload && <ResourceForm cls={cls} onClose={() => setUpload(false)} />}
       {editing && (
         <ResourceForm cls={editing.classId} resource={editing} onClose={() => setEditing(null)} />
@@ -623,6 +575,16 @@ export function Resources() {
     </>
   );
 }
+
+function resourceAudience(r: Resource) {
+  const audience = r.targetClassIds?.length ? r.targetClassIds : [r.classId];
+  return (
+    (audience.includes('all') ? 'All classes' : audience.join(', ')) +
+    ' / ' +
+    (r.term ? 'Term ' + String(r.term).replace(/^Term /, '') : 'All terms')
+  );
+}
+
 function ResourceForm({
   cls,
   resource,
@@ -633,208 +595,264 @@ function ResourceForm({
   onClose: () => void;
 }) {
   const { data, allowedClasses, role, user, update, notify } = useStore();
-  const [storagePath, setStoragePath] = useState(resource?.storagePath);
-  const [uploading, setUploading] = useState(false);
-  const [content, setContent] = useState(''),
-    [filename, setFilename] = useState(''),
-    [fileUrl, setFileUrl] = useState(''),
-    [error, setError] = useState('');
+  const admin = role === 'Administrator';
+  const fixed = !!resource && !admin;
+  const classes = admin ? data.classes : allowedClasses;
+  const [target, setTarget] = useState(
+    resource?.targetClassIds?.includes('all')
+      ? 'all'
+      : classes.includes(cls)
+        ? cls
+        : admin
+          ? 'all'
+          : classes[0] || '',
+  );
+  const options = admin
+    ? [...new Set([...classSubjects(target), ...data.resources.map((r) => r.subject)])]
+    : classSubjects(target).filter((subject) => user && canTeach(user, target, subject));
+  const categories = [
+    ...new Set([
+      'Lecture Notes',
+      'Worksheets',
+      'Syllabus Guides',
+      ...data.resources.map((r) => r.category),
+    ]),
+  ];
+  const [category, setCategory] = useState(resource?.category || categories[0]);
+  const [file, setFile] = useState<File>();
+  const [removed, setRemoved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const keep = !removed && !file;
+  const legacy = keep && resource?.url?.startsWith('data:') ? resource.url : '';
+  const attached = keep && (resource?.storagePath || legacy);
+  const existingTarget = resource?.targetClassIds?.includes('all') ? 'all' : resource?.classId;
+  async function save(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (saving || !user || !(admin || role === 'Teacher')) return;
+    const fields = new FormData(e.currentTarget);
+    const get = (name: string) => String(fields.get(name) || '').trim();
+    const url = get('url'),
+      content = get('content'),
+      title = get('title');
+    const choice = category || get('newCategory').replace(/\s+/g, ' ');
+    const selected = categories.find((c) => c.toLowerCase() === choice.toLowerCase()) || choice;
+    if (!title || !choice || choice === 'all')
+      return setError('Enter a title and a category other than “all”.');
+    if (url && !webLink(url)) return setError('Enter a valid http or https link.');
+    if (!content && !url && !file && !attached)
+      return setError('Add a text handout, file or link.');
+    if (!fixed && (!target || !get('subject') || !classes.length))
+      return setError('Choose an available class and subject.');
+    if ((legacy || (!isSupabaseConfigured && file)) && url)
+      return setError('Remove the old attachment before adding a link.');
+    setError('');
+    setSaving(true);
+    try {
+      let storagePath = keep ? resource?.storagePath : undefined;
+      let fileUrl = legacy;
+      if (file) {
+        if (isSupabaseConfigured) storagePath = await uploadLearningFile(file, 'resource');
+        else
+          fileUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          });
+      }
+      const filename = file?.name || (attached ? resource?.filename : undefined);
+      const type = filename
+        ? extension(filename).toUpperCase()
+        : attached && resource
+          ? resource.type
+          : url
+            ? 'LINK'
+            : 'TXT';
+      const subject = get('subject');
+      const r: Resource = {
+        ...resource,
+        id: resource?.id || uid(),
+        title,
+        content,
+        description: get('description'),
+        category: selected,
+        date: today(),
+        type,
+        fileType: type,
+        url: fileUrl || url,
+        filename,
+        storagePath,
+        uploadedBy: resource ? resource.uploadedBy : user.id,
+        uploadedByRole: resource ? resource.uploadedByRole : role,
+        classId:
+          resource && (fixed || target === existingTarget)
+            ? resource.classId
+            : target === 'all'
+              ? data.classes[0]
+              : target,
+        targetClassIds:
+          resource && (fixed || target === existingTarget) ? resource.targetClassIds : [target],
+        subject: fixed ? resource.subject : subject,
+        subjectId:
+          resource && (fixed || subject === resource.subject) ? resource.subjectId : subject,
+        term: fixed ? resource.term : admin ? Number(get('term')) || undefined : data.settings.term,
+      };
+      if (
+        !(await update(
+          (d) => ({
+            ...d,
+            resources: resource
+              ? d.resources.map((item) => (item.id === r.id ? r : item))
+              : [r, ...d.resources],
+          }),
+          (resource ? 'Resource updated: ' : 'Resource shared: ') + title,
+        ))
+      )
+        return;
+      notify(resource ? 'Resource updated.' : 'Resource shared with the class.');
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the resource. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
-    <Modal title="Share a classroom resource" onClose={onClose}>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const url = String(f.get('url'));
-          if (uploading) return;
-          if (!url && !fileUrl && !content.trim() && !storagePath) {
-            setError('Add a handout, upload a file, or provide a resource link.');
-            return;
-          }
-          const resourceUrl =
-            url || fileUrl || (resource?.url?.startsWith('data:') ? resource.url : '');
-          const selectedFilename = filename || resource?.filename;
-          const classId = String(f.get('class'));
-          if (role === 'Teacher' && !allowedClasses.includes(classId)) {
-            setError('You can only share resources with your assigned classrooms.');
-            return;
-          }
-          const r: Resource = {
-            ...resource,
-            id: resource?.id || uid(),
-            title: String(f.get('title')),
-            subject: String(f.get('subject')),
-            subjectId: String(f.get('subject')),
-            description: String(f.get('description')),
-            classId: classId === 'all' ? allowedClasses[0] || data.classes[0] : classId,
-            targetClassIds: classId === 'all' ? ['all'] : [classId],
-            category: String(f.get('category')),
-            term:
-              role === 'Administrator' && f.get('term')
-                ? Number(f.get('term'))
-                : data.settings.term,
-            type: url ? 'LINK' : selectedFilename?.split('.').pop()?.toUpperCase() || 'TXT',
-            fileType: url ? 'LINK' : selectedFilename?.split('.').pop()?.toUpperCase() || 'TXT',
-            date: today(),
-            content: content || resource?.content || '',
-            url: resourceUrl,
-            filename: selectedFilename,
-            storagePath: url ? undefined : storagePath,
-            uploadedBy: resource?.uploadedBy || user?.id,
-            uploadedByRole: resource?.uploadedByRole || role || undefined,
-          };
-          if (resource && !canManageResource(resource, user?.id || '', role)) {
-            setError('You can only edit resources you uploaded.');
-            return;
-          }
-          if (
-            !(await update(
-              (d) => ({
-                ...d,
-                resources: resource
-                  ? d.resources.map((item) =>
-                      item.id === resource.id && canManageResource(item, user?.id || '', role)
-                        ? r
-                        : item,
-                    )
-                  : [r, ...d.resources],
-              }),
-              resource ? `Resource updated: ${r.title}` : `Resource shared: ${r.title}`,
-            ))
-          )
-            return;
-          notify(resource ? 'Resource updated.' : 'Resource shared with the class.');
-          onClose();
-        }}
-      >
-        <Field label="Resource title">
-          <input name="title" required defaultValue={resource?.title} />
-        </Field>
-        <div className="form-grid">
-          <Field label="Class">
-            <select
-              name="class"
-              defaultValue={resource?.targetClassIds?.includes('all') ? 'all' : cls}
-            >
-              {role === 'Administrator' && <option value="all">All classes (school-wide)</option>}
-              {allowedClasses.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
+    <Modal
+      wide
+      title={resource ? 'Edit resource' : 'Share a classroom resource'}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
+    >
+      <form onSubmit={save}>
+        <fieldset className="library-fields" disabled={saving}>
+          <Field label="Resource title">
+            <input name="title" defaultValue={resource?.title} required />
           </Field>
-          <Field label="Category">
-            <select name="category" defaultValue={resource?.category || 'Lecture Notes'}>
-              {[
-                ...new Set([
-                  'Lecture Notes',
-                  'Worksheets',
-                  'Syllabus Guides',
-                  ...(data.resources || []).map((item) => item.category),
-                ]),
-              ].map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </select>
+          {fixed && (
+            <p>
+              {resourceAudience(resource)} / {resource.subject}
+            </p>
+          )}
+          <div className="form-grid">
+            {!fixed && (
+              <>
+                <Field label="Class">
+                  <select value={target} onChange={(e) => setTarget(e.target.value)} required>
+                    {admin && <option value="all">All classes (school-wide)</option>}
+                    {classes.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Subject">
+                  <select key={target} name="subject" defaultValue={resource?.subject} required>
+                    {options.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </Field>
+              </>
+            )}
+            <Field label="Category">
+              <select
+                name="category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+                <option value="">+ Add category</option>
+              </select>
+            </Field>
+            {!category && (
+              <Field label="New category">
+                <input
+                  name="newCategory"
+                  required
+                  maxLength={80}
+                  placeholder="e.g. Revision guides"
+                />
+              </Field>
+            )}
+            {admin && (
+              <Field label="Academic term">
+                <select
+                  name="term"
+                  defaultValue={
+                    resource
+                      ? String(resource.term || '').replace(/^Term /, '')
+                      : data.settings.term
+                  }
+                >
+                  <option value="">All terms</option>
+                  {[1, 2, 3].map((t) => (
+                    <option key={t} value={t}>
+                      Term {t}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+          </div>
+          <Field label="Description">
+            <textarea name="description" defaultValue={resource?.description} rows={2} />
           </Field>
-          <Field label="Subject">
-            <select name="subject" defaultValue={resource?.subject || subjects[0]}>
-              {[...new Set([...subjects, ...data.resources.map((item) => item.subject)])].map(
-                (s) => (
-                  <option key={s}>{s}</option>
-                ),
-              )}
-            </select>
+          <Field label="Text handout">
+            <textarea name="content" defaultValue={resource?.content} maxLength={600000} rows={6} />
           </Field>
           <Field label="Resource or video link">
             <input
               name="url"
               type="url"
-              pattern="https?://.*"
-              placeholder="https://..."
+              placeholder="https://… or a YouTube link"
               defaultValue={resource?.url?.startsWith('data:') ? '' : resource?.url}
             />
           </Field>
-          {role === 'Administrator' ? (
-            <Field label="Academic term">
-              <select name="term" defaultValue={resource?.term || data.settings.term}>
-                {[1, 2, 3].map((t) => (
-                  <option key={t} value={t}>
-                    Term {t}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          ) : (
-            <input type="hidden" name="term" value={data.settings.term} />
+          {attached && (
+            <div className="reader-row">
+              {resource?.filename || 'Attached file'}
+              <Button type="button" variant="secondary" onClick={() => setRemoved(true)}>
+                Remove file
+              </Button>
+            </div>
           )}
-        </div>
-        <Field label="Description">
-          <textarea name="description" defaultValue={resource?.description} rows={2} />
-        </Field>
-        <Field label="Text handout">
-          <textarea
-            value={content || resource?.content || ''}
-            onChange={(e) => setContent(e.target.value)}
-            rows={4}
-          />
-        </Field>
-        <Field
-          label="Upload a resource file"
-          hint={
-            isSupabaseConfigured
-              ? 'PDF, Office documents, text or images · private storage · maximum 5 MB.'
-              : 'Files are stored in this browser, up to 10 MB.'
-          }
-        >
-          <input
-            type="file"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              if (isSupabaseConfigured) {
-                setUploading(true);
-                try {
-                  setStoragePath(await uploadLearningFile(f));
-                  setFilename(f.name);
-                  setError('');
-                } catch (error) {
-                  setError(error instanceof Error ? error.message : 'Upload failed');
-                } finally {
-                  setUploading(false);
-                }
-                return;
-              }
-              if (f.size > 10 * 1024 * 1024) {
-                setError('Choose a file no larger than 10 MB.');
-                setFilename('');
-                setFileUrl('');
-                return;
-              }
-              setContent(f.type.startsWith('text/') ? await f.text() : '');
-              setFilename(f.name);
-              try {
-                setFileUrl(
-                  await new Promise<string>((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(String(reader.result));
-                    reader.onerror = () => reject(reader.error);
-                    reader.readAsDataURL(f);
-                  }),
-                );
-                setError('');
-              } catch {
-                setFilename('');
-                setFileUrl('');
-                setError('The selected file could not be read. Please try another file.');
-              }
-            }}
-          />
-        </Field>
-        {filename && <p className="muted">Selected: {filename}</p>}
-        {error && <p className="error">{error}</p>}
+          <Field
+            label={attached ? 'Replace attachment' : 'Upload a resource file'}
+            hint="PDF, Office, text, CSV, images, audio or video up to 50 MB. Older DOC, PPT and XLS files require a download."
+          >
+            <input
+              type="file"
+              accept={Object.keys(resourceFormats)
+                .map((ext) => '.' + ext)
+                .join(',')}
+              onChange={(e) => {
+                const next = e.target.files?.[0];
+                const problem = next ? resourceFileError(next) : '';
+                setError(problem);
+                if (problem) e.target.value = '';
+                setFile(problem ? undefined : next);
+              }}
+            />
+          </Field>
+        </fieldset>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
         <div className="modal-actions">
-          <Button type="submit" disabled={uploading}>
-            {uploading ? 'Uploading…' : resource ? 'Save resource' : 'Share resource'}
+          <Button type="submit" disabled={saving}>
+            {saving
+              ? file
+                ? 'Uploading…'
+                : 'Saving…'
+              : resource
+                ? 'Save resource'
+                : 'Share resource'}
           </Button>
         </div>
       </form>

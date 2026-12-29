@@ -7,6 +7,7 @@ export default defineConfig({
     ? '**/cloud.spec.ts'
     : [
         '**/ui.spec.ts',
+        '**/resourceLibrary.spec.ts',
         '**/conflict.spec.ts',
         '**/reportAttitudes.spec.ts',
         '**/attendanceWeekdays.spec.ts',

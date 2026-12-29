@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { seed, studentGrades, gradeKey, type User } from './data';
 import { applyChanges, changesBetween, projectWorkspace } from './backendAccess';
 import { workspaceSchema } from './validation';
+import {
+  canManageResource,
+  filterResources,
+  type ResourceFilters,
+} from './services/resourceService';
 import { buildReportMetrics } from './reportMetrics';
 import {
   readReportSignatures,
@@ -336,7 +341,7 @@ describe('server-side workspace access', () => {
     next.logs = [];
     expect(changesBetween(base, next).map((c) => c.collection)).toEqual(['settings']);
   });
-  it('locks resources and assignments from other terms for teachers and students', () => {
+  it('keeps coursework and student resources in the active term while staff see the library', () => {
     const stateWithTerms = structuredClone(base);
     stateWithTerms.settings.term = 1;
     stateWithTerms.resources = [
@@ -379,12 +384,94 @@ describe('server-side workspace access', () => {
     ];
 
     const teacherView = projectWorkspace(stateWithTerms, teacher);
-    expect(teacherView.resources.map((r) => r.id)).toEqual(['res-t1']);
+    expect(teacherView.resources.map((r) => r.id)).toEqual(['res-t1', 'res-t2']);
     expect(teacherView.assignments.map((a) => a.id)).toEqual(['asgn-t1']);
 
     const studentView = projectWorkspace(stateWithTerms, student);
     expect(studentView.resources.map((r) => r.id)).toEqual(['res-t1']);
     expect(studentView.assignments.map((a) => a.id)).toEqual(['asgn-t1']);
+  });
+  it('lets staff edit or remove another class’s handout without changing its author', () => {
+    const before = {
+      ...base.resources[0],
+      classId: other.classId,
+      term: 3,
+      uploadedBy: 'another-teacher',
+      uploadedByRole: 'Teacher' as const,
+      storagePath: 'another-teacher/notes.pdf',
+    };
+    const state = { ...base, resources: [before] };
+    const change = { collection: 'resources', id: before.id, before };
+    const after = { ...before, title: 'Revised', uploadedBy: teacher.id };
+    for (const actor of [teacher, { ...teacher, role: 'Administrator' as const }]) {
+      expect(projectWorkspace(state, actor).resources).toEqual([before]);
+      expect(canManageResource(before, actor.id, actor.role)).toBe(true);
+      expect(applyChanges(state, actor, [{ ...change, after }]).resources).toEqual([
+        { ...before, title: 'Revised' },
+      ]);
+      expect(applyChanges(state, actor, [change]).resources).toEqual([]);
+    }
+    for (const actor of [student, accountant]) {
+      expect(projectWorkspace(state, actor).resources).toEqual([]);
+      expect(canManageResource(before, before.uploadedBy, actor.role)).toBe(false);
+      expect(() => applyChanges(state, actor, [change])).toThrow();
+      expect(() => applyChanges(state, actor, [{ ...change, after }])).toThrow();
+    }
+    expect(() =>
+      applyChanges(state, teacher, [{ ...change, after: { ...after, targetClassIds: ['all'] } }]),
+    ).toThrow('retarget');
+    expect(() =>
+      applyChanges(state, teacher, [
+        { ...change, after: { ...after, storagePath: 'another-teacher/other.pdf' } },
+      ]),
+    ).toThrow('uploaded by your account');
+  });
+  it('limits teacher uploads to their assigned audience and stamps the authenticated author', () => {
+    const id = 'new-resource';
+    const after = {
+      ...base.resources[0],
+      id,
+      uploadedBy: 'admin',
+      classId: first.classId,
+      term: base.settings.term,
+    };
+    const insert = (targetClassIds: string[]) =>
+      applyChanges(base, teacher, [
+        { collection: 'resources', id, after: { ...after, targetClassIds } },
+      ]);
+    expect(() => insert(['all'])).toThrow('not assigned');
+    expect(() => insert([first.classId, other.classId])).toThrow('not assigned');
+    expect(insert([first.classId]).resources.find((r) => r.id === id)).toMatchObject({
+      uploadedBy: teacher.id,
+      uploadedByRole: 'Teacher',
+    });
+  });
+  it('searches handouts, filenames and categories across the school while respecting filters', () => {
+    const resource = {
+      ...base.resources[0],
+      classId: other.classId,
+      uploadedBy: 'another-teacher',
+      content: 'Spherical geometry',
+      filename: 'globe.pdf',
+      category: 'Geography',
+    };
+    const filters: ResourceFilters = {
+      resources: [resource],
+      role: teacher.role,
+      userId: teacher.id,
+      assignedClasses: teacher.classes,
+      activeTab: 'all',
+      selectedClassFilter: other.classId,
+      selectedCategory: 'all',
+      selectedFileType: 'all',
+      selectedSubject: 'all',
+      searchQuery: '',
+    };
+    for (const q of ['spherical', 'Globe', ' Geography '])
+      expect(filterResources({ ...filters, searchQuery: q })).toEqual([resource]);
+    expect(filterResources({ ...filters, activeTab: 'my_uploads' })).toEqual([]);
+    expect(filterResources({ ...filters, selectedClassFilter: first.classId })).toEqual([]);
+    expect(filterResources({ ...filters, role: 'Student' })).toEqual([]);
   });
   it('diffs keyed student bills while deleting or reassigning students', () => {
     const before = {

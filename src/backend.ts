@@ -1,3 +1,4 @@
+import { extension, resourceFileError, resourceFormats } from './services/resourceMedia';
 import { supabase } from './supabase';
 import { campusId } from './currentSchool';
 import { matchesSchool } from './schoolScope';
@@ -130,21 +131,37 @@ export const saveWorkspace = (snapshot: Snapshot, next: State, event?: string): 
     event,
   });
 
-export async function uploadLearningFile(file: File): Promise<string> {
+export async function uploadLearningFile(
+  file: File,
+  kind: 'submission' | 'resource' = 'submission',
+): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured');
-  if (file.size > 5 * 1024 * 1024) throw new Error('Choose a file smaller than 5 MB');
+  if (kind === 'resource') {
+    const error = resourceFileError(file);
+    if (error) throw new Error(error);
+  } else if (file.size > 5 * 1024 * 1024) throw new Error('Choose a file smaller than 5 MB');
   const { data } = await supabase.auth.getUser();
   if (!data.user || !matchesSchool(data.user.app_metadata, campusId))
     throw new Error('Sign in to this school before uploading');
   const path = `${data.user.id}/${crypto.randomUUID()}/${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-  const { error } = await supabase.storage
-    .from('learning-files')
-    .upload(path, file, { upsert: false });
+  const { error } = await supabase.storage.from('learning-files').upload(path, file, {
+    upsert: false,
+    contentType: kind === 'resource' ? resourceFormats[extension(file.name)] : file.type,
+  });
   if (error) throw error;
   return path;
 }
-export async function downloadLearningFile(path: string) {
+async function learningFileUrl(path: string) {
   const { url } = await invokeBackend('workspace', { action: 'file-url', path });
+  return url as string;
+}
+export async function previewLearningFile(path: string, signal: AbortSignal) {
+  const response = await fetch(await learningFileUrl(path), { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('File unavailable. Try reopening the resource.');
+  return response.blob();
+}
+export async function downloadLearningFile(path: string) {
+  const url = await learningFileUrl(path);
   const link = document.createElement('a');
   link.href = url;
   link.rel = 'noopener noreferrer';
