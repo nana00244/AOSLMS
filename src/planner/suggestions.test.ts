@@ -1,3 +1,5 @@
+import { createLesson } from './model';
+import { lessonSchema, ready } from './validation';
 import { describe, it, expect } from 'vitest';
 import type { Student } from '../data';
 import type { PlanRecord } from '../studyApi';
@@ -135,3 +137,32 @@ describe('Planning suggestions', () => {
     }
   });
 });
+
+it('builds complete editable two-day plans with separate checks across the curriculum', () => {
+  const invalid: string[] = [];
+  for (const s of skills) {
+    const lesson = createLesson(
+      { classId: s.level, year: '2026/2027', subject: s.subject, term: 1 },
+      s,
+      1,
+      '2026-09-08',
+    );
+    const n = lesson.notes;
+    if (
+      !('topic' in n) ||
+      !lessonSchema.safeParse(lesson).success ||
+      !ready(lesson) ||
+      [n.teaching, n.secondTeaching].some((phase) => phase.split(/\n\n+/).length !== 6) ||
+      [n.plenary, n.secondPlenary].some(
+        (phase) => !phase.includes('Exit ticket') || !phase.includes('Homework'),
+      ) ||
+      lesson.questions.some((q) =>
+        [n.teaching, n.secondTeaching, n.starter].some((text) =>
+          text.split('\n').includes(q.prompt),
+        ),
+      )
+    )
+      invalid.push(s.id);
+  }
+  expect(invalid).toEqual([]);
+}, 30000);

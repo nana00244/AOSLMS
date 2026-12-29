@@ -1,6 +1,7 @@
+import { developLesson } from './development';
 import type { Student } from '../data';
 import type { HubAttempt } from '../learningHub/types';
-import { answerKey, prerequisite, skillById, type Skill } from '../recovery/content';
+import { skillById, type Skill } from '../recovery/content';
 import { band, latestEvidence } from '../recovery/model';
 import type { PlanRecord } from '../studyApi';
 import type { Notes } from './types';
@@ -270,39 +271,6 @@ function activities(skill: Skill): Activities {
   }
 }
 
-// Only curriculum material enters these editable drafts. Evidence stays in the teacher's private view.
-export function draftNotes(skill: Skill): Notes {
-  const objective = skill.objective?.trim() || skill.sub_strand;
-  const prior = prerequisite(skill);
-  const example = skill.items.at(-1);
-  const cue = example?.misconception || skill.spec?.misconceptions?.[0];
-  const teaching = ['Ask learners to think independently, then model one response aloud.'];
-  if (example) {
-    teaching.push(example.stem);
-    if (example.options?.length)
-      teaching.push(
-        example.options.map((v, i) => String.fromCharCode(65 + i) + '. ' + v).join('   '),
-      );
-    teaching.push('Teacher guide — ' + answerKey(example));
-    if (example.explanation) teaching.push(example.explanation);
-  }
-  if (cue) teaching.push('Ask learners to test this common misunderstanding — ' + cue);
-  return {
-    objective,
-    ...activities(skill),
-    starter: prior?.linked
-      ? 'Recall ' +
-        prior.skill.code +
-        ' together. ' +
-        (prior.skill.objective || prior.skill.sub_strand) +
-        ' Ask a pair to demonstrate one example and explain how it connects to today’s lesson.'
-      : 'Introduce the focus — ' +
-        skill.sub_strand +
-        '. Ask each pair to share a familiar example or a question. Collect two contrasting ideas on the board.',
-    teaching: teaching.join('\n'),
-    plenary:
-      'Give a new example linked to ' +
-      skill.code +
-      '. Ask each learner to respond independently and explain one choice. Compare the response with the objective, note who needed a prompt and use the results to plan the next lesson.',
-  };
+export function draftNotes(skill: Skill) {
+  return developLesson(skill, activities(skill));
 }

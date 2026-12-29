@@ -103,8 +103,9 @@ test('teacher approves a suggested skill, head reviews, then approved work power
   await expect(root.getByText(/1 of 1 checked below 50%/)).toBeVisible({ timeout: 30000 });
   expect(records.size).toBe(0);
   await click('Plan reteaching');
+  await click('Edit lesson notes');
   await expect(root.getByLabel('Teaching and learning materials')).not.toHaveValue('');
-  await root.getByLabel('Extra support').fill('Use folded strips.');
+  await root.getByLabel('Extra support', { exact: true }).fill('Use folded strips.');
   await click('Add resource');
   await root.getByLabel('Resource title').fill('Fractions');
   await root.getByLabel('HTTPS link').fill('https://nacca.gov.gh/');
@@ -112,7 +113,8 @@ test('teacher approves a suggested skill, head reviews, then approved work power
   await expect(page.locator('body')).toHaveAttribute('data-sheet', /Use folded strips/);
   await click('Save draft');
   await root.locator('.tp-list button').first().click();
-  await expect(root.getByLabel('Extra support')).toHaveValue('Use folded strips.');
+  await click('Edit lesson notes');
+  await expect(root.getByLabel('Extra support', { exact: true })).toHaveValue('Use folded strips.');
   await expect(root.getByRole('button', { name: 'Submit for approval' })).toBeDisabled();
   await root.getByLabel(/I have checked/).check();
   await click('Submit for approval');
@@ -145,7 +147,8 @@ test('teacher approves a suggested skill, head reviews, then approved work power
   await click('Shared library');
   await root.locator('.tp-list button').first().click();
   await click('Use as template');
-  await expect(root.getByLabel('Extra support')).toHaveValue('Use folded strips.');
+  await click('Edit lesson notes');
+  await expect(root.getByLabel('Extra support', { exact: true })).toHaveValue('Use folded strips.');
   await expect(root.getByLabel('Week', { exact: true })).toHaveValue('2');
   await click('Back to planner');
   await click('Examination');
@@ -189,4 +192,51 @@ test('student cannot reach the staff planner', async ({ page }) => {
   await page.goto('/#/teacher-planner');
   await expect(page.getByText('Access denied', { exact: true })).toBeVisible();
   await expect(page.locator('.tp')).toHaveCount(0);
+});
+
+test('indicator prepares two days of Computing notes, saves edits and prints the lesson tables', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const { root, click, records } = await school(page);
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Computing');
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('Basic 4');
+  await root.getByLabel('Find an indicator').fill('B4.1.1.1.4');
+  await root.getByRole('checkbox').first().check();
+  await click('Prepare lesson');
+  const sheet = root.locator('.lesson-template');
+  await expect(sheet.getByText('COMPUTING LESSON PLAN')).toBeVisible();
+  await expect(sheet.locator('.lesson-phases')).toHaveCount(2);
+  await expect(sheet.locator('.lesson-phases thead').first()).toContainText(
+    'Main activity (40 minutes)',
+  );
+  await expect(sheet.locator('.lesson-levels tbody tr')).toHaveCount(3);
+  await expect(sheet).toContainText('Home row finger dance');
+  await expect(sheet).toContainText('Good morning');
+  await click('Print notes');
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-sheet',
+    /COMPUTING LESSON PLAN.*Typing Short Phrases[\s\S]*BOARD SUMMARY[\s\S]*DIFFERENTIATED LEARNING ACTIVITIES/,
+  );
+  await root.getByLabel('Minutes per day').fill('45');
+  await expect(sheet.locator('.lesson-phases thead').last()).toContainText(
+    'Main activity (29 minutes)',
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  const fits = async () =>
+    expect(await root.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await fits();
+  await click('Edit lesson notes');
+  await root.getByLabel('Day 2 board summary').fill('Type one space between words.');
+  await fits();
+  await click('Save draft');
+  await root.locator('.tp-list button').first().click();
+  await expect(sheet).toContainText('Type one space between words.');
+  expect(records.size).toBe(1);
+  await click('Print notes');
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-sheet',
+    /Type one space between words\./,
+  );
 });

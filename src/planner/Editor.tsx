@@ -1,3 +1,4 @@
+import { Template } from './Template';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Plus, Save, Send } from 'lucide-react';
 import { Button } from '../components/ui';
@@ -144,7 +145,7 @@ export function Editor({
               <input type="date" value={l.date} onChange={(e) => patch({ date: e.target.value })} />
             </label>
             <label>
-              Minutes
+              {'topic' in l.notes ? 'Minutes per day' : 'Minutes'}
               <input
                 type="number"
                 min={5}
@@ -156,40 +157,52 @@ export function Editor({
           </div>
         ) : (
           <p>
-            Week {l.week} · {l.date} · {l.minutes} minutes
+            Week {l.week} · {l.date} · {l.minutes} minutes{'topic' in l.notes ? ' per day' : ''}
           </p>
         )}
       </section>
       <section className="tp-panel tp-stack">
-        <div>
-          <h2>Weekly lesson notes</h2>
-          {editable && (
-            <p>
-              Edit the suggested examples and activities for this class. Keep names, scores and
-              private details out of the lesson.
-            </p>
-          )}
-        </div>
-        {keys.map((k) => (
-          <div key={k}>
-            {editable ? (
-              <label>
-                {labels[k]}
-                <textarea
-                  maxLength={4000}
-                  rows={k === 'teaching' ? 6 : 3}
-                  value={l.notes[k]}
-                  onChange={(e) => patch({ notes: { ...l.notes, [k]: e.target.value } })}
-                />
-              </label>
-            ) : (
-              <>
-                <h3>{labels[k]}</h3>
-                <p className="tp-prose">{l.notes[k]}</p>
-              </>
-            )}
-          </div>
-        ))}
+        {'topic' in l.notes ? (
+          <Template
+            school={school}
+            lesson={l}
+            notes={l.notes}
+            onEdit={editable ? (notes) => patch({ notes }) : undefined}
+          />
+        ) : (
+          <>
+            {' '}
+            <div>
+              <h2>Weekly lesson notes</h2>
+              {editable && (
+                <p>
+                  Edit the suggested examples and activities for this class. Keep names, scores and
+                  private details out of the lesson.
+                </p>
+              )}
+            </div>
+            {keys.map((k) => (
+              <div key={k}>
+                {editable ? (
+                  <label>
+                    {labels[k]}
+                    <textarea
+                      maxLength={4000}
+                      rows={k === 'teaching' ? 6 : 3}
+                      value={l.notes[k]}
+                      onChange={(e) => patch({ notes: { ...l.notes, [k]: e.target.value } })}
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <h3>{labels[k]}</h3>
+                    <p className="tp-prose">{l.notes[k]}</p>
+                  </>
+                )}
+              </div>
+            ))}
+          </>
+        )}
         <div className="tp-row">
           <h3>Resource links</h3>
           {editable && (

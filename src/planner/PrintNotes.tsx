@@ -1,3 +1,4 @@
+import { Template } from './Template';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createPortal } from 'react-dom';
@@ -19,6 +20,7 @@ export function PrintNotes({
   const first = lesson ?? scheme?.[0];
   if (!first) return null;
   const skill = skillById.get(first.skillId);
+  const detailed = lesson && 'topic' in lesson.notes;
   const title = lesson ? 'Weekly lesson notes' : 'Scheme of learning';
   return (
     <>
@@ -39,27 +41,37 @@ export function PrintNotes({
       </Button>
       {print &&
         createPortal(
-          <article className="tp-document">
-            <b>{school}</b>
-            <h1>{title}</h1>
-            <p>
-              {first.classId} · {first.subject} · {first.year} · Term {first.term}
-            </p>
+          <article className={detailed ? 'tp-document tp-detailed' : 'tp-document'}>
+            {!detailed && (
+              <>
+                <b>{school}</b>
+                <h1>{title}</h1>
+                <p>
+                  {first.classId} · {first.subject} · {first.year} · Term {first.term}
+                </p>
+              </>
+            )}
             {lesson ? (
               <>
-                <h2>
-                  Week {lesson.week} · {lesson.date} · {lesson.minutes} min
-                </h2>
-                <p>
-                  {skill?.strand} · {skillTitle(first.skillId)}
-                </p>
-                {skill?.content_standard && <p>{skill.content_standard}</p>}
-                {keys.map((k) => (
-                  <div key={k}>
-                    <b>{labels[k]}</b>
-                    <p>{lesson.notes[k]}</p>
-                  </div>
-                ))}
+                {'topic' in lesson.notes ? (
+                  <Template school={school} lesson={lesson} notes={lesson.notes} />
+                ) : (
+                  <>
+                    <h2>
+                      Week {lesson.week} · {lesson.date} · {lesson.minutes} min
+                    </h2>
+                    <p>
+                      {skill?.strand} · {skillTitle(first.skillId)}
+                    </p>
+                    {skill?.content_standard && <p>{skill.content_standard}</p>}
+                    {keys.map((k) => (
+                      <div key={k}>
+                        <b>{labels[k]}</b>
+                        <p>{lesson.notes[k]}</p>
+                      </div>
+                    ))}
+                  </>
+                )}
                 {!!lesson.resources.length && <h3>Resources</h3>}
                 {lesson.resources.map((r, i) => (
                   <p key={i}>
@@ -79,7 +91,8 @@ export function PrintNotes({
               scheme?.map((p) => (
                 <section key={p.id}>
                   <h3>
-                    Week {p.week} · {p.date} · {p.minutes} min · {stages[p.status]}
+                    Week {p.week} · {p.date} · {'topic' in p.notes ? '2 × ' : ''}
+                    {p.minutes} min · {stages[p.status]}
                   </h3>
                   <b>{skillTitle(p.skillId)}</b>
                   <p>{p.notes.objective}</p>

@@ -28,6 +28,37 @@ const question = z
         new Set(q.options).size === q.options.length),
     'Choose a valid answer among distinct choices.',
   );
+const originalNotes = z
+  .object({
+    objective: required(4000),
+    starter: text,
+    teaching: text,
+    materials: text,
+    support: text,
+    core: text,
+    extension: text,
+    plenary: text,
+  })
+  .strict();
+const twoDayNotes = originalNotes.extend({
+  topic: text,
+  focus: text,
+  performance: text,
+  competencies: text,
+  keywords: text,
+  objectives: text,
+  firstFocus: text,
+  secondFocus: text,
+  board: text,
+  secondBoard: text,
+  secondStarter: text,
+  secondTeaching: text,
+  secondPlenary: text,
+  secondSupport: text,
+  secondCore: text,
+  secondExtension: text,
+});
+export type TwoDayNotes = z.infer<typeof twoDayNotes>;
 export const lessonSchema = z
   .object({
     classId: label,
@@ -38,18 +69,7 @@ export const lessonSchema = z
     date: z.iso.date(),
     minutes: z.number().int().min(5).max(300),
     skillId: label,
-    notes: z
-      .object({
-        objective: required(4000),
-        starter: text,
-        teaching: text,
-        materials: text,
-        support: text,
-        core: text,
-        extension: text,
-        plenary: text,
-      })
-      .strict(),
+    notes: z.union([twoDayNotes, originalNotes]),
     resources: z
       .array(
         z

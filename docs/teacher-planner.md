@@ -6,9 +6,15 @@ Open **Teacher planner** in a Teacher or Administrator workspace. The planner us
 
 1. Select a class, subject and term. Choose **New lesson**, then search by NaCCA code, strand or objective. Choose the appropriate teaching level, especially when your school uses a custom class name.
 2. Select a single indicator to prepare an editable lesson, or select up to twelve in order and save a sequence of weekly drafts. The dates advance by seven days. Adjust them for holidays. The sequence remains the teacher’s choice.
-3. Review the suggested materials, starter, worked example, support, core activity, extension and exit check. Add HTTPS resource links colleagues can access. Keep pupil names, marks and confidential links out of lessons and staff discussions.
+3. Review both teaching days. Choose **Edit lesson notes** to adapt the objectives, examples, expected responses, checks, homework, board summaries and differentiated tasks. Select **Preview lesson notes** to see the tables. Add HTTPS resource links colleagues can access. Keep pupil names, marks and confidential links out of lessons and staff discussions.
 4. Review each suggested question and its answer. Edit wording, assign whole marks to criteria, reorder questions, choose other items from the bank or create your own. Check that the example taught does not give away the assessment. Print the scheme or individual notes when needed.
 5. Save a draft or confirm your review and submit for approval. To revise a pending submission, withdraw it first. A returned lesson includes private comments. Revise it and submit again.
+
+## Two-day lesson plans
+
+New indicators, scheduled weeks and reteaching suggestions use the same template. Each day starts at 60 minutes. **Minutes per day** adjusts the starter, main activity and reflection times together. In the main activity, separate the six blocks with blank lines to retain the suggested timings. Use one objective per line. Board tables use a vertical bar between cells and a blank line before and after the table.
+
+**Print notes** prints both days with the current edits, followed by resources and the assessment. Use the browser’s PDF destination to keep a copy. The school’s existing single-day plans remain in their original format. Generation uses curriculum notes and worked examples in the app. Review them for accuracy, local context, available materials and learner needs before teaching.
 
 ## Evidence and coverage
 

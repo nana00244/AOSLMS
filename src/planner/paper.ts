@@ -114,11 +114,23 @@ export function itemBank(skill: Skill) {
   }
   return rows;
 }
+// Reserve worked examples before selecting a separate assessment. Keep the
+// follow-up tests out of classroom demonstrations, even for the small banks.
+export function teachingExamples(skill: Skill) {
+  const held = new Set(
+    [...worksheet(skill, 'Reassessment'), ...worksheet(skill, 'Retention')].map((i) => i.id),
+  );
+  const pool = skill.items.filter(
+    (i) => !held.has(i.id) && i !== skill.items.at(-1) && !i.id.startsWith('apply-'),
+  );
+  return pool.slice(0, pool.length >= 3 ? 2 : 1);
+}
 export function suggestQuestions(skill: Skill): Question[] {
   const example = skill.items.at(-1);
   const reserved = new Set(
     [...worksheet(skill, 'Reassessment'), ...worksheet(skill, 'Retention')].map((q) => q.id),
   );
+  for (const item of teachingExamples(skill)) reserved.add(item.id);
   const bank = itemBank(skill)
     .filter((row) => !reserved.has(row.q.id))
     .filter((row) => row.q.id !== example?.id)

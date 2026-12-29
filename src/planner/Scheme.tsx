@@ -151,10 +151,16 @@ export function Schedule({
             </Button>
           </div>
         ))}
+        {chosen.length === 1 && (
+          <small>
+            Prepare two days of editable lesson notes, board summaries and differentiated
+            activities.
+          </small>
+        )}
         {chosen.length > 1 && (
           <small>
-            Each selected indicator becomes a saved draft with editable notes and assessment. No
-            drafts will be submitted automatically.
+            Each selected indicator becomes a saved draft with two days of editable notes and
+            assessment. No drafts will be submitted automatically.
           </small>
         )}
         {week + chosen.length > 53 && <p role="alert">Select an earlier starting week.</p>}

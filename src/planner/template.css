@@ -1,0 +1,208 @@
+/* Hallmark · School planner · teacher’s two-day lesson sheet · existing AOS typography */
+/* Critique · Keep long activities readable in the narrow phase columns and preserve ruled tables in print. */
+.lesson-template {
+  --rule: var(--school-blue-rule);
+  font:
+    1rem/1.55 Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+  color: var(--school-navy);
+  min-width: 0;
+}
+.lesson-template .lesson-meta {
+  font-size: 0.875em;
+  margin-bottom: 0.65em;
+}
+.lesson-template :is(h2, h3, h4, p, table, li) {
+  letter-spacing: normal;
+  text-align: left;
+  white-space: normal;
+}
+.tp-panel .lesson-template h2,
+.tp-document .lesson-template h2 {
+  text-wrap: balance;
+  display: block;
+  font-size: 2em;
+  line-height: 1.2;
+  margin: 0 0 0.6em;
+}
+.tp-panel .lesson-template h3,
+.tp-document .lesson-template h3 {
+  font-size: 1.5em;
+  line-height: 1.25;
+  margin: 1em 0 0.65em;
+}
+.lesson-template h4 {
+  font-size: 1.13em;
+  line-height: 1.35;
+  margin: 1em 0 0.75em;
+}
+.lesson-template :is(h4, .lesson-chapter, thead th) {
+  font-weight: 700;
+}
+.lesson-template p,
+.lesson-template td {
+  white-space: pre-wrap;
+}
+.lesson-template p + p,
+.lesson-template table + p,
+.lesson-template p + table,
+.lesson-template td p {
+  margin-top: 0.75em;
+}
+.lesson-template table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-spacing: 1px;
+  border-collapse: separate;
+  color: inherit;
+  font: inherit;
+}
+.lesson-template :is(th, td) {
+  font: inherit;
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em;
+  border: 1px solid var(--rule);
+  color: inherit;
+  height: auto;
+  letter-spacing: normal;
+  word-break: normal;
+  background: Canvas;
+}
+.lesson-template th {
+  font-weight: 700;
+  white-space: normal;
+}
+.lesson-template thead th {
+  text-align: center;
+  background: var(--school-blue-tint);
+}
+.lesson-template :is(.lesson-info, .lesson-levels) th:first-child {
+  width: 22%;
+}
+.lesson-template .lesson-phases th:nth-child(2) {
+  width: 39%;
+}
+.lesson-template .lesson-mobile-phase {
+  display: none;
+}
+.lesson-template textarea:focus-visible {
+  outline: 2px solid var(--school-blue);
+  outline-offset: 2px;
+}
+.lesson-template textarea:active {
+  border-color: var(--school-blue);
+}
+.lesson-template textarea {
+  display: block;
+  field-sizing: content;
+  line-height: 1.5;
+}
+.lesson-template ol {
+  padding-left: 1.65em;
+  list-style: decimal;
+}
+@media screen and (max-width: 1000px) {
+  .lesson-template .lesson-phases thead {
+    display: none;
+  }
+  .lesson-template .lesson-phases :is(tbody, tr, td),
+  .lesson-template table.lesson-phases {
+    display: block;
+    width: 100%;
+  }
+  .lesson-template .lesson-mobile-phase {
+    display: block;
+    margin-bottom: 0.5em;
+    color: var(--school-blue);
+  }
+}
+@media screen and (max-width: 650px) {
+  .lesson-template {
+    font-size: 0.95rem;
+  }
+  .lesson-template :is(.lesson-info, .lesson-levels) th:first-child {
+    width: 34%;
+  }
+  .lesson-template :is(th, td) {
+    padding: 0.35em;
+  }
+  .lesson-template .lesson-levels thead {
+    display: none;
+  }
+  .lesson-template table.lesson-levels,
+  .lesson-template table.lesson-levels :is(tbody, tr, th:first-child, td) {
+    display: block;
+    width: 100%;
+  }
+  .lesson-template .lesson-levels td:before {
+    content: 'Day 1';
+    font-weight: bold;
+    display: block;
+  }
+  .lesson-template .lesson-levels td:last-child:before {
+    content: 'Day 2';
+  }
+  .lesson-template .lesson-levels th {
+    background: var(--school-blue-tint);
+  }
+}
+@page lesson-notes {
+  size: letter portrait;
+  margin: 1in;
+}
+@media print {
+  body > .tp-document.tp-detailed {
+    page: lesson-notes;
+  }
+  .tp-document .lesson-template {
+    --rule: CanvasText;
+    color: CanvasText;
+    font:
+      12pt/1.4 Arial,
+      sans-serif;
+  }
+  .tp-document .lesson-template :is(h2, h3, h4, thead) {
+    break-after: avoid;
+  }
+  .tp-document .lesson-template :is(th, td) {
+    background: Canvas;
+    padding: 1.5pt;
+  }
+  .tp-document .lesson-template :is(thead, tr, li) {
+    break-inside: avoid;
+  }
+  .tp-document .lesson-phases tbody tr {
+    break-inside: auto;
+  }
+  .tp-document .lesson-template :is(p, li) {
+    orphans: 2;
+    widows: 2;
+  }
+  .tp-document .lesson-template :is(h2, h3, h4, .lesson-board) {
+    break-inside: avoid;
+  }
+  .tp-document .lesson-template .lesson-board + .lesson-board {
+    margin-top: 1em;
+  }
+  .tp-document.tp-detailed > h3 {
+    break-after: avoid;
+    margin: 1em 0 0.5em;
+  }
+  .tp-document .lesson-template th {
+    text-transform: none;
+  }
+  .tp-document .lesson-template p {
+    line-height: 1.4;
+  }
+  .tp-document .lesson-template table {
+    border-spacing: 1.5pt;
+  }
+  .tp-document .lesson-template .lesson-phases {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
