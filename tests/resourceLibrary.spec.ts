@@ -124,3 +124,93 @@ test('library keeps an uploaded attachment on edit and removes it on request', a
   expect(current()?.filename).toBeUndefined();
   expect(current()?.type).toBe('TXT');
 });
+
+for (const ext of ['docx', 'xlsx', 'pptx']) {
+  test(
+    'formatted Office preview renders images, styled tables and charts for ' + ext,
+    async ({ page }) => {
+      const state = seed();
+      const filename = 'club.' + ext;
+      const path = 'owner/' + filename;
+      const resource = {
+        ...state.resources[0],
+        content: '',
+        title: 'Reading club',
+        storagePath: path,
+        filename,
+        type: ext.toUpperCase(),
+      };
+      state.resources = [resource];
+      await mockWorkspace(page, state, 'Teacher');
+      const url = 'https://itqfnzqksuacbeemrqok.supabase.co/storage/v1/object/sign/' + filename;
+      await page.route('**/functions/v1/workspace*', (r) => {
+        const input = r.request().postDataJSON();
+        if (input?.action !== 'file-url') return r.fallback();
+        expect(input.resourceId).toBe(resource.id);
+        expect(input.path).toBe(path);
+        return r.fulfill({ json: { url } });
+      });
+      await page.route(url, (r) =>
+        r.fulfill({
+          path: 'tests/fixtures/office/' + filename,
+          headers: { 'Content-Disposition': 'attachment' },
+        }),
+      );
+      let downloaded = false;
+      page.on('download', () => (downloaded = true));
+      await page.goto('/#/resources');
+      await page.getByLabel('View Reading club').click();
+      const preview = page.getByRole('region', { name: 'Office preview' });
+      await expect(preview.getByLabel('Zoom in')).toBeVisible({ timeout: 12500 });
+      await expect
+        .poll(
+          () =>
+            preview.locator('canvas').evaluateAll((nodes) => {
+              // The fixtures contain a red and green image, a blue table and orange chart bars.
+              let red = 0,
+                green = 0,
+                blue = 0,
+                orange = 0;
+              for (const node of nodes) {
+                const source = node as HTMLCanvasElement;
+                if (!source.width || !source.height) continue;
+                const canvas = document.createElement('canvas');
+                canvas.width = source.width;
+                canvas.height = source.height;
+                const ctx = canvas.getContext('2d')!;
+                ctx.drawImage(source, 0, 0);
+                const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                for (let i = 0; i < data.length; i += 16) {
+                  const r = data[i],
+                    g = data[i + 1],
+                    b = data[i + 2];
+                  if (r > 240 && g < 95 && b > 100 && b < 135) red++;
+                  if (r < 40 && g > 168 && g < 203 && b > 135 && b < 170) green++;
+                  if (b > 150 && b > r + 55) blue++;
+                  if (r > 230 && g > 115 && g < 160 && b < 65) orange++;
+                }
+              }
+              return { image: red > 10 && green > 10, table: blue > 10, chart: orange > 10 };
+            }),
+          { timeout: 10000 },
+        )
+        .toMatchObject({ image: true, table: true, chart: true });
+      if (ext === 'xlsx') {
+        await preview.getByText('Notes', { exact: true }).click();
+        await expect(preview.getByText('Sheet 2 of 2')).toBeVisible();
+        await preview.getByText('Reading log', { exact: true }).click();
+      }
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect
+        .poll(() => page.locator('.modal').evaluate((el) => el.scrollWidth <= el.clientWidth))
+        .toBe(true);
+      await preview.getByLabel('Zoom in').click();
+      await preview.getByText('Fit width').click();
+      await preview.getByLabel('Expand preview').click();
+      await expect(preview.getByLabel('Restore preview')).toBeVisible();
+      await preview.getByText('Text view').click();
+      await expect(page.locator('.handout article')).toContainText('Reading club');
+      expect(downloaded).toBe(false);
+    },
+  );
+}

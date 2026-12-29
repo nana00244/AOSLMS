@@ -45,7 +45,23 @@ function offlineApp(): Plugin {
       this.emitFile({ type: 'asset', fileName: 'school.html', source: hosted });
       contents.set('school.html', hosted);
       if (publicDir) visit(publicDir);
-      const names = [...contents.keys()].sort();
+      // These parsers and workers are only needed after fetching a private Office file.
+      // Avoid installing 17 MB of binary assets on every school device.
+      const names = [...contents.keys()]
+        .filter(
+          (name) =>
+            !/^assets\/(?:render-worker-.*\.js|(?:(?:docx|xlsx|pptx)_parser|legacy_(?:doc|xls|ppt)_direct)_bg-.*\.wasm)$/.test(
+              name,
+            ),
+        )
+        .sort();
+      const notices = ['ooxml', 'ooxml-legacy-office'].flatMap((pkg) => [
+        pkg,
+        ...['LICENSE', 'THIRD_PARTY_NOTICES.md'].map((file) =>
+          readFileSync(join('node_modules', '@silurus', pkg, file), 'utf8'),
+        ),
+      ]);
+      this.emitFile({ type: 'asset', fileName: 'office-licenses.txt', source: notices.join('\n') });
       // Worker behavior changes also need a distinct cache, even when all app assets match.
       const digest = createHash('sha256').update(offlineApp.toString()).update('\0');
       for (const name of names)
@@ -136,6 +152,7 @@ export default defineConfig({
   // Do not expose every VITE_* variable supplied by the host (including Vercel metadata).
   envPrefix: ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_DEMO_MODE'],
   plugins: [react(), offlineApp()],
+  optimizeDeps: { exclude: ['@silurus/ooxml', '@silurus/ooxml-legacy-office'] },
   build: {
     sourcemap: false,
     rollupOptions: {

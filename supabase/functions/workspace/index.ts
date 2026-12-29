@@ -319,9 +319,13 @@ serveApi(async (request) => {
     }
     if (input.action === 'file-url') {
       const visible = projectWorkspace(state, user);
-      const record = [...visible.resources, ...visible.submissions].find(
-        (r) => r.storagePath === input.path,
-      );
+      // A preview must still belong to the visible resource when the file URL is issued.
+      const record =
+        input.resourceId !== undefined
+          ? visible.resources.find((r) => r.id === input.resourceId && r.storagePath === input.path)
+          : [...visible.resources, ...visible.submissions].find(
+              (r) => r.storagePath === input.path,
+            );
       if (!record) return json({ error: 'File is not available to your account' }, 403);
       const uploader = String(input.path).split('/')[0];
       if (!/^[a-f0-9-]{36}$/i.test(uploader)) return json({ error: 'Invalid file path' }, 400);

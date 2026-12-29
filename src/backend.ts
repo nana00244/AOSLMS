@@ -151,12 +151,15 @@ export async function uploadLearningFile(
   if (error) throw error;
   return path;
 }
-async function learningFileUrl(path: string) {
-  const { url } = await invokeBackend('workspace', { action: 'file-url', path });
+async function learningFileUrl(path: string, resourceId?: string) {
+  const { url } = await invokeBackend('workspace', { action: 'file-url', path, resourceId });
   return url as string;
 }
-export async function previewLearningFile(path: string, signal: AbortSignal) {
-  const response = await fetch(await learningFileUrl(path), { signal, cache: 'no-store' });
+export async function previewLearningFile(resourceId: string, path: string, signal: AbortSignal) {
+  const response = await fetch(await learningFileUrl(path, resourceId), {
+    signal,
+    cache: 'no-store',
+  });
   if (!response.ok) throw new Error('File unavailable. Try reopening the resource.');
   return response.blob();
 }

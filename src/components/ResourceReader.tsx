@@ -5,6 +5,7 @@ import type { Resource } from '../data';
 import { download, useStore } from '../store';
 import { extension, resourceFormats, webLink, youtubeEmbed } from '../services/resourceMedia';
 import { Badge, Button, Modal } from './ui';
+import { OfficePreview } from './OfficePreview';
 import './resource-reader.css';
 
 const PdfPreview = lazy(() => import('./PdfPreview'));
@@ -45,6 +46,40 @@ function legacyFile(data: string) {
   return new Blob([Uint8Array.from(bytes, (c) => c.charCodeAt(0))]);
 }
 
+function OfficeAttachment({ blob, ext }: { blob: Blob; ext: string }) {
+  const [text, setText] = useState<string>();
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  async function showText() {
+    if (loading) return;
+    setLoading(true);
+    setError(false);
+    try {
+      setText(await (await import('../services/officePreview')).officePreview(blob, ext));
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+  if (text)
+    return (
+      <>
+        <Button variant="secondary" onClick={() => setText(undefined)}>
+          Formatted view
+        </Button>
+        <Handout text={text} />
+      </>
+    );
+  return (
+    <>
+      <OfficePreview blob={blob} ext={ext} showText={showText} />
+      {loading && <p role="status">Reading text…</p>}
+      {error && <p role="alert">Text view is unavailable for this file.</p>}
+    </>
+  );
+}
+
 function Attachment({ resource: r }: { resource: Resource }) {
   const ext = extension(r.filename || r.storagePath || r.type);
   const kind = resourceFormats[ext]?.split('/')[0];
@@ -52,20 +87,21 @@ function Attachment({ resource: r }: { resource: Resource }) {
     url?: string;
     text?: string;
     pdf?: Blob;
+    office?: Blob;
     error?: string;
   }>({});
   useEffect(() => {
     const controller = new AbortController();
     let url: string | undefined;
     async function load() {
-      if (!Object.hasOwn(resourceFormats, ext) || ['doc', 'ppt', 'xls'].includes(ext))
-        throw Error(
-          'Download this older format to open it. For an in-app preview, share a PDF or a modern Office file.',
-        );
+      if (!Object.hasOwn(resourceFormats, ext))
+        throw Error('This file format does not have a preview.');
       const blob = r.storagePath
-        ? await previewLearningFile(r.storagePath, controller.signal)
+        ? await previewLearningFile(r.id, r.storagePath, controller.signal)
         : legacyFile(r.url!);
       if (controller.signal.aborted) return;
+      if (['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'].includes(ext))
+        return setPreview({ office: blob });
       if (ext === 'pdf') return setPreview({ pdf: blob });
       if (['image', 'audio', 'video'].includes(kind)) {
         url = URL.createObjectURL(blob.slice(0, blob.size, resourceFormats[ext]));
@@ -99,14 +135,15 @@ function Attachment({ resource: r }: { resource: Resource }) {
       controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [r.storagePath, r.url, ext, kind]);
+  }, [r.id, r.storagePath, r.url, ext, kind]);
   const failed = () =>
     setPreview({ error: 'This device couldn’t display the file. Try downloading it.' });
+  if (preview.office) return <OfficeAttachment blob={preview.office} ext={ext} />;
   if (preview.error) return <p role="alert">{preview.error}</p>;
   if (preview.text)
     return (
       <>
-        {ext !== 'txt' && <p>Text preview. Download for the original layout.</p>}
+        {ext === 'csv' && <p>CSV preview</p>}
         <Handout text={preview.text} />
       </>
     );

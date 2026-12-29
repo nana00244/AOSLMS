@@ -822,7 +822,7 @@ function ResourceForm({
           )}
           <Field
             label={attached ? 'Replace attachment' : 'Upload a resource file'}
-            hint="PDF, Office, text, CSV, images, audio or video up to 50 MB. Older DOC, PPT and XLS files require a download."
+            hint="PDF, Office, text, CSV, images, audio or video up to 50 MB. Older Office files may have limited previews."
           >
             <input
               type="file"
