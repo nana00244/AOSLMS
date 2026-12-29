@@ -48,6 +48,13 @@ const input = z.discriminatedUnion('action', [
   z.strictObject({ action: z.literal('register'), setup, campus }),
   z.strictObject({ action: z.literal('edit'), setup, campus, revision }),
   z.strictObject({ action: z.literal('toggle'), active: z.boolean(), campus, revision }),
+  z.strictObject({
+    action: z.literal('delete-school'),
+    campus,
+    revision,
+    kind: z.enum(['linked', 'hosted']),
+    confirm: z.string().min(1).max(300),
+  }),
   z.strictObject({ action: z.literal('open'), campus }),
   z.strictObject({ action: z.literal('save'), campus, revision, records }),
   z.strictObject({
@@ -129,6 +136,28 @@ serveApi(async (request) => {
     }
     await requireMfa(client, token, { id: actor, role: 'Administrator' }, data.user);
     const cmd = input.parse(raw);
+    if (cmd.action === 'delete-school') {
+      // Recheck ownership, revision and remaining files on each batch, including retries.
+      for (let i = 0; i < 25; i++) {
+        const result = await client.rpc('delete_group_school', {
+          actor,
+          cid: cmd.campus,
+          expected_revision: cmd.revision,
+          expected_kind: cmd.kind,
+          confirmed_name: cmd.confirm,
+        });
+        if (result.error) throw result.error;
+        if (result.data?.deleted) return json({ deleted: true });
+        const files: { bucket_id: string; name: string }[] = result.data.files;
+        for (const bucket of new Set(files.map((file) => file.bucket_id))) {
+          const paths = files.filter((file) => file.bucket_id === bucket).map((file) => file.name);
+          const removal = await client.storage.from(bucket).remove(paths);
+          if (removal.error)
+            throw new HttpError(503, 'School paused. Retry deletion to finish removing files.');
+        }
+      }
+      return json({ error: 'School paused. Retry deletion to finish removing files.' }, 503);
+    }
     if (cmd.action === 'patch') {
       const result = await client.rpc('patch_campus_register', { actor, cmd });
       if (result.error) throw result.error;

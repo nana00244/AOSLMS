@@ -119,6 +119,38 @@ function client() {
   mocks.serviceClient.mockReturnValue({ auth, rpc, from: () => lookup });
   return { rpc, user, auth, lookup };
 }
+it('removes only server-selected files and requires a final database confirmation', async () => {
+  const { rpc, user } = client();
+  const remove = vi.fn().mockResolvedValueOnce({ error: {} }).mockResolvedValue({ error: null });
+  const from = vi.fn(() => ({ remove }));
+  Object.assign(mocks.serviceClient(), { storage: { from } });
+  const cmd = {
+    action: 'delete-school',
+    campus: crypto.randomUUID(),
+    kind: 'hosted',
+    revision: 4,
+    confirm: 'Sample',
+  };
+  const batch = { data: { files: [{ bucket_id: 'student-photos', name: 'school/file' }] } };
+  rpc
+    .mockResolvedValueOnce(batch)
+    .mockResolvedValueOnce(batch)
+    .mockResolvedValueOnce({ data: { deleted: true } });
+  expect((await send({ ...cmd, actor: 'another' })).status).toBe(400);
+  expect((await send(cmd)).status).toBe(503);
+  expect(rpc).toHaveBeenCalledTimes(1);
+  expect(await (await send(cmd)).json()).toEqual({ deleted: true });
+  expect(rpc).toHaveBeenCalledTimes(3);
+  expect(rpc).toHaveBeenCalledWith('delete_group_school', {
+    actor: user.id,
+    cid: cmd.campus,
+    expected_revision: 4,
+    expected_kind: 'hosted',
+    confirmed_name: 'Sample',
+  });
+  expect(from).toHaveBeenCalledWith('student-photos');
+  expect(remove).toHaveBeenCalledWith(['school/file']);
+});
 it('requires an MFA session, prevents client claims, rejects ordinary staff and anonymous access', async () => {
   const { auth, rpc, user, lookup } = client();
   expect((await send({ action: 'home' }, false)).status).toBe(401);

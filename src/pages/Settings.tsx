@@ -3,6 +3,7 @@ import '../interventions/coordination.css';
 import { RecoverPendingEntries } from '../components/RecoverPendingEntries';
 import { MfaSecurity } from '../components/MfaSecurity';
 import { AcademicYearClose } from '../components/AcademicYearClose';
+import { SchoolMaintenance } from '../components/SchoolMaintenance';
 import { equalJson } from '../workspaceDelta';
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -16,7 +17,6 @@ import {
   Plus,
   Pencil,
   Search,
-  RotateCcw,
   Trash2,
   Sun,
   Moon,
@@ -48,7 +48,6 @@ export function SettingsPage() {
   const [settings, setSettings] = useState(data.settings),
     [restore, setRestore] = useState<Awaited<ReturnType<typeof readWorkspaceBackup>> | null>(null),
     [confirm, setConfirm] = useState(''),
-    [reset, setReset] = useState(false),
     [error, setError] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
   async function readRestore(f?: File) {
@@ -360,6 +359,7 @@ export function SettingsPage() {
               backup.
             </div>
           </Card>
+          <SchoolMaintenance unsaved={savingSettings || !equalJson(settings, data.settings)} />
         </div>
       </div>
       {restore && (

@@ -18,6 +18,7 @@ import { Wizard, Classroom } from '../groups/School';
 import { Reports, Review, People } from '../groups/Management';
 import '../groups/groups.css';
 import { CampusLinks } from '../groups/Campus';
+import { DeleteSchool } from '../components/DeleteSchool';
 import { GroupDevice, lockOffline, authorised } from '../groups/offline';
 import { retainedAccountId } from '../supabase';
 import { download } from '../store';
@@ -180,6 +181,7 @@ function Portal({ account }: { account: Account }) {
     [notice, setNotice] = useState(''),
     [mfa, setMfa] = useState(false);
   const [query, setQuery] = useState('');
+  const [removing, setRemoving] = useState<Campus>();
   const [recent, setRecent] = useState<string>();
   const campuses =
     home?.campuses.filter((c) =>
@@ -515,6 +517,7 @@ function Portal({ account }: { account: Account }) {
                   local &&
                   held?.length &&
                   campus?.kind === 'hosted' &&
+                  (local.reset_revision ?? 0) === (campus.reset_revision ?? 0) &&
                   campus.setup.year === local.setup.year &&
                   campus.setup.term === local.setup.term
                 )
@@ -769,7 +772,7 @@ function Portal({ account }: { account: Account }) {
                         {c.active && c.kind === 'linked' && (
                           <Button onClick={() => change({ view: 'Reports' })}>View reports</Button>
                         )}
-                        {!lead && online && (
+                        {!lead && online && !c.deleting && (
                           <Button
                             variant="ghost"
                             onClick={() => {
@@ -796,11 +799,31 @@ function Portal({ account }: { account: Account }) {
                             {c.active ? 'Pause' : 'Resume'}
                           </Button>
                         )}
+                        {home.role === 'Owner' && online && (
+                          <Button variant="danger" onClick={() => setRemoving(c)}>
+                            {c.kind === 'linked'
+                              ? 'Remove link'
+                              : c.deleting
+                                ? 'Retry deletion'
+                                : 'Delete school'}
+                          </Button>
+                        )}
                       </div>
                     </article>
                   ))}
                 </div>
               </>
+            )}
+            {removing && (
+              <DeleteSchool
+                schools={[removing]}
+                device={device}
+                close={() => setRemoving(undefined)}
+                onDeleted={(message) => {
+                  setRemoving(undefined);
+                  void run(() => done(message));
+                }}
+              />
             )}
             {panel.view === 'Setup' && <Wizard {...actions} school={panel.school} />}
             {panel.view === 'Workspace' && <Classroom {...actions} school={panel.school} />}

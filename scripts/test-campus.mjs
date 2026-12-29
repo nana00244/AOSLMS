@@ -706,6 +706,24 @@ try {
     sibling,
   );
   console.log('Class register, retry, rollback, snapshot parity and sibling isolation passed');
+  step = 'school maintenance';
+  const { testMaintenance } = await import('./test-school-maintenance.mjs');
+  await testMaintenance({
+    db,
+    sql,
+    campus,
+    other,
+    ns,
+    uid,
+    teacher,
+    owner,
+    setup,
+    snap,
+    open,
+    patch,
+    message,
+    sibling,
+  });
 } catch (e) {
   console.error(step, e.message, e.detail, e.where, e.hint, e.internalQuery);
   process.exitCode = 1;

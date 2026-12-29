@@ -1393,6 +1393,7 @@ function AssignmentForm({ cls, onClose }: { cls: string; onClose: () => void }) 
             subject: selectedSubject,
             points: Number(f.get('points')),
             due: String(f.get('due')),
+            term: `Term ${data.settings.term}`,
             category: String(f.get('category')),
           };
           if (

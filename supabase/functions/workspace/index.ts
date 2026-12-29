@@ -40,9 +40,29 @@ serveApi(async (request) => {
     // Hosted requests never share a snapshot across calls or schools.
     const snapshotCache = client.campusId ? createSnapshotCache(false) : primaryCache;
     const input = await readJson(request, 20 * 1024 * 1024);
-    if (['archive-years', 'archive-read', 'close-year'].includes(input.action)) {
+    if (['archive-years', 'archive-read', 'close-year', 'reset-term'].includes(input.action)) {
       if (!profile.active || profile.role !== 'Administrator')
         return json({ error: 'Administrator access required.' }, 403);
+      if (input.action === 'reset-term') {
+        if (
+          !Number.isSafeInteger(input.revision) ||
+          input.revision < 0 ||
+          typeof input.year !== 'string' ||
+          !input.year.trim() ||
+          ![1, 2, 3].includes(input.term) ||
+          input.confirm !== `RESET TERM ${input.term}`
+        )
+          return json({ error: 'Check the term and confirmation.' }, 400);
+        const { data, error } = await (client.baseClient ?? client).rpc('reset_school_term', {
+          actor: profile.id,
+          cid: client.campusId ?? null,
+          expected_revision: input.revision,
+          school_year_label: input.year,
+          selected_term: input.term,
+        });
+        if (error) throw error;
+        return json({ revision: data });
+      }
       if (input.action === 'close-year') {
         if (
           !Number.isSafeInteger(input.revision) ||

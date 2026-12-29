@@ -61,12 +61,38 @@ test('year archive reads and writes require an active administrator', async () =
   ]) {
     const client = { from: vi.fn(), rpc: vi.fn() };
     mocks.authenticate.mockResolvedValue({ client, profile });
-    for (const action of ['archive-years', 'archive-read', 'close-year']) {
+    for (const action of ['archive-years', 'archive-read', 'close-year', 'reset-term']) {
       expect((await handler(request({ action }))).status).toBe(403);
     }
     expect(client.from).not.toHaveBeenCalled();
     expect(client.rpc).not.toHaveBeenCalled();
   }
+});
+test('reset binds school and actor to the authenticated session and checks confirmation', async () => {
+  const rpc = vi.fn().mockResolvedValue({ data: 7 });
+  mocks.authenticate.mockResolvedValue({
+    client: { campusId: 'mine', baseClient: { rpc } },
+    profile: { id: 'admin', role: 'Administrator', active: true },
+  });
+  const body = {
+    action: 'reset-term',
+    term: 2,
+    year: '2026/2027',
+    revision: 6,
+    confirm: 'RESET TERM 2',
+    cid: 'other',
+  };
+  expect((await handler(request({ ...body, term: 3 }))).status).toBe(400);
+  expect((await handler(request({ ...body, term: 4, confirm: 'RESET TERM 4' }))).status).toBe(400);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await handler(request(body))).status).toBe(200);
+  expect(rpc).toHaveBeenCalledWith('reset_school_term', {
+    actor: 'admin',
+    cid: 'mine',
+    selected_term: 2,
+    school_year_label: body.year,
+    expected_revision: 6,
+  });
 });
 test('year rollover checks dates and delegates one atomic operation with the authenticated actor', async () => {
   const client = { rpc: vi.fn().mockResolvedValue({ data: 5 }) };

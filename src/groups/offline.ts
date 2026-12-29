@@ -82,11 +82,19 @@ export class GroupDevice {
   get count() {
     return Object.keys(this.current?.pending ?? {}).length;
   }
+  async removeSchool(id: string, command: unknown) {
+    this.current = await read(this.owner);
+    if (this.current?.pending[id])
+      throw Error('Sync this register in School groups before deleting the school.');
+    const result = await this.send(command);
+    if (!result?.deleted) throw Error('Deletion was not confirmed. Refresh the school list.');
+    if (this.current) await this.discard(id, true);
+  }
   async clear() {
     if (this.count) throw Error('Sync or review pending entries before clearing this device.');
     await this.persist(undefined);
   }
-  async discard(id: string) {
+  async discard(id: string, removed = false) {
     const d = this.current;
     if (!d) return;
     const pending = { ...d.pending };
@@ -99,7 +107,16 @@ export class GroupDevice {
     delete schools[id];
     const progress = { ...d.progress };
     delete progress[id];
-    await this.persist({ ...d, pending, schools, queues, held, progress });
+    const project = d.home.campuses.find((c) => c.id === id)?.project;
+    const home = removed
+      ? {
+          ...d.home,
+          campuses: d.home.campuses.filter((c) => c.id !== id),
+          reports: d.home.reports.filter((r) => r.report.project !== project),
+          outcomes: d.home.outcomes?.filter((row) => row.school !== id),
+        }
+      : d.home;
+    await this.persist({ ...d, home, pending, schools, queues, held, progress });
   }
   async decide(id: string, entry: Collision, useLocal: boolean) {
     const d = this.current!;
@@ -142,7 +159,11 @@ export class GroupDevice {
       if (c.kind !== 'hosted') continue;
       const local = d?.schools[c.id];
       if (local && pending[c.id]) {
-        if (local.setup.year !== c.setup.year || local.setup.term !== c.setup.term) {
+        if (
+          local.setup.year !== c.setup.year ||
+          local.setup.term !== c.setup.term ||
+          (local.reset_revision ?? 0) !== (c.reset_revision ?? 0)
+        ) {
           this.conflicts.push(c.id);
           schools[c.id] = local;
           continue;

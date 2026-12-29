@@ -2,6 +2,71 @@ import { applyEdit, registerPatch } from '../src/groups/patch';
 import { test, expect } from '@playwright/test';
 import { mockWorkspace } from './helpers/workspace';
 import type { Workspace } from '../src/groups/model';
+test('Settings requires exact confirmation and targets only the selected term or school', async ({
+  page,
+}) => {
+  const workspace = await mockWorkspace(page);
+  const year = workspace.state().settings.year;
+  const campuses = ['Sample A', 'Sample B'].map((name, i) => ({
+    id: crypto.randomUUID(),
+    kind: 'hosted',
+    name,
+    slug: 'sample-' + i,
+    learners: 2,
+    revision: 7,
+    setup: { district: 'Tema' },
+  }));
+  const actions: unknown[] = [];
+  await page.route('**/functions/v1/proprietor', async (route) => {
+    const cmd = route.request().postDataJSON();
+    if (cmd.action === 'home') return route.fulfill({ json: { role: 'Owner', campuses } });
+    actions.push(cmd);
+    return route.fulfill({ json: { deleted: true } });
+  });
+  await page.route('**/functions/v1/workspace', async (route) => {
+    const cmd = route.request().postDataJSON();
+    if (cmd.action !== 'reset-term') return route.fallback();
+    actions.push(cmd);
+    workspace.replace({
+      ...workspace.state(),
+      settings: { ...workspace.state().settings, academicCycleId: crypto.randomUUID() },
+    });
+    return route.fulfill({ json: { revision: 2 } });
+  });
+  await page.goto('/#/settings');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const modal = page.getByRole('dialog');
+  await page.getByLabel('Term to reset in').selectOption('3');
+  await button('Reset term').click();
+  await modal.getByRole('textbox').fill('RESET TERM 2');
+  await expect(button('Reset Term 3')).toBeDisabled();
+  await button('Cancel').click();
+  expect(actions).toHaveLength(0);
+  await button('Reset term').click();
+  await modal.getByRole('textbox').fill('RESET TERM 3');
+  await button('Reset Term 3').click();
+  await expect(modal).toHaveCount(0);
+  expect(actions).toEqual([
+    { action: 'reset-term', year, term: 3, revision: 1, confirm: 'RESET TERM 3' },
+  ]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button('Delete school').click();
+  await modal.getByLabel('School to remove').selectOption(campuses[1].id);
+  const submit = modal.getByRole('button', { name: 'Delete school' });
+  await modal.getByRole('textbox').fill('Sample A');
+  await expect(submit).toBeDisabled();
+  await modal.getByRole('textbox').fill('Sample B');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await submit.click();
+  await expect(modal).toHaveCount(0);
+  expect(actions[1]).toEqual({
+    action: 'delete-school',
+    campus: campuses[1].id,
+    revision: 7,
+    kind: 'hosted',
+    confirm: 'Sample B',
+  });
+});
 test('Proprietor registers a hosted school, saves a class and reviews invitations on mobile', async ({
   page,
 }) => {
