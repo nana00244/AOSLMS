@@ -12,6 +12,7 @@ const endpoints = [
   'admin-create-user',
   'generate-report-remark',
   'learning-hub',
+  'planner-notifications',
   'school-website',
 ];
 

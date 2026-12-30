@@ -54,6 +54,7 @@ export type Operation =
       updatedAt: string;
       transition:
         | 'submit'
+        | 'review-comment'
         | 'withdraw'
         | 'approve'
         | 'return'

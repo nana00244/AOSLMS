@@ -371,6 +371,13 @@ export function Editor({
             >
               Request changes
             </Button>
+            <Button
+              variant="secondary"
+              disabled={!feedback.trim()}
+              onClick={() => change('review-comment', feedback)}
+            >
+              Send private comment
+            </Button>
             <Button onClick={() => change('approve', feedback)}>Approve lesson</Button>
           </div>
         </section>

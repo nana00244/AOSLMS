@@ -124,6 +124,9 @@ async function school(page: Page) {
     const p = prior!;
     p.updatedAt = now;
     switch (input.transition) {
+      case 'review-comment':
+        p.feedback = input.feedback!;
+        break;
       case 'submit':
         p.status = 'submitted';
         break;
@@ -604,4 +607,59 @@ test('teachers submit two full terms and headteachers comment and approve both i
   await expect(root.getByText('Include paired practice.', { exact: true })).toBeVisible();
   await expect(root.getByText('Approved', { exact: true })).toBeVisible();
   await expect(root.getByRole('button', { name: 'Submit scheme and all lessons' })).toHaveCount(0);
+});
+
+test('planner bell opens the submitted lesson, tracks read status and links a teacher to feedback', async ({
+  page,
+}) => {
+  test.setTimeout(110000);
+  const { backend, root, click, records } = await school(page);
+  await root.getByLabel('Days or periods').selectOption('1');
+  await click('Plan reteaching');
+  await root.getByLabel(/I have checked/).check();
+  await click('Submit for approval');
+  await expect(
+    root.getByText('In review', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  const plan = Array.from(records.values())[0];
+  const alert = {
+    id: crypto.randomUUID(),
+    plan_id: plan.id,
+    event: 'submitted',
+    is_scheme: false,
+    term: plan.term,
+    week: plan.week,
+    class_id: plan.classId,
+    subject: plan.subject,
+    author: plan.author,
+    created_at: new Date().toISOString(),
+    read_at: null as string | null,
+  };
+  await page.route('**/functions/v1/planner-notifications', async (route) => {
+    const data = route.request().postDataJSON();
+    if (data.read?.includes(alert.id)) alert.read_at = new Date().toISOString();
+    return route.fulfill({ json: { items: [alert] } });
+  });
+  await backend.login('Administrator');
+  const unread = page.getByRole('button', { name: 'Planner notifications, 1 unread' });
+  await unread.click();
+  const dialog = page.getByRole('dialog', { name: 'Planner notifications' });
+  await dialog.getByRole('link', { name: /submitted a week/ }).click();
+  await expect(root.getByText('Headteacher decision')).toBeVisible();
+  await expect.poll(() => alert.read_at).not.toBeNull();
+  await root.getByLabel('Private feedback').fill('Please clarify the example.');
+  await click('Send private comment');
+  await expect(root.getByText('Please clarify the example.')).toBeVisible();
+  expect(plan.status).toBe('submitted');
+  alert.event = 'comment';
+  alert.read_at = null;
+  alert.id = crypto.randomUUID();
+  await backend.login('Teacher');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await unread.click();
+  await dialog.getByRole('button', { name: 'Mark shown as read' }).click();
+  await expect(dialog.getByText('Unread ·')).toHaveCount(0);
+  await dialog.getByRole('link', { name: /New comment/ }).click();
+  await expect(root.getByText('Please clarify the example.')).toBeVisible();
+  await expect(root.getByText('Headteacher decision')).toHaveCount(0);
 });

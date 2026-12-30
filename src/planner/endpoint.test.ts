@@ -306,3 +306,19 @@ it('authorises complete term submissions and keeps pending lessons together', as
     expect.objectContaining({ p_admin: true, p_actor: 'head', p_action: 'approve' }),
   );
 });
+
+it('lets another administrator comment privately without deciding a submitted lesson', async () => {
+  const { send, change } = school();
+  const p = await (await send('teacher', { action: 'planner-save', lesson })).json();
+  const s = await (await change('teacher', p, 'submit')).json();
+  expect((await change('teacher', s, 'review-comment', { feedback: 'Self' })).status).toBe(403);
+  expect((await change('head', s, 'review-comment')).status).toBe(400);
+  const commented = await (
+    await change('head', s, 'review-comment', { feedback: 'Please check the examples.' })
+  ).json();
+  expect(commented.status).toBe('submitted');
+  expect(commented.comments).toEqual([]);
+  expect(commented.feedback).toContain('Please check the examples.');
+  const approved = await (await change('head', commented, 'approve')).json();
+  expect(approved.feedback).toContain('Please check the examples.');
+});

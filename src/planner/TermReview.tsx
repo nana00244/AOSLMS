@@ -240,11 +240,13 @@ export function SubmittedTerm({
 }
 
 export function ReviewQueue({
+  highlight,
   schemes,
   rows,
   school,
   decide,
 }: {
+  highlight?: string | null;
   schemes: SavedScheme[];
   rows: Plan[];
   school: string;
@@ -282,27 +284,29 @@ export function ReviewQueue({
         />
         Select all term submissions
       </label>
-      {schemes.map((s) => (
-        <div key={s.id} className="tp-stack tp-line">
-          <History scheme={s} />
-          <label className="tp-tick">
-            <input
-              type="checkbox"
-              checked={picked.includes(s.id)}
-              onChange={(e) =>
-                set(e.target.checked ? [...picked, s.id] : picked.filter((id) => id !== s.id))
-              }
-            />
-            Select {s.author} · {s.classId} · {s.subject} ({s.planIds.length} lessons)
-          </label>
-          <details>
-            <summary>Review scheme and weekly lessons</summary>
-            <div className="tp-stack">
-              <Packet scheme={s} plans={members(s, rows)} school={school} />
-            </div>
-          </details>
-        </div>
-      ))}
+      {[...schemes]
+        .sort((a, b) => Number(b.id === highlight) - Number(a.id === highlight))
+        .map((s) => (
+          <div key={s.id} className="tp-stack tp-line">
+            <History scheme={s} />
+            <label className="tp-tick">
+              <input
+                type="checkbox"
+                checked={picked.includes(s.id)}
+                onChange={(e) =>
+                  set(e.target.checked ? [...picked, s.id] : picked.filter((id) => id !== s.id))
+                }
+              />
+              Select {s.author} · {s.classId} · {s.subject} ({s.planIds.length} lessons)
+            </label>
+            <details open={s.id === highlight}>
+              <summary>Review scheme and weekly lessons</summary>
+              <div className="tp-stack">
+                <Packet scheme={s} plans={members(s, rows)} school={school} />
+              </div>
+            </details>
+          </div>
+        ))}
       <div className="tp-stack tp-callout">
         <strong>
           {selected.length} schemes selected · {count} pending lessons

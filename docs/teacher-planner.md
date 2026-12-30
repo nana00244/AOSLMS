@@ -17,6 +17,12 @@ Open **Teacher planner** in a Teacher or Administrator workspace. The planner us
 3. Administrators open **Headteacher review** and expand **Review scheme and weekly lessons** to inspect the scheme, each lesson, its links and marking guide. Select one or more terms to review together. **Send comment** adds private feedback and keeps the submissions open. **Request revisions** returns pending work with feedback. **Approve selected terms** approves the selected schemes and pending lessons together. Each recipient receives the same feedback, so select only submissions to which the message applies.
 4. A different administrator must review an administrator’s own submissions. Each decision checks the versions reviewed. If any selected item changed, refresh and review the latest versions before retrying. Individual submissions remain in a separate queue.
 
+## Review notifications
+
+Open the bell in the top bar to see planner updates for the current school year. The bell checks once a minute while the app is visible, when you return to the app and when you open the list. Open an alert to see the relevant submission. **Mark shown as read** clears the displayed unread items. **Open school updates** takes you to the community page.
+
+Active administrators receive one notification per submission, excluding their own work. A complete term counts once. The author receives notifications for private comments, requests for corrections and approvals. For an individual lesson, **Send private comment** leaves the decision open. Feedback stays inside the planner. These alerts are in-app only.
+
 ## Prepare a week or a sequence
 
 1. Select a class, subject and term. Choose **New lesson**, then search by NaCCA code, strand or objective. Choose the appropriate teaching level, especially when your school uses a custom class name.

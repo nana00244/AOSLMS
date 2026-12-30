@@ -312,6 +312,16 @@ export async function plannerRequest(
         if (!mine || current.status !== 'submitted') return denied();
         patch = { status: 'draft' };
         break;
+      case 'review-comment':
+        if (!isHead(user) || mine || current.status !== 'submitted') return denied();
+        if (!input.feedback) return bad('Enter a comment.');
+        patch = {
+          feedback: [current.feedback, actor + ' · ' + input.feedback]
+            .filter(Boolean)
+            .join('\n')
+            .slice(-12000),
+        };
+        break;
       case 'approve':
       case 'return':
         if (!isHead(user) || mine || current.status !== 'submitted') return denied();
@@ -319,7 +329,7 @@ export async function plannerRequest(
           return bad('Explain which changes are needed.');
         patch = {
           status: input.transition === 'approve' ? 'approved' : 'returned',
-          feedback: input.feedback ?? '',
+          feedback: [current.feedback, input.feedback].filter(Boolean).join('\n').slice(-12000),
           reviewer: actor,
           reviewer_id: user.id,
           reviewed_at: now,

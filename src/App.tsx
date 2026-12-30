@@ -1,3 +1,4 @@
+import { PlannerBell } from './planner/PlannerBell';
 import { campusId } from './supabase';
 import { defaultCrest, primarySchool, schoolPath, websiteEntry } from './currentSchool';
 import { useSchoolIdentity } from './useSchoolIdentity';
@@ -538,6 +539,7 @@ function BottomNav({ role, onOpenMenu }: { role: Role; onOpenMenu: () => void })
 function Shell() {
   const {
     role,
+    user,
     setRole,
     signOut,
     data,
@@ -698,19 +700,27 @@ function Shell() {
             >
               {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
             </button>
-            <Link
-              to={
-                role === 'Accountant'
-                  ? '/finance'
-                  : role === 'Student'
-                    ? '/student/stream'
-                    : '/community'
-              }
-              aria-label="Open school updates"
-              className="notification"
-            >
-              <Bell size={19} />
-            </Link>
+            {user?.active && (role === 'Teacher' || role === 'Administrator') ? (
+              <PlannerBell
+                key={user.id + data.settings.year}
+                userId={user.id}
+                year={data.settings.year}
+              />
+            ) : (
+              <Link
+                to={
+                  role === 'Accountant'
+                    ? '/finance'
+                    : role === 'Student'
+                      ? '/student/stream'
+                      : '/community'
+                }
+                aria-label="Open school updates"
+                className="notification"
+              >
+                <Bell size={19} />
+              </Link>
+            )}
             <Avatar name={me} />
           </div>
         </div>

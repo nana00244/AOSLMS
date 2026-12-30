@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { ReviewQueue, SubmittedTerm, type Decision } from '../planner/TermReview';
 import { TermPlanner } from '../planner/TermPlanner';
 import { lessonSchema, type SavedScheme, type TermScheme } from '../planner/validation';
@@ -45,7 +46,13 @@ function Planner({ user }: { user: User }) {
   const head = user.role === 'Administrator';
   const school = data.settings.name;
   const year = data.settings.year;
-  const [term, setTerm] = useState(data.settings.term);
+  const [params] = useSearchParams();
+  const target = params.get('notice');
+  const pendingNotice = useRef(target);
+  const startTerm = Number(params.get('term'));
+  const [term, setTerm] = useState(
+    target && [1, 2, 3].includes(startTerm) ? startTerm : data.settings.term,
+  );
   const [tab, select] = useState<string>(tabs[0][0]);
   const [room, setRoom] = useState('');
   const [course, setCourse] = useState('');
@@ -79,6 +86,23 @@ function Planner({ user }: { user: User }) {
         if (active) {
           setRows(plans);
           setSchemes(schemes);
+          const id = pendingNotice.current;
+          if (id) {
+            pendingNotice.current = null;
+            const plan = plans.find((p) => p.id === id);
+            const scheme = schemes.find((s) => s.id === id);
+            const item = scheme ?? plan;
+            if (item) {
+              setRoom(item.classId);
+              setCourse(item.subject);
+              if (head && item.owner !== user.id && item.status === 'submitted') select(tabs[3][0]);
+              if (scheme && scheme.owner === user.id) setOutline(scheme);
+              if (plan) open(plan);
+            } else {
+              if (head) select(tabs[3][0]);
+              notify('This submission is no longer available for review.');
+            }
+          }
         }
       })
       .catch((e) => {
@@ -244,7 +268,10 @@ function Planner({ user }: { user: User }) {
         return;
       }
       remember(result);
-      if (['share', 'unshare', 'comment', 'withdraw', 'teach'].includes(transition)) open(result);
+      if (
+        ['share', 'unshare', 'comment', 'review-comment', 'withdraw', 'teach'].includes(transition)
+      )
+        open(result);
       else back();
       notify('Lesson updated.');
     });
@@ -549,7 +576,13 @@ function Planner({ user }: { user: User }) {
             ) : tab === tabs[3][0] ? (
               <>
                 {!!submissions.length && (
-                  <ReviewQueue schemes={submissions} rows={rows} school={school} decide={decide} />
+                  <ReviewQueue
+                    highlight={target}
+                    schemes={submissions}
+                    rows={rows}
+                    school={school}
+                    decide={decide}
+                  />
                 )}
                 {(!submissions.length || !!review.length) && (
                   <section className="tp-panel tp-stack">

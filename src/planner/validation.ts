@@ -245,6 +245,7 @@ export const requestSchema = z.discriminatedUnion('action', [
       updatedAt,
       transition: z.enum([
         'submit',
+        'review-comment',
         'withdraw',
         'approve',
         'return',

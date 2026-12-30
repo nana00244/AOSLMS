@@ -14,6 +14,17 @@ try {
   await db.exec(sql('20261213091000_learning_activity_summaries.sql'));
   await db.exec(sql('20261213164500_teaching_plans.sql'));
   await db.exec(sql('20261230053448_teaching_term_review.sql'));
+  await db.exec(`
+    create schema if not exists private;
+    create table public.aos_campuses(id uuid primary key,kind text);
+    create table public.profiles(id uuid primary key,role text,active boolean);
+    insert into public.profiles values
+      ('00000000-0000-4000-8000-000000000001','Teacher',true),
+      ('00000000-0000-4000-8000-000000000002','Administrator',true),
+      ('00000000-0000-4000-8000-000000000003','Administrator',false),
+      ('00000000-0000-4000-8000-000000000004','Administrator',true);
+  `);
+  await db.exec(sql('20261230055314_planner_alerts.sql'));
   await testTermReview();
   await db.exec(`
     set role service_role;
@@ -141,10 +152,24 @@ async function testTermReview() {
   );
   await apply(teacher, false, 'submit', [one]);
   await apply(teacher, false, 'submit', [two]);
+  async function alerts(event) {
+    return (
+      await db.query('select * from planner_alerts where event=$1 order by recipient', [event])
+    ).rows;
+  }
+  const submitted = await alerts('submitted');
+  assert.equal(submitted.length, 4);
+  assert.ok(
+    submitted.every(
+      (a) => a.is_scheme && [admin, '00000000-0000-4000-8000-000000000004'].includes(a.recipient),
+    ),
+  );
   let current = await groups();
   await assert.rejects(apply(teacher, true, 'approve', current), /denied/);
   await assert.rejects(apply(admin, false, 'approve', current), /denied/);
   await apply(admin, true, 'comment', current, 'Check pacing');
+  assert.equal((await alerts('comment')).length, 2);
+  assert.ok((await alerts('comment')).every((a) => a.recipient === teacher && a.is_scheme));
   const changed = await groups();
   await assert.rejects(
     apply(
@@ -159,16 +184,40 @@ async function testTermReview() {
   assert.equal((await list()).filter((r) => r.review_scheme_id).length, 4);
   await apply(admin, true, 'return', changed, 'Please revise');
   assert.equal((await list()).filter((r) => r.status === 'returned').length, 6);
+  assert.equal((await alerts('returned')).length, 2);
+  assert.equal((await alerts('submitted')).length, 0);
   for (const group of await groups()) await apply(teacher, false, 'submit', [group]);
   await apply(teacher, false, 'withdraw', [(await groups())[0]]);
   assert.equal((await list()).filter((r) => r.status === 'draft').length, 3);
   await apply(teacher, false, 'submit', [(await groups())[0]]);
   await apply(admin, true, 'approve', await groups(), 'Ready to teach');
+  assert.equal((await alerts('approved')).length, 2);
+  assert.equal((await alerts('submitted')).length, 0);
   const done = await list();
   assert.ok(done.every((r) => r.status === 'approved' && !r.review_scheme_id));
   assert.equal(done.filter((r) => r.feedback === 'Earlier approval').length, 2);
   assert.equal(done.filter((r) => r.comments.length === 3).length, 2);
-  await db.exec("delete from teaching_plans where school_year='2026/27'; reset role;");
+  await db.exec("delete from teaching_plans where school_year='2026/27';");
+  assert.equal((await alerts('approved')).length, 0);
+  await db.query(
+    "insert into teaching_plans(owner_id,author,school_year,term,class_id,subject,document) values($1,'Teacher','2026/27',1,'B7','Computing',$2)",
+    [teacher, { week: 2 }],
+  );
+  await db.exec("update teaching_plans set status='submitted'");
+  assert.equal((await alerts('submitted')).length, 2);
+  await db.exec("update teaching_plans set feedback='Explain the example'");
+  assert.equal((await alerts('comment')).length, 1);
+  await db.query("update teaching_plans set status='approved',reviewer_id=$1,reviewed_at=now()", [
+    admin,
+  ]);
+  const single = await alerts('approved');
+  assert.equal(single.length, 1);
+  assert.equal(single[0].recipient, teacher);
+  assert.equal(single[0].week, 2);
+  await db.exec("delete from teaching_plans where school_year='2026/27'; set role authenticated;");
+  await assert.rejects(db.query('select * from planner_alerts'), /permission denied/);
+  await db.exec('reset role');
+  console.log('Verified single and grouped review alerts, recipients and cleanup.');
   console.log(
     'Atomic term review verified, including stale rollback, feedback, withdrawal and protected approvals.',
   );
