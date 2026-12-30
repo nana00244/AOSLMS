@@ -41,7 +41,10 @@ test('learner resumes a timed mock, submits at deadline, reviews and receives a 
       history.push(row);
       return route.fulfill({ json: row });
     }
-    const row = history.find((a) => a.id === data.id)!;
+    // Switching accounts may start dashboard requests on the same endpoint.
+    if (data.action !== 'bece-mark') return route.fallback();
+    const row = history.find((a) => a.id === data.id);
+    if (!row) throw Error('No submitted BECE attempt for mark ' + data.id);
     Object.assign(row, {
       marks: data.marks,
       feedback: data.feedback,
