@@ -710,3 +710,108 @@ test('graph lessons show the source data, worked answers and restorable links in
   await loading.destroy();
   expect(found).toBe(true);
 });
+
+test('regenerate a saved lesson keeps teacher edits, previews new aids and protects approved originals', async ({
+  page,
+}, info) => {
+  test.setTimeout(170000);
+  const { root, click, records } = await school(page);
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Mathematics');
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('Basic 5');
+  await root.getByLabel('Find an indicator').fill('B5.4.1.2.1');
+  await root.getByRole('checkbox').first().check();
+  await root.getByLabel('Days or periods').selectOption('1');
+  await click('Prepare lesson');
+  await click('Save draft');
+  await expect(root.locator('.tp-list button')).toHaveCount(1);
+  const old = [...records.values()][0];
+  if (!('days' in old.notes)) throw Error('Expected weekly notes');
+  const day = old.notes.days[0];
+  delete day.example;
+  day.visual = { kind: 'Concept map', caption: 'Our reading groups', terms: 'Books,Maths,English' };
+  day.additions = [{ title: 'My classroom routine', body: 'Work in table groups.' }];
+  day.board = 'Teacher board notes';
+  old.resources = [{ title: 'Our reading site', url: 'https://example.org/books' }];
+  old.questions[0].prompt = 'My own quiz question';
+  const before = structuredClone(old);
+  const open = async () => {
+    await page.reload();
+    await root.getByRole('combobox', { name: 'Subject' }).selectOption('Mathematics');
+    await root.locator('.tp-list button').first().click();
+  };
+  await open();
+  await click('Edit lesson notes');
+  await root.getByLabel('Day 1 board summary').fill('Updated teacher board notes');
+  await root.getByLabel(/I have checked/).check();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await click('Regenerate lesson');
+  const dialog = page.getByRole('dialog', { name: 'Preview lesson enhancements' });
+  await dialog.getByText('Preview day 1').click();
+  await expect(dialog.locator('.tp-chart')).toContainText('Library loans by subject');
+  await expect(dialog.locator('.tp-aid img')).toHaveJSProperty('naturalWidth', 1200);
+  expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await click('Cancel');
+  await expect(root.locator('.tp-chart')).toHaveCount(0);
+  await expect(root.getByLabel(/I have checked/)).toBeChecked();
+  await click('Regenerate lesson');
+  await click('Apply enhancements');
+  await expect(root.getByLabel(/I have checked/)).not.toBeChecked();
+  await expect(root.locator('.tp-chart')).toHaveCount(1);
+  await click('Undo enhancements');
+  await expect(root.getByLabel('Day 1 board summary')).toHaveValue('Updated teacher board notes');
+  await expect(root.locator('.tp-chart')).toHaveCount(0);
+  await click('Regenerate lesson');
+  await dialog.getByRole('checkbox', { name: /Learning Hub/ }).uncheck();
+  await click('Apply enhancements');
+  await root.getByLabel('Day 1 supplement 1 example practice').fill('Count our own class loans.');
+  expect(records.get(old.id)).toEqual(before);
+  await click('Save draft');
+  await expect(root.locator('.tp-list button')).toHaveCount(1);
+  const saved = records.get(old.id)!;
+  expect(saved.resources).toContainEqual(old.resources[0]);
+  expect(saved.resources.some((r) => r.url.includes('learning-hub'))).toBe(false);
+  expect(saved.questions).toEqual(before.questions);
+  await root.locator('.tp-list button').first().click();
+  await expect(root.locator('.tp-aid img')).toHaveCount(2);
+  await expect(root.locator('.tp-example')).toContainText('Count our own class loans.');
+  await expect(root.locator('.lesson-board')).toContainText('Updated teacher board notes');
+  await click('Regenerate lesson');
+  await expect(dialog.getByRole('checkbox', { name: /Day 1/ })).not.toBeChecked();
+  await click('Cancel');
+  const files = await downloadPlan(page, click, info, 'Enhanced-lesson');
+  const docx = unzipSync(files.docx);
+  const xml = strFromU8(docx['word/document.xml']);
+  expect(xml.match(/<w:drawing>/g)).toHaveLength(2);
+  for (const text of [
+    'Count our own class loans.',
+    'Our reading groups',
+    'My classroom routine',
+    'Updated teacher board notes',
+    'My own quiz question',
+  ])
+    expect(xml).toContain(text);
+  expect(strFromU8(docx['word/_rels/document.xml.rels'])).toContain('https://example.org/books');
+  const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = pdf.getDocument({ data: new Uint8Array(files.pdf) });
+  const doc = await loading.promise;
+  let words = '';
+  for (let i = 1; i <= doc.numPages; i++)
+    words +=
+      (await (await doc.getPage(i)).getTextContent()).items
+        .map((t) => ('str' in t ? t.str : ''))
+        .join(' ') + ' ';
+  await loading.destroy();
+  expect(words.replace(/\s+/g, ' ')).toContain('Count our own class loans.');
+  saved.status = 'approved';
+  const approved = structuredClone(saved);
+  await open();
+  await expect(root.getByRole('button', { name: 'Regenerate lesson' })).toHaveCount(0);
+  await click('Enhance as new draft');
+  await click('Create enhanced draft');
+  await expect(root.getByLabel('Week', { exact: true })).toHaveValue('2');
+  await click('Save draft');
+  await expect(root.locator('.tp-list button')).toHaveCount(2);
+  expect(records.get(saved.id)).toEqual(approved);
+  expect([...records.values()].find((p) => p.id !== saved.id)?.status).toBe('draft');
+});

@@ -1,3 +1,4 @@
+import { EnhanceLesson } from './EnhanceLesson';
 import { planSkills, restoreLinks } from './weeklyPlan';
 import { Template } from './Template';
 import { useEffect, useState } from 'react';
@@ -39,6 +40,8 @@ export function Editor({
   assign: (date: string, skillId: string) => void;
 }) {
   const [l, set] = useState(initial);
+  const [preview, showPreview] = useState(false);
+  const [beforeEnhancement, remember] = useState<Lesson>();
   const [feedback, comment] = useState('');
   const [date, pick] = useState(today);
   const [due, dueOn] = useState(today);
@@ -65,6 +68,7 @@ export function Editor({
     return () => window.removeEventListener('beforeunload', leave);
   }, [dirty]);
   function patch(part: Partial<Lesson>) {
+    remember(undefined);
     set({ ...l, ...part });
     warn('');
     check(false);
@@ -132,6 +136,51 @@ export function Editor({
               : ''}
             {plan.taughtOn ? ' · Taught ' + plan.taughtOn : ''}
           </p>
+        )}
+        {plan && mine && (
+          <div className="tp-stack">
+            <div className="tp-row">
+              <Button type="button" variant="secondary" onClick={() => showPreview(true)}>
+                {editable ? 'Regenerate lesson' : 'Enhance as new draft'}
+              </Button>
+              <span>Preview additional examples, charts, diagrams and links.</span>
+            </div>
+            {beforeEnhancement && (
+              <div className="tp-callout tp-row">
+                <span role="status">
+                  Enhancements applied. Save the draft to keep them. You can undo before your next
+                  edit.
+                </span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    set(beforeEnhancement);
+                    remember(undefined);
+                    warn('');
+                    check(false);
+                  }}
+                >
+                  Undo enhancements
+                </Button>
+              </div>
+            )}
+            {preview && (
+              <EnhanceLesson
+                lesson={l}
+                asCopy={!editable}
+                cancel={() => showPreview(false)}
+                apply={(result) => {
+                  showPreview(false);
+                  if (!editable) return copy({ ...plan, ...result });
+                  remember(l);
+                  set(result);
+                  warn('');
+                  check(false);
+                }}
+              />
+            )}
+          </div>
         )}
         {plan?.feedback && (
           <div className="tp-callout">

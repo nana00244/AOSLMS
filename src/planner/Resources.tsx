@@ -4,7 +4,9 @@ import { planSkills, suggestedLinks } from './weeklyPlan';
 export function Resources({ lesson }: { lesson: Lesson }) {
   const saved = lesson.resources.filter((r) => /^https:\/\//i.test(r.url) && r.title.trim());
   const suggested =
-    !saved.length && (!('days' in lesson.notes) || !lesson.notes.days.some((d) => d.example));
+    !saved.length &&
+    (!('days' in lesson.notes) ||
+      !lesson.notes.days.some((d) => d.example || d.supplements?.length));
   const links = suggested ? suggestedLinks(planSkills(lesson)) : saved;
   if (!links.length) return null;
   return (

@@ -1,31 +1,30 @@
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui';
 import type { Skill } from '../recovery/content';
-import { diagrams, type Day, type Visual } from './validation';
+import { diagrams, type Day, type TeachingAid, type Visual } from './validation';
 import { diagram, lessonPhoto } from './diagram';
 import { diagramFor } from './weeklyPlan';
 
-export function DayExtras({
+export function LessonAid({
   day,
-  number,
+  label,
   skill,
   change,
 }: {
-  day: Day;
-  number: number;
+  day: TeachingAid;
+  label: string;
   skill: Skill;
-  change?: (patch: Partial<Day>) => void;
+  change?: (patch: TeachingAid) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, warn] = useState('');
-  const { visual, example, additions = [] } = day;
+  const { visual, example } = day;
   const latest = useRef(change);
   latest.current = change;
   const src = useMemo(
     () => (visual ? diagram(visual, example) : undefined),
     [visual?.kind, visual?.terms, visual?.photo, visual?.chart, example],
   );
-  const label = 'Day ' + number + ' ';
   const fallback = () => diagramFor(skill, skill.sub_strand + ', ' + skill.strand);
   function update(patch: Partial<Visual>) {
     change?.({ visual: { ...(visual ?? fallback()), ...patch } });
@@ -187,6 +186,57 @@ export function DayExtras({
           )}
         </div>
       )}
+    </>
+  );
+}
+
+export function DayExtras({
+  day,
+  number,
+  skill,
+  change,
+}: {
+  day: Day;
+  number: number;
+  skill: Skill;
+  change?: (patch: Partial<Day>) => void;
+}) {
+  const { additions = [], supplements = [] } = day;
+  const label = 'Day ' + number + ' ';
+  function remove(index: number) {
+    const remaining = supplements.filter((_, j) => j !== index);
+    change?.({ supplements: remaining.length ? remaining : undefined });
+  }
+  return (
+    <>
+      <LessonAid day={day} label={label} skill={skill} change={change} />
+      {supplements.map((aid, i) => {
+        const name = label + 'supplement ' + (i + 1) + ' ';
+        return (
+          <div key={i} className="tp-supplement">
+            <h4>Additional practice · Day {number}</h4>
+            <LessonAid
+              day={aid}
+              label={name}
+              skill={skill}
+              change={
+                change
+                  ? (patch) => {
+                      const next = { ...aid, ...patch };
+                      if (!next.example && !next.visual) return remove(i);
+                      change({ supplements: supplements.map((old, j) => (j === i ? next : old)) });
+                    }
+                  : undefined
+              }
+            />
+            {change && (
+              <Button type="button" variant="ghost" onClick={() => remove(i)}>
+                Remove day {number} supplement {i + 1}
+              </Button>
+            )}
+          </div>
+        );
+      })}
       {additions.map((a, i) =>
         change ? (
           <div key={i} className="tp-stack tp-line">

@@ -115,12 +115,23 @@ const visual = z
   .strict()
   .refine((v) => v.kind !== 'Data chart' || !!v.chart, 'Provide the chart data.');
 export type Visual = z.infer<typeof visual>;
+const example = z.object({ task: text, method: text, answer: text, practice: text }).strict();
+const aid = z
+  .object({ example: example.optional(), visual: visual.optional() })
+  .strict()
+  .refine(
+    (a) => !!a.example || (!!a.visual && a.visual.kind !== 'Worked steps'),
+    'Include an example or a standalone illustration.',
+  );
+export type TeachingAid = z.infer<typeof aid>;
+export const maxSupplements = 5;
 const day = originalNotes.omit({ objective: true, materials: true }).extend({
   focus: text,
   board: text,
   skillId: label.optional(),
   visual: visual.optional(),
-  example: z.object({ task: text, method: text, answer: text, practice: text }).strict().optional(),
+  example: example.optional(),
+  supplements: z.array(aid).min(1).max(maxSupplements).optional(),
   additions: z
     .array(z.object({ title: z.string().trim().max(200), body: text }).strict())
     .max(10)
@@ -289,6 +300,12 @@ export const requestSchema = z.discriminatedUnion('action', [
     })
     .strict(),
 ]);
+function completeAid({ example, visual }: TeachingAid) {
+  return (
+    (!example || Object.values(example).every((v) => v.trim())) &&
+    (!visual || (!!visual.caption.trim() && (visual.kind !== 'Data chart' || !!visual.chart)))
+  );
+}
 export function ready(l: Lesson) {
   if (!l.questions.length) return false;
   const notes = l.notes;
@@ -298,10 +315,10 @@ export function ready(l: Lesson) {
     Object.values(common).every((v) => v.trim()) &&
     days.length > 0 &&
     days.every(
-      ({ visual, example, additions, ...fields }) =>
+      ({ visual, example, supplements, additions, ...fields }) =>
         Object.values(fields).every((v) => v.trim()) &&
-        (!example || Object.values(example).every((v) => v.trim())) &&
-        (!visual || (visual.caption.trim() && (visual.kind !== 'Data chart' || visual.chart))) &&
+        completeAid({ example, visual }) &&
+        (!supplements || supplements.every(completeAid)) &&
         (!additions || additions.every((a) => a.title.trim() && a.body.trim())),
     )
   );

@@ -127,7 +127,7 @@ export function Template({
   }
   function dayField(
     d: number,
-    k: Exclude<keyof Day, 'example' | 'visual' | 'additions' | 'skillId'>,
+    k: Exclude<keyof Day, 'supplements' | 'example' | 'visual' | 'additions' | 'skillId'>,
     label: string,
     render?: (s: string) => ReactNode,
   ) {

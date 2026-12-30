@@ -1,6 +1,6 @@
 import { answerKey, type Skill } from '../recovery/content';
 import { teachingExamples } from './paper';
-import type { Day, Visual } from './validation';
+import type { Day, TeachingAid, Visual } from './validation';
 
 type Example = NonNullable<Day['example']>;
 type Chart = NonNullable<Visual['chart']>;
@@ -383,31 +383,32 @@ function fromBank(s: Skill, period: number): Example {
   };
 }
 
-export function enrichDay(s: Skill, day: Day, period: number, base: Visual) {
+export function generateAid(s: Skill, period: number, base: Visual): Required<TeachingAid> {
   const model = demonstration(s, period);
   const example = model?.example ?? fromBank(s, period);
-  day.example = example;
+  let visual: Visual;
   if (model?.map) {
-    day.visual = {
+    visual = {
       kind: 'Concept map',
       terms: model.map,
       caption:
         'Read outwards from the name. Use the two branches to write a relationship and an action.',
     };
   } else if (model?.chart)
-    day.visual = {
+    visual = {
       kind: 'Data chart',
       caption: model.caption,
       terms: base.terms,
       chart: model.chart,
     };
   else if (period === 0 && !['Concept map', 'Timeline', 'Story sequence'].includes(base.kind))
-    day.visual = base;
+    visual = base;
   else
-    day.visual = {
+    visual = {
       kind: 'Worked steps',
       terms: base.terms,
       caption:
         'Cover the last step. Which detail explains the result? Check against the worked example.',
     };
+  return { example, visual };
 }

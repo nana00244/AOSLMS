@@ -322,3 +322,26 @@ it('lets another administrator comment privately without deciding a submitted le
   const approved = await (await change('head', commented, 'approve')).json();
   expect(approved.feedback).toContain('Please check the examples.');
 });
+
+it('saves extra teaching material only on the author’s current editable revision', async () => {
+  const { send, change } = school();
+  const p: Plan = await (await send('teacher', { action: 'planner-save', lesson })).json();
+  const next = structuredClone(lesson);
+  if (!('days' in next.notes)) throw Error('Expected weekly notes');
+  const extra = {
+    example: {
+      task: 'Share 8 counters equally between 2 groups.',
+      method: 'Deal in pairs.',
+      answer: 'Four each',
+      practice: 'Check by adding.',
+    },
+  };
+  next.notes.days[0].supplements = [extra];
+  const body = { action: 'planner-save', lesson: next, id: p.id, updatedAt: p.updatedAt };
+  expect((await send('peer', body)).status).toBe(403);
+  expect((await send('teacher', { ...body, updatedAt: '2020-01-01T00:00:00Z' })).status).toBe(409);
+  const saved = await (await send('teacher', body)).json();
+  expect(saved.notes.days[0].supplements).toEqual([extra]);
+  const submitted = await (await change('teacher', saved, 'submit')).json();
+  expect((await send('teacher', { ...body, updatedAt: submitted.updatedAt })).status).toBe(403);
+});

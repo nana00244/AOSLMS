@@ -1,5 +1,5 @@
 import { chartLesson, chartOverview } from './chartLesson';
-import { enrichDay } from './teachingAids';
+import { generateAid } from './teachingAids';
 import { curriculumSources } from '../learningHub/sources';
 import { skillById, type Skill } from '../recovery/content';
 import { suggestQuestions } from './paper';
@@ -202,7 +202,8 @@ export function createWeek(ctx: Context, slots: Skill[], week: number, date: str
   const plans = skills.map((skill) => {
     const count = slots.filter((s) => s.id === skill.id).length;
     const notes = scheduleNotes(skill, draftNotes(skill), count);
-    notes.days.forEach((day, i) => enrichDay(skill, day, i, diagramFor(skill, notes.keywords)));
+    const base = diagramFor(skill, notes.keywords);
+    notes.days = notes.days.map((day, i) => ({ ...day, ...generateAid(skill, i, base) }));
     if (skill.subject === 'Mathematics' && !/\bmean\b/i.test(skill.objective || '')) {
       for (const day of notes.days) if (day.visual?.chart) chartLesson(day, day.visual.chart);
       chartOverview(notes);
