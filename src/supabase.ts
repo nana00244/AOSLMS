@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import project from './supabase-project.json';
+import project from './supabase-project.json' with { type: 'json' };
 import { campusId } from './currentSchool';
 import { matchesSchool } from './schoolScope';
 export { campusId };

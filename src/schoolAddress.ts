@@ -1,5 +1,5 @@
-import project from './supabase-project.json';
-import site from './school-site.json';
+import project from './supabase-project.json' with { type: 'json' };
+import site from './school-site.json' with { type: 'json' };
 import { schoolScope } from './schoolScope';
 
 const address = typeof window === 'undefined' ? undefined : window.location;
