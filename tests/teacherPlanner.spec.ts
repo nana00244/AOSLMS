@@ -10,6 +10,7 @@ async function school(page: Page) {
   const state = seed();
   const backend = await mockWorkspace(page, state, 'Teacher');
   const teacher = state.users.find((u) => u.role === 'Teacher')!;
+  const schemes = new Map<string, import('../src/planner/validation').SavedScheme>();
   const records = new Map<string, Plan>();
   const assigned: string[][] = [];
   await page.route('**/functions/v1/learning-hub', async (route) => {
@@ -37,6 +38,14 @@ async function school(page: Page) {
       return route.fulfill({ json: raw });
     }
     const input = requestSchema.parse(raw);
+    if (input.action === 'planner-scheme') {
+      const key = JSON.stringify([input.classId, input.subject, input.year, input.term]);
+      if (input.scheme) {
+        expect(input.updatedAt).toEqual(schemes.get(key)?.updatedAt);
+        schemes.set(key, { scheme: input.scheme, updatedAt: new Date().toISOString() });
+      }
+      return route.fulfill({ json: schemes.get(key) ?? null });
+    }
     if (input.action === 'planner-list')
       return route.fulfill({ json: [...records.values()].filter((p) => p.term === input.term) });
     const now = new Date().toISOString();
@@ -315,6 +324,7 @@ async function downloadPlan(
   click: (name: string) => Promise<void>,
   info: TestInfo,
   filename: string,
+  prefix = 'Download ',
 ) {
   const files: Record<string, Buffer> = {};
   for (const [name, ext] of [
@@ -322,7 +332,7 @@ async function downloadPlan(
     ['PDF', 'pdf'],
   ]) {
     const pending = page.waitForEvent('download', { timeout: 45000 });
-    await click('Download ' + name);
+    await click(prefix + name);
     const download = await pending;
     expect(download.suggestedFilename()).toMatch(new RegExp('[.]' + ext + '$'));
     const path = info.outputPath(filename + '.' + ext);
@@ -405,4 +415,94 @@ test('one weekly plan preserves the period order, teacher activities, images and
     expect(xml).toContain(phrase);
     expect(text.replace(/\s+/g, ' ')).toContain(phrase);
   }
+});
+
+test('term scheme saves weekly choices, exports tables and generates only missing lesson drafts', async ({
+  page,
+}, info) => {
+  test.setTimeout(200000);
+  const { root, click, records } = await school(page);
+  await root.getByRole('combobox', { name: 'Class', exact: true }).selectOption('Basic 4 - Blue');
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Computing');
+  await click('Plan full term');
+  await root.getByLabel('Weeks in term').selectOption('13');
+  await root.getByLabel('First lesson date').fill('2027-01-11');
+  await root.getByLabel('Minutes per period').fill('40');
+  await root.getByLabel('Start with indicator').selectOption('nacca-computing-b4-1-1-1-4');
+  await click('Edit week 7');
+  await root.getByLabel('Week 7 type').selectOption('Break');
+  await root.getByLabel('Week 7 remarks').fill('Mid-term break');
+  await click('Edit week 12');
+  await root.getByLabel('Week 12 type').selectOption('Revision');
+  await click('Edit week 13');
+  await root.getByLabel('Week 13 type').selectOption('Assessment');
+  await root.getByLabel('Week 13 remarks').fill('End of term practical assessment');
+  await click('Generate term scheme');
+  await click('Edit week 1');
+  await root
+    .getByRole('combobox', { name: 'Week 1 period 2', exact: true })
+    .selectOption('nacca-computing-b4-1-1-1-3');
+  await root.getByLabel('Week 1 remarks').fill('Practise using the classroom keyboard.');
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await root.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await click('Save scheme');
+  await expect(root.getByText('Scheme saved', { exact: true })).toBeVisible();
+  await click('Back to planner');
+  await click('Plan full term');
+  await expect(root.getByText('13 of 13 weeks planned')).toBeVisible();
+  expect(records.size).toBe(0);
+  const files = await downloadPlan(page, click, info, 'Term-scheme', 'Scheme · ');
+  const xml = strFromU8(unzipSync(files.docx)['word/document.xml']);
+  expect(xml.match(/<w:tbl>/g)).toHaveLength(13);
+  const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = pdf.getDocument({ data: new Uint8Array(files.pdf) });
+  const doc = await loading.promise;
+  let content = '';
+  for (let i = 1; i <= doc.numPages; i++)
+    content +=
+      (await (await doc.getPage(i)).getTextContent()).items
+        .map((t) => ('str' in t ? t.str : ''))
+        .join(' ') + ' ';
+  await loading.destroy();
+  for (const phrase of [
+    'Week 13',
+    'Revision',
+    'End of term practical assessment',
+    '2027-02-01',
+    'Mid-term break',
+    'B4.1.1.1.4',
+    'B4.1.1.1.3',
+    '40 min',
+    'Practise using the classroom keyboard.',
+  ]) {
+    expect(xml.includes(phrase), phrase).toBe(true);
+    expect(content.replace(/\s+/g, ' ').includes(phrase), phrase).toBe(true);
+  }
+  await click('Edit week 1');
+  await click('Generate week 1 lesson plan');
+  await expect(root.locator('.lesson-day')).toHaveCount(2);
+  await expect(root.locator('.lesson-day').nth(1)).toContainText('B4.1.1.1.3');
+  await click('Edit lesson notes');
+  await root
+    .getByLabel('Day 1 board summary')
+    .fill('Rest your fingers on the home row. Press the spacebar once between words.');
+  await click('Save draft');
+  await click('Generate 10 weekly plans');
+  await expect(root.getByRole('button', { name: /Open week/ })).toHaveCount(11);
+  expect([...records.values()].slice(0, 3).map((p) => p.date)).toEqual([
+    '2027-01-11',
+    '2027-01-18',
+    '2027-01-25',
+  ]);
+  expect([...records.values()].map((p) => p.week)).toEqual([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12]);
+  await root.getByText('Download all detailed lesson plans').click();
+  const pack = await downloadPlan(page, click, info, 'Term-lessons', 'All lessons · ');
+  const lessons = strFromU8(unzipSync(pack.docx)['word/document.xml']);
+  expect(lessons.match(/COMPUTING LESSON PLAN/g)).toHaveLength(11);
+  expect(
+    lessons.includes('Rest your fingers on the home row. Press the spacebar once between words.'),
+  ).toBe(true);
+  expect(pack.pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await click('Back to planner');
+  await expect(root.locator('.tp-list button')).toHaveCount(11);
 });

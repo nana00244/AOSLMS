@@ -196,3 +196,56 @@ it('requires review, protects revisions and separates shared discussion from pri
   await change('teacher', taught, 'unshare');
   expect(await (await list('peer')).json()).toEqual([]);
 });
+
+it('keeps term schemes private, versioned and separate from reviewable lessons', async () => {
+  const { send, list, rows } = school();
+  const read = {
+    action: 'planner-scheme',
+    classId: 'B7',
+    subject: 'Mathematics',
+    year: lesson.year,
+    term: 1,
+  };
+  const week = {
+    kind: 'Teaching',
+    slots: [lesson.skillId, 'b7-math-add-fractions'],
+    remarks: 'Pair work',
+  };
+  const scheme = { weeks: [week], level: 'B7', start: lesson.date, minutes: 45, periods: 2 };
+  const put = { ...read, scheme };
+  expect((await send('wrong', put)).status).toBe(403);
+  expect((await send('pupil', read)).status).toBe(403);
+  expect(
+    (
+      await send('teacher', {
+        ...read,
+        scheme: { ...scheme, weeks: [{ ...week, slots: ['b7-science-matter'] }] },
+      })
+    ).status,
+  ).toBe(403);
+  expect(
+    (await send('teacher', { ...read, scheme: { ...scheme, weeks: Array(53).fill(week) } })).status,
+  ).toBe(400);
+  const saved = await (await send('teacher', put)).json();
+  expect(saved.scheme).toEqual(scheme);
+  expect(await (await send('teacher', read)).json()).toEqual(saved);
+  expect(await (await send('teacher', { ...read, term: 2 })).json()).toBeNull();
+  expect(await (await send('another', read)).json()).toBeNull();
+  expect(await (await list('teacher')).json()).toEqual([]);
+  expect((await send('teacher', put)).status).toBe(409);
+  const id = Array.from(rows.keys())[0];
+  expect(
+    (
+      await send('teacher', {
+        action: 'planner-change',
+        id,
+        updatedAt: saved.updatedAt,
+        transition: 'submit',
+      })
+    ).status,
+  ).toBe(403);
+  const update = { ...put, updatedAt: saved.updatedAt, scheme: { ...scheme, minutes: 50 } };
+  expect((await send('teacher', update)).status).toBe(200);
+  expect((await send('teacher', update)).status).toBe(409);
+  expect(rows.size).toBe(1);
+});

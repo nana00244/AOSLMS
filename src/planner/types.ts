@@ -1,4 +1,4 @@
-import type { TwoDayNotes, WeeklyNotes } from './validation.ts';
+import type { SchemeRequest, TwoDayNotes, WeeklyNotes } from './validation.ts';
 export interface Question {
   id: string;
   prompt: string;
@@ -43,6 +43,7 @@ export interface Plan extends Lesson {
   comments: { author: string; body: string; at: string }[];
 }
 export type Operation =
+  | SchemeRequest
   | { action: 'planner-list'; year: string; term: number }
   | { action: 'planner-save'; lesson: Lesson; id?: string; updatedAt?: string }
   | {

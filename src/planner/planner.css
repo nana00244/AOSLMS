@@ -291,3 +291,52 @@
     margin: 0 0 3mm;
   }
 }
+
+.tp .term-actions {
+  justify-content: flex-start;
+}
+.tp .term-week {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+}
+.tp .term-week p {
+  white-space: pre-line;
+}
+.tp .term-week .btn {
+  justify-self: start;
+}
+@media (max-width: 680px) {
+  .tp .term-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .tp-document .term-next {
+    break-before: page;
+  }
+  .tp-document .term-table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0 0 5mm;
+    table-layout: fixed;
+  }
+  .tp-document .term-table :is(th, td) {
+    border: 1px solid black;
+    white-space: pre-wrap;
+    text-align: left;
+    vertical-align: top;
+    padding: 4pt;
+    font:
+      11pt/1.3 Arial,
+      sans-serif;
+  }
+  .tp-document .term-table th {
+    font-weight: bold;
+  }
+  .tp-document .term-table th:first-child {
+    width: 22%;
+  }
+  .tp-document .term-table tr {
+    break-inside: avoid;
+  }
+}

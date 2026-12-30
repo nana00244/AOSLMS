@@ -6,6 +6,7 @@ type Line = {
   size?: number;
   center?: boolean;
   heading?: boolean;
+  newPage?: boolean;
 };
 type Grid = { widths: number[]; rows: Line[][][] };
 type Picture = { image: string; width: number; height: number; alt: string };
@@ -66,6 +67,8 @@ function blocks(root: HTMLElement): Block[] {
       const rows = Array.from(el.rows, (row, i) =>
         Array.from(row.cells, (cell) => paragraphs(cell, i === 0)),
       );
+      if (el.matches('.term-table'))
+        for (const row of rows) for (const cell of row) for (const line of cell) line.size = 11;
       const columns = rows[0].length;
       const widths = el.matches('.lesson-info')
         ? [22, 78]
@@ -80,7 +83,11 @@ function blocks(root: HTMLElement): Block[] {
       return Array.from(el.children, (li, i) => ({
         text: i + 1 + '. ' + printable(li.textContent || ''),
       }));
-    if (el instanceof HTMLDivElement && el.children.length) return blocks(el);
+    if (el instanceof HTMLDivElement && el.children.length) {
+      const nested = blocks(el);
+      if (el.matches('.term-next') && nested[0] && 'text' in nested[0]) nested[0].newPage = true;
+      return nested;
+    }
     return paragraphs(el);
   });
 }
@@ -110,6 +117,7 @@ async function word(content: Block[]) {
   function line(p: Line) {
     return new Paragraph({
       keepNext: p.heading,
+      pageBreakBefore: p.newPage,
       alignment: p.center ? AlignmentType.CENTER : AlignmentType.LEFT,
       spacing: { before: p.heading ? 180 : 0, after: p.heading ? 130 : 65, line: 300 },
       children: p.link
@@ -230,6 +238,7 @@ async function pdf(content: Block[]) {
       alignment: p.center ? 'center' : 'left',
       margin: [0, p.heading ? 10 : 0, 0, p.heading ? 7 : 3],
       headlineLevel: p.heading ? 1 : undefined,
+      pageBreak: p.newPage ? 'before' : undefined,
     };
   }
   const doc = pdfMake.createPdf({

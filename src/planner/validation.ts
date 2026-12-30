@@ -155,7 +155,43 @@ export const lessonSchema = z
     (l) => JSON.stringify(l).length <= 480000,
     'This lesson is too large. Split it into two lessons.',
   );
+
+export const termSchemeSchema = z
+  .object({
+    start: z.iso.date().refine((d) => d <= '9998-12-31'),
+    level: label,
+    minutes: z.number().int().min(5).max(300),
+    periods: z.number().int().min(1).max(5),
+    weeks: z
+      .array(
+        z
+          .object({
+            kind: z.enum(['Teaching', 'Revision', 'Assessment', 'Break']),
+            slots: z.array(z.string().trim().max(200)).min(1).max(5),
+            remarks: z.string().max(500),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(52),
+  })
+  .strict();
+export type TermScheme = z.infer<typeof termSchemeSchema>;
+export type SavedScheme = { scheme: TermScheme; updatedAt: string };
+const schemeRequest = z
+  .object({
+    action: z.literal('planner-scheme'),
+    year: label,
+    term,
+    classId: label,
+    subject: label,
+    scheme: termSchemeSchema.optional(),
+    updatedAt: updatedAt.optional(),
+  })
+  .strict();
+export type SchemeRequest = z.infer<typeof schemeRequest>;
 export const requestSchema = z.discriminatedUnion('action', [
+  schemeRequest,
   z.object({ action: z.literal('planner-list'), year: label, term }).strict(),
   z
     .object({

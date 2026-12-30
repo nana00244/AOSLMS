@@ -2,7 +2,15 @@
 
 Open **Teacher planner** in a Teacher or Administrator workspace. The planner uses the school year and the selected term. Save drafts online before leaving the page. Refresh for new reviews and staff comments.
 
-## Prepare a week or a term
+## Build a term scheme
+
+1. Select the class, subject and term. Open **Plan full term**. The outline belongs to your account for that class, subject, school year and term. Choose the first lesson date and the number of weeks. A new outline starts with 13 weeks or enough to include your existing weekly lessons. Check dates against the school calendar.
+2. Set the level, default periods per week and minutes per period. Use **Edit week** to pick an indicator for each period, repeat an indicator for practice, add remarks or reserve a week for revision, assessment or a break. Revision weeks have a lesson. Breaks and assessment weeks appear in the scheme only.
+3. **Generate term scheme** fills vacant periods in curriculum code order. The suggested starting point divides the available codes into thirds by term. Select a different starting indicator to follow your school’s sequence. This suggestion can repeat codes and does not certify curriculum coverage. Check the assignments before teaching.
+4. **Save scheme** keeps a partial or complete outline online. Return through **Plan full term**. To generate a single draft, expand its week and choose **Generate week … lesson plan**. Once every week is arranged, generate the remaining weekly plans together. These actions save the outline. Existing lessons keep their dates and teacher edits. If a save is interrupted, refresh to check which weeks have been saved before continuing.
+5. Use **Scheme · Word** or **Scheme · PDF** for the term tables, including breaks, remarks and assessments. Expand **Download all detailed lesson plans** for a single document of teaching weeks. You can download the current outline and lessons before saving. To edit or export an individual week, open its lesson. Submit each lesson for review separately.
+
+## Prepare a week or a sequence
 
 1. Select a class, subject and term. Choose **New lesson**, then search by NaCCA code, strand or objective. Choose the appropriate teaching level, especially when your school uses a custom class name.
 2. For one indicator, choose **Days or periods**. For two to five indicators, choose **One weekly plan** and set **Number of periods**. Assign an indicator to each period, using each selected indicator at least once. For example, assign writing to periods 1 and 3 and reading to period 2. Choose **Prepare weekly plan**. To spread indicators across the term, choose **Separate weeks**. Six to twelve indicators automatically use separate weeks with starting dates seven days apart.
@@ -35,7 +43,7 @@ The planner draws on 2,958 indicators across primary and JHS subjects, including
 
 ## Release and verification
 
-Apply `20261213164500_teaching_plans.sql` and deploy `learning-hub` with its shared import map before the frontend. The encrypted backup includes `teaching_plans`. The service alone can access the table. RLS intentionally has no client policies. The service checks staff permissions, indicator subject, ownership, workflow and the last update timestamp. Refresh after a conflict.
+Apply `20261213164500_teaching_plans.sql` and deploy `learning-hub` with its shared import map before the frontend. The encrypted backup includes `teaching_plans`. The service stores the private term outline in a separate draft record in this table and excludes it from lesson lists and review actions. The service alone can access the table. RLS intentionally has no client policies. The service checks staff permissions, indicator subject, ownership, workflow and the last update timestamp. Refresh after a conflict.
 
 Run `npm test -- src/planner`, `npm run test:hub-database`, `npm run test:backup`, `npm run build` and `npm run test:e2e -- tests/teacherPlanner.spec.ts`. Browser tests use synthetic school accounts. They verify submitted work through review and teaching, separate print contents, class practice, sharing and copying, mobile scheduling, term separation and student denial. The database test uses disposable PostgreSQL data.
 

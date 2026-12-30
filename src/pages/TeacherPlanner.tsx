@@ -1,3 +1,5 @@
+import { TermPlanner } from '../planner/TermPlanner';
+import { lessonSchema, type SavedScheme, type TermScheme } from '../planner/validation';
 import { titleFor } from '../planner/weeklyPlan';
 import { Weekly } from '../interventions/Weekly';
 import { PendingEvidence } from '../recovery/PendingEvidence';
@@ -58,6 +60,7 @@ function Planner({ user }: { user: User }) {
   const [error, fail] = useState('');
   const [evidence, results] = useState<{ hub: OfflineHubSnapshot; checks: PlanRecord[] }>();
   const [info, hint] = useState('Checking recent learner results…');
+  const [outline, setOutline] = useState<SavedScheme | null>();
   const [schedule, prepare] = useState(false);
   const [editor, edit] = useState<{ initial: Lesson; plan?: Plan }>();
   const [search, find] = useState('');
@@ -237,14 +240,66 @@ function Planner({ user }: { user: User }) {
       notify('Lesson updated.');
     });
   }
-  const focus = !!editor || schedule;
+  function loadTerm() {
+    void run(async () => {
+      const result: SavedScheme | null = await call({ action: 'planner-scheme', ...ctx });
+      setOutline(result);
+      scroll();
+    });
+  }
+  function persist(scheme: TermScheme, lessons: Lesson[], show?: Plan | true) {
+    void run(async () => {
+      if (JSON.stringify(outline?.scheme) !== JSON.stringify(scheme)) {
+        const next: SavedScheme = await call({
+          action: 'planner-scheme',
+          ...ctx,
+          scheme,
+          updatedAt: outline?.updatedAt,
+        });
+        setOutline(next);
+      }
+      if (show && show !== true) {
+        open(show);
+        return;
+      }
+      let saved = 0;
+      for (const lesson of lessons) {
+        try {
+          const plan: Plan = await call({
+            action: 'planner-save',
+            lesson: lessonSchema.parse(lesson),
+          });
+          remember(plan);
+          saved++;
+          if (show === true) open(plan);
+        } catch (e) {
+          throw Error(
+            'Scheme saved. ' +
+              saved +
+              ' new drafts saved. Week ' +
+              lesson.week +
+              ' could not be confirmed. Refresh the planner before retrying. ' +
+              message(e),
+          );
+        }
+      }
+      notify(
+        saved
+          ? 'Saved ' + saved + ' weekly ' + (saved === 1 ? 'draft.' : 'drafts.')
+          : 'Term scheme saved.',
+      );
+    });
+  }
+  const focus = !!editor || schedule || outline !== undefined;
   return (
     <div className="tp tp-stack" ref={top}>
       <PageHeader
         title="Teacher planner"
         description={
           focus
-            ? 'Review lesson details and assessment before sharing.'
+            ? outline !== undefined && !editor
+              ? 'Set the term dates, arrange indicators and prepare weekly drafts.'
+              : 'Review lesson details and assessment before sharing.'
             : 'Plan the term, prepare weekly lessons and turn approved assessments into papers.'
         }
         actions={
@@ -370,6 +425,21 @@ function Planner({ user }: { user: User }) {
               })
             }
           />
+        ) : outline !== undefined ? (
+          <TermPlanner
+            ctx={ctx}
+            plans={local.filter((p) => p.owner === user.id)}
+            school={school}
+            teacher={user.name}
+            start={term === data.settings.term ? data.settings.termStartedOn : undefined}
+            saved={outline}
+            back={() => {
+              setOutline(undefined);
+              back();
+            }}
+            persist={persist}
+            open={open}
+          />
         ) : schedule ? (
           <Schedule ctx={ctx} plans={local} back={back} create={create} />
         ) : (
@@ -465,6 +535,7 @@ function Planner({ user }: { user: User }) {
               <Exam key={classId + subject + term} ctx={ctx} plans={local} school={school} />
             ) : (
               <Scheme
+                planTerm={loadTerm}
                 key={classId + subject + term}
                 plans={local}
                 school={school}

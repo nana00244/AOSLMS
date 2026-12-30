@@ -1,7 +1,12 @@
 import { indicatorIds } from '../../../src/planner/types.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { User } from '../../../src/data.ts';
-import { ready, requestSchema } from '../../../src/planner/validation.ts';
+import {
+  ready,
+  requestSchema,
+  termSchemeSchema,
+  type SchemeRequest,
+} from '../../../src/planner/validation.ts';
 import type { Lesson, Plan } from '../../../src/planner/types.ts';
 import { manages } from './rules.ts';
 import { json } from '../_shared/http.ts';
@@ -53,6 +58,39 @@ function view(r: Row, u: User): Plan {
     comments: r.shared || privateView ? r.comments : [],
   };
 }
+// A stable UUID gives each teacher one private outline per course and term.
+// The primary key also protects against two concurrent first saves.
+async function schemeKey(owner: string, input: SchemeRequest) {
+  const key = JSON.stringify([
+    'term-scheme',
+    owner,
+    input.year,
+    input.term,
+    input.classId,
+    input.subject,
+  ]);
+  const bytes = new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)),
+  );
+  bytes[6] = (bytes[6] & 15) | 128;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
+}
+function isScheme(document: unknown) {
+  return (
+    !!document &&
+    typeof document === 'object' &&
+    'kind' in document &&
+    document.kind === 'term-scheme'
+  );
+}
 export async function plannerRequest(
   client: SupabaseClient,
   user: User,
@@ -62,6 +100,53 @@ export async function plannerRequest(
   if (!user.active || (!isHead(user) && user.role !== 'Teacher')) return denied();
   const input = requestSchema.parse(raw);
   const table = () => client.from('teaching_plans');
+  if (input.action === 'planner-scheme') {
+    const { classId, subject, year, term, scheme, updatedAt } = input;
+    if (!manages(user, classId, subject)) return denied();
+    const id = await schemeKey(user.id, input);
+    const { data: prior, error: readError } = await table()
+      .select('*')
+      .eq('id', id)
+      .eq('owner_id', user.id)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (prior && (!isScheme(prior.document) || prior.status !== 'draft')) return denied();
+    const result = (row: typeof prior) =>
+      json(
+        row
+          ? { scheme: termSchemeSchema.parse(row.document.scheme), updatedAt: row.updated_at }
+          : null,
+      );
+    if (!scheme) return result(prior);
+    if (prior?.updated_at !== updatedAt) return stale();
+    if (scheme.weeks.some((w) => w.slots.some((k) => k && skills.get(k)?.subject !== subject)))
+      return denied();
+    const classes = await client.from('workspace_entries').select('value').eq('section', 'classes');
+    if (classes.error) throw classes.error;
+    if (!classes.data.some((c) => c.value === classId))
+      return bad('Select a current school class.');
+    const document = { kind: 'term-scheme', scheme };
+    const query = prior
+      ? table()
+          .update({ document, updated_at: new Date().toISOString() })
+          .eq('id', id)
+          .eq('owner_id', user.id)
+          .eq('updated_at', prior.updated_at)
+      : table().insert({
+          id,
+          owner_id: user.id,
+          author: user.name || 'School staff',
+          school_year: year,
+          term,
+          class_id: classId,
+          subject,
+          document,
+        });
+    const { data, error } = await query.select('*').maybeSingle();
+    if (error?.code === '23505') return stale();
+    if (error) throw error;
+    return data ? result(data) : stale();
+  }
   if (input.action === 'planner-list') {
     const plans: Plan[] = [];
     for (let i = 0; ; i += 100) {
@@ -69,7 +154,8 @@ export async function plannerRequest(
       if (!isHead(user)) q = q.or('owner_id.eq.' + user.id + ',shared.eq.true');
       const { data, error } = await q.order('id').range(i, i + 99);
       if (error) throw error;
-      for (const r of data) if (visible(r, user)) plans.push(view(r, user));
+      for (const r of data)
+        if (!isScheme(r.document) && visible(r, user)) plans.push(view(r, user));
       if (data.length < 100) return json(plans);
     }
   }
@@ -79,7 +165,7 @@ export async function plannerRequest(
   if (existing?.error) throw existing.error;
   const current: Row | undefined = existing?.data;
   if (input.id) {
-    if (!current || !visible(current, user)) return denied();
+    if (!current || isScheme(current.document) || !visible(current, user)) return denied();
     if (current.updated_at !== input.updatedAt) return stale();
   }
   const now = new Date().toISOString();

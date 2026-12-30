@@ -345,6 +345,7 @@ export function Cards({
   );
 }
 export function Scheme({
+  planTerm,
   plans,
   school,
   priorities,
@@ -355,6 +356,7 @@ export function Scheme({
 }: {
   plans: Plan[];
   school: string;
+  planTerm: () => void;
   priorities: Priority[];
   open: (p: Plan) => void;
   add: () => void;
@@ -368,6 +370,13 @@ export function Scheme({
   const visible = plans.filter((p) => !filter || p.status === filter);
   return (
     <>
+      <section className="tp-panel tp-row">
+        <div>
+          <h2>Term scheme of learning</h2>
+          <p>Plan each week, assign indicators and download your scheme or lesson plans.</p>
+        </div>
+        <Button onClick={planTerm}>Plan full term</Button>
+      </section>
       <div className="tp-overview">
         <section className="tp-panel tp-stack">
           <h2>
