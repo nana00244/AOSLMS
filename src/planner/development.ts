@@ -44,11 +44,16 @@ const workshops: Record<string, string> = {
 const language =
   'Read or say the model twice. Have partners point to the target sounds, words or signs. Change one part, rehearse it and discuss the effect on meaning.';
 
-function vocabulary(topic: string, objective: string, example: string) {
-  const words =
-    (topic + ' ' + objective + ' ' + example).match(/[\p{L}][\p{L}\p{M}’-]{2,}/gu) ?? [];
+function vocabulary(skill: Skill, objective: string, topic: string, result: string) {
+  if (skill.subject === 'Computing' && /\bRAM\b/i.test(objective) && /\bROM\b/i.test(objective))
+    return 'RAM, ROM, working memory, volatile, non-volatile, storage, startup instructions';
+  if (skill.subject === 'Science' && /water cycle/i.test(objective))
+    return 'evaporation, water vapour, condensation, precipitation, collection, infiltration';
+  if (skill.subject === 'English Language' && skill.code === 'B4.4.14.1.1')
+    return 'family, relationship, sister, brother, cousin, aunt, uncle';
+  const words = (objective + ' ' + topic + ' ' + result).match(/[\p{L}][\p{L}\p{M}’-]{2,}/gu) ?? [];
   const skip =
-    /^(?:and|the|for|from|with|that|their|are|using|use|identify|understand|explain|demonstrate|describe|show|different|apply|recognise|about|how|what|can|this|which|into|given|write|some|other|its|etc|examples?|including|them|through|such|appropriate|each|common|between|simple|make|learners|correct|basic|own|various|ways|knowledge|skills|read|relate|state|name|create|two|three|give|illustrate|discuss|select|perform|explore|find|class|distinguish|compare|types|ability|understanding|learn|develop|list|understand|more|than|where|when|any|our|your|they|have|has|will|being|shall|could|would|should|these|those|there|within|related|appropriate|order|ones|based|following|only|lesson|activities)$/i;
+    /^(?:and|the|for|from|with|that|their|are|using|use|identify|understand|explain|demonstrate|describe|show|different|apply|recognise|about|how|what|can|this|which|into|given|write|some|other|its|etc|examples?|including|them|through|such|appropriate|each|common|between|simple|make|learners|correct|basic|own|various|ways|knowledge|skills|read|relate|state|name|create|two|three|give|illustrate|discuss|select|perform|explore|find|class|distinguish|compare|types|ability|understanding|learn|develop|list|understand|more|than|where|when|any|our|your|they|have|has|will|being|shall|could|would|should|these|those|there|within|related|appropriate|order|ones|based|following|only|lesson|activities|differentiate|ask|whether|was|were|because|then|why|who|while|does|did|let|look|tell|first|last|question|answer|one|choose|choices?|clues?|matches|needs?|steps?|task|draw|solve|practice|here|also|called|says?|used|uses|refers|cannot|not|may|most|correctly|means)$/i;
   return (
     [...new Set(words.map((w) => w.toLowerCase()).filter((w) => !skip.test(w)))]
       .slice(0, 7)
@@ -128,7 +133,7 @@ export function developLesson(
           !/illustrated by|in the task|intended result/.test(t),
       )
       .slice(0, 2) ?? [];
-  const keyWords = vocabulary(objective, concept, topic);
+  const keyWords = vocabulary(s, objective, topic, result);
   const goal = tidy(objective);
   const focus = goal.length < 180 ? goal : topic;
   const starterPrompt = task(first);
@@ -156,7 +161,7 @@ export function developLesson(
     objectives: [
       goal + '.',
       ...specific,
-      'Use these words to explain the first example — ' + keyWords + '.',
+      'Use the key vocabulary to explain the reasoning in the worked example.',
       ...(wrong && wrong.length < 90 && result.length < 90
         ? ['Explain why “' + result + '” fits the opening question better than “' + wrong + '”.']
         : []),

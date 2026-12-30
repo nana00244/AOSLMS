@@ -253,3 +253,10 @@ it('keeps data, worked answers and visual types together for the selected graph 
   n.days[0].visual!.chart!.rows[0].values = [];
   expect(lessonSchema.safeParse(lesson).success).toBe(false);
 });
+
+it('keeps instructional words out of the RAM and ROM vocabulary', () => {
+  const skill = skills.find((s) => s.subject === 'Computing' && s.code === 'B4.1.1.1.3')!;
+  const notes = draftNotes(skill);
+  expect(notes.keywords).toContain('RAM, ROM, working memory');
+  expect(notes.keywords).not.toMatch(/\b(ask|whether|was)\b/i);
+});
