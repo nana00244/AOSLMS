@@ -37,6 +37,9 @@ async function school(page: Page) {
       assigned.push(raw.studentIds);
       return route.fulfill({ json: raw });
     }
+    // Account switches can start unrelated dashboard requests. Let the
+    // workspace mock handle those while validating every planner operation.
+    if (!String(raw?.action).startsWith('planner-')) return route.fallback();
     const input = requestSchema.parse(raw);
     if (input.action === 'planner-scheme') {
       const key = JSON.stringify([input.classId, input.subject, input.year, input.term]);
