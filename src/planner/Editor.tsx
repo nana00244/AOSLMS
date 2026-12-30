@@ -53,7 +53,7 @@ export function Editor({
   const notes = l.notes;
   const mine = !plan || plan.owner === userId;
   const editable = mine && (!plan || plan.status === 'draft' || plan.status === 'returned');
-  const review = head && plan && !mine && plan.status === 'submitted';
+  const review = head && plan && !plan.reviewSchemeId && !mine && plan.status === 'submitted';
   const dirty = editable && l !== initial;
   useEffect(() => {
     if (!dirty) return;
@@ -375,7 +375,15 @@ export function Editor({
           </div>
         </section>
       )}
-      {mine && plan?.status === 'submitted' && (
+      {plan?.reviewSchemeId && (
+        <p className="tp-callout">
+          This lesson is under review with the complete term.{' '}
+          {mine
+            ? 'Open Plan full term to view comments or withdraw the submission.'
+            : 'Use Headteacher review to decide the whole submission.'}
+        </p>
+      )}
+      {mine && !plan?.reviewSchemeId && plan?.status === 'submitted' && (
         <div>
           <Button variant="secondary" onClick={() => change('withdraw')}>
             Withdraw for editing

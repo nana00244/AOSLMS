@@ -42,12 +42,62 @@ async function school(page: Page) {
       const key = JSON.stringify([input.classId, input.subject, input.year, input.term]);
       if (input.scheme) {
         expect(input.updatedAt).toEqual(schemes.get(key)?.updatedAt);
-        schemes.set(key, { scheme: input.scheme, updatedAt: new Date().toISOString() });
+        schemes.set(key, {
+          id: crypto.randomUUID(),
+          author: teacher.name,
+          owner: teacher.id,
+          year: input.year,
+          term: input.term,
+          subject: input.subject,
+          classId: input.classId,
+          status: 'draft',
+          reviewer: '',
+          comments: [],
+          planIds: [],
+          ...schemes.get(key),
+          scheme: input.scheme,
+          updatedAt: new Date().toISOString(),
+        });
       }
       return route.fulfill({ json: schemes.get(key) ?? null });
     }
-    if (input.action === 'planner-list')
-      return route.fulfill({ json: [...records.values()].filter((p) => p.term === input.term) });
+    if (input.action === 'planner-review') {
+      const time = new Date().toISOString();
+      for (const item of input.items) {
+        const scheme = [...schemes.values()].find((s) => s.id === item.id)!;
+        expect(scheme.updatedAt).toBe(item.updatedAt);
+        scheme.updatedAt = time;
+        scheme.planIds = item.plans.map((p) => p.id);
+        scheme.status = (
+          {
+            submit: 'submitted',
+            withdraw: 'draft',
+            approve: 'approved',
+            comment: 'submitted',
+            return: 'returned',
+          } as const
+        )[input.transition];
+        if (input.feedback)
+          scheme.comments.push({ author: 'Head', body: input.feedback, at: time });
+        for (const v of item.plans) {
+          const plan = records.get(v.id)!;
+          expect(plan.updatedAt).toBe(v.updatedAt);
+          plan.status = scheme.status;
+          plan.reviewSchemeId = plan.status === 'submitted' ? scheme.id : undefined;
+          plan.updatedAt = time;
+          if (input.feedback) plan.feedback = input.feedback;
+        }
+      }
+      return route.fulfill({ json: { updated: input.items.length } });
+    }
+    if (input.action === 'planner-list') {
+      const plans = [...records.values()].filter((p) => p.term === input.term);
+      return route.fulfill({
+        json: input.withSchemes
+          ? { plans, schemes: [...schemes.values()].filter((s) => s.term === input.term) }
+          : plans,
+      });
+    }
     const now = new Date().toISOString();
     const prior = input.id ? records.get(input.id) : undefined;
     expect(input.updatedAt).toEqual(prior?.updatedAt);
@@ -505,4 +555,50 @@ test('term scheme saves weekly choices, exports tables and generates only missin
   expect(pack.pdf.subarray(0, 5).toString()).toBe('%PDF-');
   await click('Back to planner');
   await expect(root.locator('.tp-list button')).toHaveCount(11);
+});
+
+test('teachers submit two full terms and headteachers comment and approve both in bulk', async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  const { root, click, records, backend } = await school(page);
+  page.on('dialog', (d) => d.accept());
+  await root.getByRole('combobox', { name: 'Class', exact: true }).selectOption('Basic 4 - Blue');
+  for (const subject of ['Computing', 'English Language']) {
+    await root.getByRole('combobox', { name: 'Subject' }).selectOption(subject);
+    await click('Plan full term');
+    await root.getByLabel('Weeks in term').selectOption('2');
+    await click('Generate term scheme');
+    await click('Generate 2 weekly plans');
+    await root.getByLabel(/I have checked the scheme/).check();
+    await click('Submit scheme and all lessons');
+    await expect(root.getByText(/Weekly scheme · 2 lessons/)).toBeVisible();
+  }
+  expect(records.size).toBe(4);
+  expect([...records.values()].every((p) => p.status === 'submitted')).toBe(true);
+  await backend.login('Administrator');
+  await page.goto('/#/teacher-planner');
+  await root.getByRole('button', { name: /Headteacher review/ }).click();
+  await expect(root.getByText('Review scheme and weekly lessons')).toHaveCount(2);
+  await root.getByText('Review scheme and weekly lessons').first().click();
+  await root.getByRole('button', { name: 'Review week 1 lesson' }).first().click();
+  await expect(root.getByText('Assessment and marking guide')).toBeVisible();
+  await expect(root.getByRole('button', { name: 'Approve selected terms' })).toBeDisabled();
+  await root.getByLabel('Select all term submissions').check();
+  await root.getByLabel('Private term feedback').fill('Include paired practice.');
+  await click('Send comment');
+  await expect(root.getByText('Include paired practice.', { exact: true })).toHaveCount(2);
+  await root.getByLabel('Select all term submissions').check();
+  await expect(root.getByText('2 schemes selected · 4 pending lessons')).toBeVisible();
+  await click('Approve selected terms');
+  await expect(root.getByText(/No lessons waiting/)).toBeVisible();
+  expect([...records.values()].every((p) => p.status === 'approved')).toBe(true);
+  await backend.login('Teacher');
+  await page.goto('/#/teacher-planner');
+  await root.getByRole('combobox', { name: 'Class', exact: true }).selectOption('Basic 4 - Blue');
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Computing');
+  await click('Plan full term');
+  await expect(root.getByText('Include paired practice.', { exact: true })).toBeVisible();
+  await expect(root.getByText('Approved', { exact: true })).toBeVisible();
+  await expect(root.getByRole('button', { name: 'Submit scheme and all lessons' })).toHaveCount(0);
 });

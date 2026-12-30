@@ -13,6 +13,7 @@ import { json } from '../_shared/http.ts';
 
 interface Row {
   id: string;
+  review_scheme_id?: string;
   owner_id: string;
   author: string;
   school_year: string;
@@ -46,6 +47,7 @@ function view(r: Row, u: User): Plan {
   return {
     ...r.document,
     id: r.id,
+    reviewSchemeId: r.review_scheme_id ?? undefined,
     owner: r.owner_id,
     author: r.author,
     status: r.status,
@@ -91,6 +93,25 @@ function isScheme(document: unknown) {
     document.kind === 'term-scheme'
   );
 }
+function schemeView(r: Row) {
+  const doc = r.document as unknown as { scheme: unknown; planIds?: string[] };
+  return {
+    id: r.id,
+    owner: r.owner_id,
+    author: r.author,
+    year: r.school_year,
+    term: r.term,
+    classId: r.class_id,
+    subject: r.subject,
+    status: r.status,
+    updatedAt: r.updated_at,
+    scheme: termSchemeSchema.parse(doc.scheme),
+    planIds: doc.planIds ?? [],
+    comments: r.comments,
+    reviewer: r.reviewer ?? '',
+    reviewedAt: r.reviewed_at ?? undefined,
+  };
+}
 export async function plannerRequest(
   client: SupabaseClient,
   user: User,
@@ -100,6 +121,71 @@ export async function plannerRequest(
   if (!user.active || (!isHead(user) && user.role !== 'Teacher')) return denied();
   const input = requestSchema.parse(raw);
   const table = () => client.from('teaching_plans');
+
+  if (input.action === 'planner-review') {
+    const { transition, items } = input;
+    const teacherAction = transition === 'submit' || transition === 'withdraw';
+    if (!teacherAction && !isHead(user)) return denied();
+    if (teacherAction && (items.length !== 1 || input.feedback)) return denied();
+    if ((transition === 'return' || transition === 'comment') && !input.feedback)
+      return bad('Enter private feedback first.');
+    if (transition === 'submit') {
+      const item = items[0];
+      const { data: r, error } = await table().select('*').eq('id', item.id).maybeSingle();
+      if (error) throw error;
+      if (!r || !isScheme(r.document) || !owner(r, user) || !editable(r)) return denied();
+      if (r.updated_at !== item.updatedAt) return stale();
+      const scope = schemeView(r);
+      const docs: Lesson[] = [];
+      for (let i = 0; ; i += 100) {
+        const { data, error } = await table()
+          .select('*')
+          .eq('owner_id', user.id)
+          .eq('school_year', r.school_year)
+          .eq('term', r.term)
+          .eq('class_id', r.class_id)
+          .eq('subject', r.subject)
+          .order('id')
+          .range(i, i + 99);
+        if (error) throw error;
+        for (const row of data) {
+          if (isScheme(row.document) || row.document.week > scope.scheme.weeks.length) continue;
+          if (!item.plans.some((v) => v.id === row.id && v.updatedAt === row.updated_at))
+            return stale();
+          if (!['approved', 'taught'].includes(row.status) && !ready(row.document))
+            return bad('Complete the notes and assessment for week ' + row.document.week + '.');
+          docs.push(row.document);
+        }
+        if (data.length < 100) break;
+      }
+      if (docs.length !== item.plans.length) return stale();
+      if (
+        scope.scheme.weeks.some(
+          (w, i) =>
+            ['Teaching', 'Revision'].includes(w.kind) && !docs.some((d) => d.week === i + 1),
+        )
+      )
+        return bad('Save a lesson for every teaching and revision week.');
+    }
+    if (transition === 'withdraw') {
+      const { data: r, error } = await table().select('*').eq('id', items[0].id).maybeSingle();
+      if (error) throw error;
+      if (!r || !isScheme(r.document) || !owner(r, user)) return denied();
+    }
+    const { error } = await client.rpc('review_teaching_terms', {
+      p_actor: user.id,
+      p_name: user.name || 'School staff',
+      p_admin: isHead(user),
+      p_action: transition,
+      p_items: items,
+      p_feedback: input.feedback ?? '',
+    });
+    if (error?.code === '42501') return denied();
+    if (error?.code === '40001') return stale();
+    if (error?.code === '22023') return bad('Check the term and weekly lessons.');
+    if (error) throw error;
+    return json({ updated: items.length });
+  }
   if (input.action === 'planner-scheme') {
     const { classId, subject, year, term, scheme, updatedAt } = input;
     if (!manages(user, classId, subject)) return denied();
@@ -110,13 +196,8 @@ export async function plannerRequest(
       .eq('owner_id', user.id)
       .maybeSingle();
     if (readError) throw readError;
-    if (prior && (!isScheme(prior.document) || prior.status !== 'draft')) return denied();
-    const result = (row: typeof prior) =>
-      json(
-        row
-          ? { scheme: termSchemeSchema.parse(row.document.scheme), updatedAt: row.updated_at }
-          : null,
-      );
+    if (prior && (!isScheme(prior.document) || (scheme && !editable(prior)))) return denied();
+    const result = (row: typeof prior) => json(row ? schemeView(row) : null);
     if (!scheme) return result(prior);
     if (prior?.updated_at !== updatedAt) return stale();
     if (scheme.weeks.some((w) => w.slots.some((k) => k && skills.get(k)?.subject !== subject)))
@@ -149,14 +230,19 @@ export async function plannerRequest(
   }
   if (input.action === 'planner-list') {
     const plans: Plan[] = [];
+    const schemes: ReturnType<typeof schemeView>[] = [];
     for (let i = 0; ; i += 100) {
       let q = table().select('*').eq('school_year', input.year).eq('term', input.term);
       if (!isHead(user)) q = q.or('owner_id.eq.' + user.id + ',shared.eq.true');
       const { data, error } = await q.order('id').range(i, i + 99);
       if (error) throw error;
-      for (const r of data)
-        if (!isScheme(r.document) && visible(r, user)) plans.push(view(r, user));
-      if (data.length < 100) return json(plans);
+      for (const r of data) {
+        if (isScheme(r.document)) {
+          if (input.withSchemes && (owner(r, user) || (isHead(user) && r.status === 'submitted')))
+            schemes.push(schemeView(r));
+        } else if (visible(r, user)) plans.push(view(r, user));
+      }
+      if (data.length < 100) return json(input.withSchemes ? { plans, schemes } : plans);
     }
   }
   const existing = input.id
@@ -165,7 +251,13 @@ export async function plannerRequest(
   if (existing?.error) throw existing.error;
   const current: Row | undefined = existing?.data;
   if (input.id) {
-    if (!current || isScheme(current.document) || !visible(current, user)) return denied();
+    if (
+      !current ||
+      current.review_scheme_id ||
+      isScheme(current.document) ||
+      !visible(current, user)
+    )
+      return denied();
     if (current.updated_at !== input.updatedAt) return stale();
   }
   const now = new Date().toISOString();

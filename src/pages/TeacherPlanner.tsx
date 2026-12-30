@@ -1,3 +1,4 @@
+import { ReviewQueue, SubmittedTerm, type Decision } from '../planner/TermReview';
 import { TermPlanner } from '../planner/TermPlanner';
 import { lessonSchema, type SavedScheme, type TermScheme } from '../planner/validation';
 import { titleFor } from '../planner/weeklyPlan';
@@ -52,6 +53,7 @@ function Planner({ user }: { user: User }) {
   const allowed = subjects.filter((s) => head || canTeach(user, classId, s));
   const subject = allowed.includes(course) ? course : allowed[0];
   const ctx = { classId, subject, term, year };
+  const [schemes, setSchemes] = useState<SavedScheme[]>([]);
   const [rows, setRows] = useState<Plan[]>([]);
   const [revision, refresh] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -71,9 +73,13 @@ function Planner({ user }: { user: User }) {
     setLoading(true);
     reject('');
     setRows([]);
-    call({ action: 'planner-list', year, term })
-      .then((plans: Plan[]) => {
-        if (active) setRows(plans);
+    setSchemes([]);
+    call({ action: 'planner-list', year, term, withSchemes: true })
+      .then(({ plans, schemes }: { plans: Plan[]; schemes: SavedScheme[] }) => {
+        if (active) {
+          setRows(plans);
+          setSchemes(schemes);
+        }
       })
       .catch((e) => {
         if (active) reject(message(e));
@@ -109,7 +115,10 @@ function Planner({ user }: { user: User }) {
   const local = rows
     .filter((p) => p.classId === classId && p.subject === subject && (head || p.owner === user.id))
     .sort((a, b) => a.week - b.week || a.date.localeCompare(b.date));
-  const review = rows.filter((p) => p.status === 'submitted' && p.owner !== user.id);
+  const submissions = schemes.filter((s) => s.status === 'submitted' && s.owner !== user.id);
+  const review = rows.filter(
+    (p) => !p.reviewSchemeId && p.status === 'submitted' && p.owner !== user.id,
+  );
   const shared = rows.filter(
     (p) =>
       p.shared &&
@@ -240,6 +249,32 @@ function Planner({ user }: { user: User }) {
       notify('Lesson updated.');
     });
   }
+  const decide: Decision = (transition, groups, feedback) => {
+    void run(async () => {
+      const version = ({ id, updatedAt }: { id: string; updatedAt: string }) => ({ id, updatedAt });
+      await call({
+        action: 'planner-review',
+        transition,
+        feedback,
+        items: groups.map(({ scheme, plans }) => ({
+          ...version(scheme),
+          plans: plans.map(version),
+        })),
+      });
+      setOutline(undefined);
+      back();
+      refresh((v) => v + 1);
+      notify(
+        {
+          submit: 'Scheme and weekly plans submitted for review.',
+          withdraw: 'Term withdrawn for editing.',
+          approve: 'Selected schemes and pending lessons approved.',
+          return: 'Revision requests sent.',
+          comment: 'Private term feedback saved.',
+        }[transition],
+      );
+    });
+  };
   function loadTerm() {
     void run(async () => {
       const result: SavedScheme | null = await call({ action: 'planner-scheme', ...ctx });
@@ -425,8 +460,21 @@ function Planner({ user }: { user: User }) {
               })
             }
           />
+        ) : outline && (outline.status === 'submitted' || outline.status === 'approved') ? (
+          <SubmittedTerm
+            scheme={outline}
+            rows={rows}
+            school={school}
+            back={() => {
+              setOutline(undefined);
+              back();
+            }}
+            open={open}
+            decide={decide}
+          />
         ) : outline !== undefined ? (
           <TermPlanner
+            decide={decide}
             ctx={ctx}
             plans={local.filter((p) => p.owner === user.id)}
             school={school}
@@ -457,7 +505,7 @@ function Planner({ user }: { user: User }) {
                   >
                     <Icon size={16} />
                     {name}
-                    {i === 3 ? ' · ' + review.length : ''}
+                    {i === 3 ? ' · ' + (review.length + submissions.length) : ''}
                   </button>
                 ),
               )}
@@ -499,18 +547,25 @@ function Planner({ user }: { user: User }) {
             ) : loadError ? (
               <div role="alert">{loadError} Refresh to retry.</div>
             ) : tab === tabs[3][0] ? (
-              <section className="tp-panel tp-stack">
-                <h2>Submitted for approval</h2>
-                <p>
-                  All classes and subjects · Review each teacher’s notes, resources and marking
-                  guide. Another administrator must review your own submissions.
-                </p>
-                <Cards
-                  rows={review}
-                  open={open}
-                  empty="No lessons waiting for your review this term."
-                />
-              </section>
+              <>
+                {!!submissions.length && (
+                  <ReviewQueue schemes={submissions} rows={rows} school={school} decide={decide} />
+                )}
+                {(!submissions.length || !!review.length) && (
+                  <section className="tp-panel tp-stack">
+                    <h2>Submitted for approval</h2>
+                    <p>
+                      All classes and subjects · Review each teacher’s notes, resources and marking
+                      guide. Another administrator must review your own submissions.
+                    </p>
+                    <Cards
+                      rows={review}
+                      open={open}
+                      empty="No lessons waiting for your review this term."
+                    />
+                  </section>
+                )}
+              </>
             ) : !classId || !subject ? (
               <p>No class with a supported curriculum subject is assigned.</p>
             ) : tab === tabs[2][0] ? (
@@ -535,6 +590,9 @@ function Planner({ user }: { user: User }) {
               <Exam key={classId + subject + term} ctx={ctx} plans={local} school={school} />
             ) : (
               <Scheme
+                termRecord={schemes.find(
+                  (s) => s.owner === user.id && s.classId === classId && s.subject === subject,
+                )}
                 planTerm={loadTerm}
                 key={classId + subject + term}
                 plans={local}

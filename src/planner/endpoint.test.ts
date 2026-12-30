@@ -25,7 +25,9 @@ const lesson = createLesson(
 function school() {
   const rows = new Map<string, any>();
   let count = 0;
+  const rpc = vi.fn(async () => ({ error: null }));
   const client = {
+    rpc,
     from: (table: string) => {
       const filters: Record<string, unknown> = {};
       let fields: any,
@@ -105,7 +107,7 @@ function school() {
       transition,
       ...extras,
     });
-  return { rows, send, list, change };
+  return { rows, send, list, change, rpc };
 }
 it('prevents self approval, direct publishing, forged teacher subjects and unsafe links', async () => {
   const { send, list, change } = school();
@@ -248,4 +250,59 @@ it('keeps term schemes private, versioned and separate from reviewable lessons',
   expect((await send('teacher', update)).status).toBe(200);
   expect((await send('teacher', update)).status).toBe(409);
   expect(rows.size).toBe(1);
+});
+
+it('authorises complete term submissions and keeps pending lessons together', async () => {
+  const { send, rows, rpc, change } = school();
+  const ctx = { classId: 'B7', subject: lesson.subject, term: 1, year: lesson.year };
+  const put = {
+    action: 'planner-scheme',
+    ...ctx,
+    scheme: {
+      level: 'B7',
+      start: lesson.date,
+      minutes: 60,
+      periods: 2,
+      weeks: [
+        { kind: 'Teaching', slots: [lesson.skillId], remarks: '' },
+        { kind: 'Teaching', slots: [lesson.skillId], remarks: '' },
+      ],
+    },
+  };
+  const s = await (await send('teacher', put)).json();
+  const version = ({ id, updatedAt }: Plan) => ({ id, updatedAt });
+  const p = await (await send('teacher', { action: 'planner-save', lesson })).json();
+  const item = { ...version(s), plans: [version(p)] };
+  const body = { action: 'planner-review', transition: 'submit', items: [item] };
+  expect((await send('teacher', body)).status).toBe(400);
+  const first = await (
+    await send('teacher', { action: 'planner-save', lesson: { ...lesson, week: 1 } })
+  ).json();
+  expect((await send('teacher', body)).status).toBe(409);
+  item.plans.push(version(first));
+  expect((await send('another', body)).status).toBe(403);
+  expect((await send('teacher', { ...body, transition: 'approve' })).status).toBe(403);
+  expect((await send('head', { ...body, transition: 'comment' })).status).toBe(400);
+  expect((await send('pupil', body)).status).toBe(403);
+  expect(rpc).not.toHaveBeenCalled();
+  expect((await send('teacher', body)).status).toBe(200);
+  expect(rpc).toHaveBeenCalledWith(
+    'review_teaching_terms',
+    expect.objectContaining({ p_admin: false, p_actor: 'teacher', p_action: 'submit' }),
+  );
+  const read = { action: 'planner-list', term: 1, year: lesson.year, withSchemes: true };
+  expect((await (await send('head', read)).json()).schemes).toHaveLength(0);
+  rows.get(s.id).status = 'submitted';
+  rows.get(p.id).review_scheme_id = s.id;
+  rows.get(p.id).status = 'submitted';
+  expect((await change('teacher', p, 'withdraw')).status).toBe(403);
+  expect((await change('head', p, 'approve')).status).toBe(403);
+  expect((await send('teacher', { ...put, updatedAt: s.updatedAt })).status).toBe(403);
+  expect((await (await send('head', read)).json()).schemes).toHaveLength(1);
+  expect((await (await send('another', read)).json()).schemes).toHaveLength(0);
+  expect((await send('head', { ...body, transition: 'approve' })).status).toBe(200);
+  expect(rpc).toHaveBeenLastCalledWith(
+    'review_teaching_terms',
+    expect.objectContaining({ p_admin: true, p_actor: 'head', p_action: 'approve' }),
+  );
 });

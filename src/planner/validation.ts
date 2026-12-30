@@ -177,7 +177,35 @@ export const termSchemeSchema = z
   })
   .strict();
 export type TermScheme = z.infer<typeof termSchemeSchema>;
-export type SavedScheme = { scheme: TermScheme; updatedAt: string };
+export type SavedScheme = {
+  scheme: TermScheme;
+  updatedAt: string;
+  id: string;
+  owner: string;
+  author: string;
+  classId: string;
+  subject: string;
+  year: string;
+  term: number;
+  status: 'draft' | 'submitted' | 'returned' | 'approved';
+  reviewer: string;
+  reviewedAt?: string;
+  planIds: string[];
+  comments: { author: string; body: string; at: string }[];
+};
+const version = z.object({ id, updatedAt }).strict();
+const reviewRequest = z
+  .object({
+    action: z.literal('planner-review'),
+    transition: z.enum(['submit', 'withdraw', 'comment', 'approve', 'return']),
+    items: z
+      .array(version.extend({ plans: z.array(version).min(1).max(500) }))
+      .min(1)
+      .max(50),
+    feedback: z.string().trim().max(1500).optional(),
+  })
+  .strict();
+export type ReviewRequest = z.infer<typeof reviewRequest>;
 const schemeRequest = z
   .object({
     action: z.literal('planner-scheme'),
@@ -192,7 +220,15 @@ const schemeRequest = z
 export type SchemeRequest = z.infer<typeof schemeRequest>;
 export const requestSchema = z.discriminatedUnion('action', [
   schemeRequest,
-  z.object({ action: z.literal('planner-list'), year: label, term }).strict(),
+  reviewRequest,
+  z
+    .object({
+      action: z.literal('planner-list'),
+      year: label,
+      term,
+      withSchemes: z.boolean().optional(),
+    })
+    .strict(),
   z
     .object({
       action: z.literal('planner-save'),

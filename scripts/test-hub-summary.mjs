@@ -13,6 +13,8 @@ try {
   await db.exec(sql('20261028161503_learning_hub.sql'));
   await db.exec(sql('20261213091000_learning_activity_summaries.sql'));
   await db.exec(sql('20261213164500_teaching_plans.sql'));
+  await db.exec(sql('20261230053448_teaching_term_review.sql'));
+  await testTermReview();
   await db.exec(`
     set role service_role;
     insert into teaching_plans(owner_id,author,school_year,term,class_id,subject,document)
@@ -76,4 +78,98 @@ try {
   );
 } finally {
   await db.close();
+}
+
+async function testTermReview() {
+  const teacher = '00000000-0000-4000-8000-000000000001';
+  const admin = '00000000-0000-4000-8000-000000000002';
+  const query = "select review_teaching_terms($1,'School staff',$2,$3,$4::jsonb,$5)";
+  const apply = (actor, head, action, groups, comment = '') =>
+    db.query(query, [actor, head, action, JSON.stringify(groups), comment]);
+  await db.exec('set role authenticated');
+  await assert.rejects(apply(teacher, true, 'submit', []), /permission denied/);
+  await db.exec('set role service_role');
+  for (const course of ['Computing', 'Science']) {
+    for (const doc of [
+      {
+        kind: 'term-scheme',
+        scheme: {
+          weeks: [
+            { kind: 'Teaching' },
+            { kind: 'Break' },
+            { kind: 'Revision' },
+            { kind: 'Teaching' },
+          ],
+        },
+      },
+      { week: 1 },
+      { week: 3 },
+      { week: 4 },
+    ]) {
+      await db.query(
+        "insert into teaching_plans(owner_id,author,school_year,term,class_id,subject,document) values($1,'Teacher','2026/27',1,'B7',$2,$3::jsonb)",
+        [teacher, course, JSON.stringify(doc)],
+      );
+    }
+  }
+  await db.query(
+    "update teaching_plans set status='approved',reviewer_id=$1,reviewed_at=now(),feedback='Earlier approval' where document->>'week'='4'",
+    [admin],
+  );
+  async function list() {
+    const rows = (
+      await db.query(
+        'select id,updated_at::text as "updatedAt",subject,status,feedback,review_scheme_id,comments,document from teaching_plans order by subject,id',
+      )
+    ).rows;
+    return rows;
+  }
+  const groups = async () => {
+    const rows = await list();
+    const version = ({ id, updatedAt }) => ({ id, updatedAt });
+    return rows
+      .filter((r) => r.document.kind)
+      .map((s) => ({
+        ...version(s),
+        plans: rows.filter((p) => p.subject === s.subject && p.document.week).map(version),
+      }));
+  };
+  const [one, two] = await groups();
+  await assert.rejects(
+    apply(teacher, false, 'submit', [{ ...one, plans: one.plans.slice(1) }]),
+    /membership/,
+  );
+  await apply(teacher, false, 'submit', [one]);
+  await apply(teacher, false, 'submit', [two]);
+  let current = await groups();
+  await assert.rejects(apply(teacher, true, 'approve', current), /denied/);
+  await assert.rejects(apply(admin, false, 'approve', current), /denied/);
+  await apply(admin, true, 'comment', current, 'Check pacing');
+  const changed = await groups();
+  await assert.rejects(
+    apply(
+      admin,
+      true,
+      'approve',
+      changed.map((g, i) => (i ? { ...g, plans: current[i].plans } : g)),
+    ),
+    /stale/,
+  );
+  assert.equal((await list()).filter((r) => r.status === 'submitted').length, 6);
+  assert.equal((await list()).filter((r) => r.review_scheme_id).length, 4);
+  await apply(admin, true, 'return', changed, 'Please revise');
+  assert.equal((await list()).filter((r) => r.status === 'returned').length, 6);
+  for (const group of await groups()) await apply(teacher, false, 'submit', [group]);
+  await apply(teacher, false, 'withdraw', [(await groups())[0]]);
+  assert.equal((await list()).filter((r) => r.status === 'draft').length, 3);
+  await apply(teacher, false, 'submit', [(await groups())[0]]);
+  await apply(admin, true, 'approve', await groups(), 'Ready to teach');
+  const done = await list();
+  assert.ok(done.every((r) => r.status === 'approved' && !r.review_scheme_id));
+  assert.equal(done.filter((r) => r.feedback === 'Earlier approval').length, 2);
+  assert.equal(done.filter((r) => r.comments.length === 3).length, 2);
+  await db.exec("delete from teaching_plans where school_year='2026/27'; reset role;");
+  console.log(
+    'Atomic term review verified, including stale rollback, feedback, withdrawal and protected approvals.',
+  );
 }

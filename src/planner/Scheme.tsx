@@ -346,6 +346,7 @@ export function Cards({
 }
 export function Scheme({
   planTerm,
+  termRecord,
   plans,
   school,
   priorities,
@@ -357,6 +358,7 @@ export function Scheme({
   plans: Plan[];
   school: string;
   planTerm: () => void;
+  termRecord?: import('./validation').SavedScheme;
   priorities: Priority[];
   open: (p: Plan) => void;
   add: () => void;
@@ -375,6 +377,12 @@ export function Scheme({
           <h2>Term scheme of learning</h2>
           <p>Plan each week, assign indicators and download your scheme or lesson plans.</p>
         </div>
+        {termRecord && (
+          <span className="tp-status" data-stage={termRecord.status}>
+            {stages[termRecord.status]}
+            {termRecord.comments.length ? ' · ' + termRecord.comments.length + ' comments' : ''}
+          </span>
+        )}
         <Button onClick={planTerm}>Plan full term</Button>
       </section>
       <div className="tp-overview">

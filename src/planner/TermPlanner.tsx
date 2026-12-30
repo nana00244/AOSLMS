@@ -1,3 +1,4 @@
+import { History, SubmitTerm, type Decision } from './TermReview';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, Save } from 'lucide-react';
 import { Button } from '../components/ui';
@@ -18,6 +19,7 @@ export function TermPlanner({
   teacher,
   start,
   saved,
+  decide,
   back,
   persist,
   open,
@@ -28,6 +30,7 @@ export function TermPlanner({
   teacher: string;
   start?: string;
   saved: SavedScheme | null;
+  decide: Decision;
   back: () => void;
   persist: (scheme: TermScheme, lessons: Lesson[], show?: Plan | true) => void;
   open: (plan: Plan) => void;
@@ -121,6 +124,11 @@ export function TermPlanner({
         </Button>
         <span role="status">{dirty ? 'Unsaved scheme' : 'Scheme saved'}</span>
       </div>
+      {saved?.status === 'returned' && (
+        <section className="tp-panel tp-stack">
+          <History scheme={saved} />
+        </section>
+      )}
       <section className="tp-panel tp-stack">
         <div>
           <h2>
@@ -250,6 +258,18 @@ export function TermPlanner({
             assessment or a break.
           </p>
         )}
+        {complete &&
+          drafts.length === 0 &&
+          lessons.length > 0 &&
+          (dirty || !saved ? (
+            <p>Save the scheme to submit it and all weekly lessons for review.</p>
+          ) : (
+            <SubmitTerm
+              scheme={saved}
+              plans={rows.flatMap((r) => (r.plan ? [r.plan] : []))}
+              decide={decide}
+            />
+          ))}
         {complete && drafts.length > 0 && (
           <Button onClick={() => save(drafts)}>
             Generate {drafts.length} weekly {drafts.length === 1 ? 'plan' : 'plans'}
