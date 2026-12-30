@@ -128,9 +128,9 @@ export function developLesson(
           !/illustrated by|in the task|intended result/.test(t),
       )
       .slice(0, 2) ?? [];
-  const keyWords = vocabulary(topic, objective, concept);
+  const keyWords = vocabulary(objective, concept, topic);
   const goal = tidy(objective);
-  const focus = goal.length < 125 ? goal : topic;
+  const focus = goal.length < 180 ? goal : topic;
   const starterPrompt = task(first);
   const competency = /Computing/.test(s.subject)
     ? 'Digital Literacy'
@@ -144,7 +144,7 @@ export function developLesson(
     objective,
     topic,
     focus,
-    firstFocus: 'Exploring ' + topic,
+    firstFocus: focus,
     secondFocus: 'Independent practice · ' + focus,
     performance:
       'Learners can demonstrate the following independently — ' +
@@ -157,10 +157,12 @@ export function developLesson(
       goal + '.',
       ...specific,
       'Use these words to explain the first example — ' + keyWords + '.',
-      'Demonstrate a response to a question on ' + topic + ' and explain the deciding clue.',
-      'Compare two attempts and correct a mistake using the model.',
-      'Complete a fresh task independently and show how to check the result.',
-      'Explain the method to a partner who has not seen the example.',
+      ...(wrong && wrong.length < 90 && result.length < 90
+        ? ['Explain why “' + result + '” fits the opening question better than “' + wrong + '”.']
+        : []),
+      ...(error && error.length < 160
+        ? ['Recognise and correct this misunderstanding — ' + error]
+        : []),
     ].join('\n'),
     starter: `Connect to prior learning
 Step 1. Recall ${tidy(recall)}. Invite one pair to give an example and a second pair to add a detail. Record the two ideas without judging them yet.
@@ -209,7 +211,7 @@ Step 2. Reflection
 Ask one learner to demonstrate the most difficult step. Check whether the class can spot and repair a missing step. Note where to begin the next lesson.
 
 Exit ticket · ${s.code}
-Give one fresh example of ${topic}. Label the clue that makes it fit. Accept a spoken answer or a drawing where appropriate.
+Cover the worked solution. ${first.hints?.[0] || 'Revisit the opening question.'} Write or draw the response and point to the deciding detail. Check against “${result}”.
 
 Homework
 Find or sketch a second example. Bring one question about how it differs from the first.`,
@@ -257,7 +259,7 @@ Step 2. Reflection
 Ask learners which part they can now do independently. Compare this with the three checks. Set aside one anonymous example for the next starter.
 
 Exit ticket
-Complete “I know my answer fits because …” with a specific detail from the independent task. Invite a demonstration if writing is a barrier.
+Use the Try it task in the worked example. Ask for an independent solution, then compare it with the reasoning shown.
 
 Homework
 Prepare a short question about ${topic} with an answer on the reverse. Include one clue that would help a classmate solve it.`,

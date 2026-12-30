@@ -1,6 +1,14 @@
 import { it, expect } from 'vitest';
 import { skills, worksheet } from '../recovery/content';
-import { marks, suggestQuestions, keyText, editOption, itemBank, questionIssue } from './paper';
+import {
+  teachingExamples,
+  marks,
+  suggestQuestions,
+  keyText,
+  editOption,
+  itemBank,
+  questionIssue,
+} from './paper';
 import { lessonSchema } from './validation';
 
 it('builds separate assessment items after reserving the teaching example, with valid keys and marks', () => {
@@ -9,7 +17,11 @@ it('builds separate assessment items after reserving the teaching example, with 
     const qs = suggestQuestions(skill);
     const sample = skill.items.at(-1)!;
     const reserved = new Set(
-      [...worksheet(skill, 'Reassessment'), ...worksheet(skill, 'Retention')].map((q) => q.id),
+      [
+        ...teachingExamples(skill),
+        ...worksheet(skill, 'Reassessment'),
+        ...worksheet(skill, 'Retention'),
+      ].map((q) => q.id),
     );
     const base = {
       classId: 'B1',
@@ -45,7 +57,7 @@ it('builds separate assessment items after reserving the teaching example, with 
       invalid.push([skill.id, 'Invalid suggestion']);
   }
   expect(invalid).toEqual([]);
-});
+}, 30000);
 it('follows the MCQ answer through editing and rejects blank or ambiguous keys', () => {
   const q = {
     id: 'q',

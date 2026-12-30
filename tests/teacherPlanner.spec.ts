@@ -422,7 +422,13 @@ test('one weekly plan preserves the period order, teacher activities, images and
   await expect(days).toHaveCount(3);
   for (const [i, code] of [a, a, b].entries())
     await expect(days.nth(i).locator('h4').first()).toContainText(code);
-  await expect(root.locator('.tp-aid img')).toHaveCount(2);
+  await expect(root.locator('.tp-aid img')).toHaveCount(3);
+  await expect(root.locator('.tp-example')).toHaveCount(3);
+  await expect(root.locator('.tp-chart')).toContainText('Correct phrases');
+  await expect(root.locator('.tp-resources a').first()).toHaveAttribute(
+    'href',
+    'https://www.typingclub.com/',
+  );
   const picture = await root.locator('.tp-aid img').first().screenshot();
   await click('Edit lesson notes');
   await click('Add activity to day 1');
@@ -662,4 +668,45 @@ test('planner bell opens the submitted lesson, tracks read status and links a te
   await dialog.getByRole('link', { name: /New comment/ }).click();
   await expect(root.getByText('Please clarify the example.')).toBeVisible();
   await expect(root.getByText('Headteacher decision')).toHaveCount(0);
+});
+
+test('graph lessons show the source data, worked answers and restorable links in both exports', async ({
+  page,
+}, info) => {
+  test.setTimeout(150000);
+  const { root, click } = await school(page);
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Mathematics');
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('Basic 5');
+  await root.getByLabel('Find an indicator').fill('B5.4.1.2.1');
+  await root.getByRole('checkbox').first().check();
+  await root.getByLabel('Days or periods').selectOption('1');
+  await click('Prepare lesson');
+  await expect(root.locator('.tp-chart')).toContainText('Library loans by subject');
+  await expect(root.locator('.tp-example')).toContainText('from 4 to 8 loans');
+  await expect(root.locator('.tp-aid img')).toHaveJSProperty('naturalWidth', 1200);
+  const url = 'https://www.mathsisfun.com/data/bar-graphs.html';
+  const activity = root.locator('.tp-resources a[href="' + url + '"]');
+  await expect(activity).toBeVisible();
+  await root.getByRole('button', { name: 'Remove link' }).first().click();
+  await expect(activity).toHaveCount(0);
+  await click('Restore suggested links');
+  await expect(activity).toBeVisible();
+  await click('Edit lesson notes');
+  await root.getByLabel('Day 1 example practice').fill('Compare the Monday and Tuesday totals.');
+  const files = await downloadPlan(page, click, info, 'Library-loans');
+  const entries = unzipSync(files.docx);
+  const xml = strFromU8(entries['word/document.xml']);
+  expect(xml).toContain('<w:drawing>');
+  expect(xml).toContain('Compare the Monday and Tuesday totals.');
+  expect(strFromU8(entries['word/_rels/document.xml.rels'])).toContain(url);
+  const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = pdf.getDocument({ data: new Uint8Array(files.pdf) });
+  const doc = await loading.promise;
+  let found = false;
+  for (let i = 1; i <= doc.numPages; i++) {
+    if ((await (await doc.getPage(i)).getAnnotations()).some((a) => a.url === url)) found = true;
+  }
+  await loading.destroy();
+  expect(found).toBe(true);
 });

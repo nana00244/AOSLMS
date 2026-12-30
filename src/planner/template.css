@@ -237,3 +237,41 @@
     max-height: 3in;
   }
 }
+
+.tp-resources {
+  overflow-wrap: anywhere;
+  padding: 0.25em 0 0.5em;
+}
+.tp-resources a {
+  color: var(--school-blue);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.tp-resources a:focus-visible {
+  outline: 2px solid currentColor;
+}
+.lesson-template .tp-resources p + p {
+  margin-top: 0.3em;
+}
+.lesson-template :is(.tp-example, .tp-chart) {
+  break-inside: avoid;
+  margin-bottom: 1em;
+}
+.lesson-template .tp-chart :is(td, th) {
+  text-align: center;
+}
+.lesson-template .tp-example tbody th {
+  background: var(--school-blue-tint);
+}
+.lesson-template .tp-example textarea {
+  width: 100%;
+  min-width: 0;
+}
+.lesson-template .tp-aid-editor + button {
+  margin-bottom: 1em;
+}
+@media screen and (max-width: 520px) {
+  .lesson-template .tp-example th:first-child {
+    width: 31%;
+  }
+}

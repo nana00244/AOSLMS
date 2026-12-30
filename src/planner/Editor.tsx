@@ -1,4 +1,4 @@
-import { planSkills } from './weeklyPlan';
+import { planSkills, restoreLinks } from './weeklyPlan';
 import { Template } from './Template';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Plus, Save, Send } from 'lucide-react';
@@ -216,6 +216,17 @@ export function Editor({
         )}
         <div className="tp-row">
           <h3>Resource links</h3>
+          {editable && (
+            <Button
+              variant="secondary"
+              onClick={() => patch({ resources: restoreLinks(l) })}
+              disabled={
+                l.resources.length >= 12 && l.resources.every((r) => r.title.trim() || r.url.trim())
+              }
+            >
+              Restore suggested links
+            </Button>
+          )}
           {editable && (
             <Button
               variant="secondary"

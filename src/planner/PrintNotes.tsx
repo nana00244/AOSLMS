@@ -1,3 +1,4 @@
+import { Resources } from './Resources';
 import type { SchemeRow } from './term';
 import type { Context } from './model';
 import { planSkills } from './weeklyPlan';
@@ -168,18 +169,7 @@ function LessonSheet({ lesson, school }: { lesson: Lesson; school: string }) {
           ))}
         </>
       )}
-      {!!lesson.resources.length && <h3>Resources</h3>}
-      {lesson.resources.map((r, i) => (
-        <p key={i}>
-          {/^https:\/\//i.test(r.url) ? (
-            <a href={r.url}>
-              {r.title} · {r.url}
-            </a>
-          ) : (
-            r.title
-          )}
-        </p>
-      ))}
+      {original && <Resources lesson={lesson} />}
       <h3>Assessment</h3>
       <ol>
         {lesson.questions.map((q) => (

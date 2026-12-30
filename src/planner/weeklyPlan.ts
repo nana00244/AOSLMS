@@ -1,3 +1,5 @@
+import { chartLesson, chartOverview } from './chartLesson';
+import { enrichDay } from './teachingAids';
 import { curriculumSources } from '../learningHub/sources';
 import { skillById, type Skill } from '../recovery/content';
 import { suggestQuestions } from './paper';
@@ -22,18 +24,18 @@ export function titleFor(lesson: Lesson) {
 }
 
 export function diagramFor(skill: Skill, terms: string): Visual {
-  const text = (skill.objective + ' ' + skill.sub_strand).toLowerCase();
+  const text = (skill.objective || skill.sub_strand).toLowerCase();
   const match = (pattern: RegExp) => pattern.test(text);
   let kind: Visual['kind'] = 'Concept map';
   if (skill.subject === 'Computing') {
     if (match(/\bram\b|\brom\b/)) kind = 'Computer memory';
-    else if (match(/keyboard|typing|type short|word processing/)) kind = 'Keyboard';
+    else if (match(/keyboard|typing|type short/)) kind = 'Keyboard';
     else if (match(/parts of a computer|computer system|input devices|output devices|hardware/))
       kind = 'Computer';
   } else if (skill.subject === 'Mathematics') {
     if (match(/fraction|percent|decimal|equivalent parts/)) kind = 'Fraction strips';
     else if (match(/clock|tell time|measure time|telling time/)) kind = 'Clock';
-    else if (match(/number line|count|integers|whole number|addit|subtract/)) kind = 'Number line';
+    else if (match(/number line|integers|whole number|addit|subtract/)) kind = 'Number line';
     else if (match(/2d shapes|2-d shapes|triangle|rectangle|plane shape/)) kind = 'Shapes';
   } else if (skill.subject === 'Science') {
     if (match(/plant|leaf|roots|seedling/)) kind = 'Plant';
@@ -42,6 +44,8 @@ export function diagramFor(skill: Skill, terms: string): Visual {
   else if (match(/colours|primary colour|colour wheel/)) kind = 'Colour wheel';
   else if (match(/story|stories|narrative|retell/)) kind = 'Story sequence';
   const captions: Record<Visual['kind'], string> = {
+    'Worked steps': 'Explain the link between the question, the reasoning and the result.',
+    'Data chart': 'Compare the categories using the scale shown.',
     'Concept map': 'Connect these key words to the lesson. Give an example for each branch.',
     Keyboard: 'Place your fingers on the highlighted home row. Find F and J, then try a word.',
     'Computer memory':
@@ -62,8 +66,88 @@ export function diagramFor(skill: Skill, terms: string): Visual {
   return { kind, terms, caption: captions[kind] };
 }
 
-function links(skill: Skill): Lesson['resources'] {
-  const level = 'B' + skill.code.match(/\d+/)?.[0];
+// Match a teaching activity to the indicator before falling back to its supporting texts.
+const activities: Record<string, [RegExp, string, string][]> = {
+  Computing: [
+    [
+      /keyboard|typing|type short/i,
+      'TypingClub · Practise keyboard skills',
+      'https://www.typingclub.com/',
+    ],
+    [
+      /safety|online risks|cyber|password/i,
+      'LearnFree · Internet safety',
+      'https://www.learnfree.org/series/internet-safety',
+    ],
+    [
+      /\bram\b|\brom\b|computer system|hardware|devices|parts of a computer/i,
+      'LearnFree · Computer parts and memory',
+      'https://www.learnfree.org/series/computer-basics',
+    ],
+  ],
+  'English Language': [
+    [
+      /family/i,
+      'British Council · Family vocabulary game',
+      'https://learnenglishkids.britishcouncil.org/grammar-vocabulary/word-games/family',
+    ],
+    [
+      /grammar|nouns?|verbs?|adjectives?|adverbs?|prepositions?|tense|pronouns?/i,
+      'British Council · Grammar exercises',
+      'https://learnenglishkids.britishcouncil.org/grammar-vocabulary/grammar-practice',
+    ],
+  ],
+  Science: [
+    [
+      /water cycle|evaporation|condensation/i,
+      'USGS · Explore the water cycle',
+      'https://www.usgs.gov/special-topics/water-science-school/science/water-cycle',
+    ],
+    [
+      /plants?|leaves|roots|seedling/i,
+      'Science Learning Hub · What is a plant?',
+      'https://www.sciencelearn.org.nz/resources/1102-what-is-a-plant',
+    ],
+  ],
+  Mathematics: [
+    [
+      /bar (graph|chart)|many-to-one correspondence/i,
+      'Math is Fun · Reading bar graphs',
+      'https://www.mathsisfun.com/data/bar-graphs.html',
+    ],
+    [
+      /line (graph|chart)/i,
+      'Math is Fun · Line graphs',
+      'https://www.mathsisfun.com/data/line-graphs.html',
+    ],
+    [
+      /pie (graph|chart)/i,
+      'Math is Fun · Pie charts',
+      'https://www.mathsisfun.com/data/pie-charts.html',
+    ],
+    [/\bmean\b|average/i, 'Math is Fun · Finding the mean', 'https://www.mathsisfun.com/mean.html'],
+    [/percent/i, 'Math is Fun · Percentages', 'https://www.mathsisfun.com/percentage.html'],
+    [/fraction/i, 'Math is Fun · Explore fractions', 'https://www.mathsisfun.com/fractions.html'],
+    [
+      /number line|integers/i,
+      'Math is Fun · Number lines',
+      'https://www.mathsisfun.com/number-line.html',
+    ],
+    [
+      /clock|tell time|measure time/i,
+      'Math is Fun · Read a clock',
+      'https://www.mathsisfun.com/time-clocks.html',
+    ],
+    [
+      /algebra|linear equation/i,
+      'Math is Fun · Introduction to algebra',
+      'https://www.mathsisfun.com/algebra/introduction.html',
+    ],
+  ],
+};
+
+function curriculum(skill: Skill) {
+  const level = /^B[1-9]$/.test(skill.level) ? skill.level : 'B' + skill.code.match(/\d+/)?.[0];
   const source =
     curriculumSources.find(
       (r) =>
@@ -72,25 +156,43 @@ function links(skill: Skill): Lesson['resources'] {
         r.url.startsWith('https://nacca.gov.gh/') &&
         r.url.endsWith('.pdf'),
     ) ?? curriculumSources[0];
-  const resources = [
-    {
-      title: source.title,
-      url:
-        source.url +
-        (source.url.endsWith('.pdf') && skill.source_page ? '#page=' + skill.source_page : ''),
-    },
+  return {
+    title:
+      source.title +
+      (skill.source_page && source.url.endsWith('.pdf') ? ' · p. ' + skill.source_page : ''),
+    url:
+      source.url +
+      (source.url.endsWith('.pdf') && skill.source_page ? '#page=' + skill.source_page : ''),
+  };
+}
+export function suggestedLinks(skills: Skill[]): Lesson['resources'] {
+  const site =
+    globalThis.location?.protocol === 'https:'
+      ? location.origin
+      : 'https://aoslms-liard.vercel.app';
+  const lessons = skills.map((s) => ({
+    title: 'Learning Hub · ' + s.code + ' · ' + (s.objective || s.sub_strand).slice(0, 132),
+    url: site + '/#/learning-hub?lesson=' + encodeURIComponent(s.id),
+  }));
+  const topics = skills.map((s) =>
+    (activities[s.subject] ?? [])
+      .filter(([pattern]) => pattern.test(s.objective || s.sub_strand))
+      .map(([, title, url]) => ({ title, url })),
+  );
+  const all = [
+    ...topics.flatMap((t) => t.slice(0, 1)),
+    ...lessons,
+    ...skills.map(curriculum),
+    ...topics.flatMap((t) => t.slice(1)),
   ];
-  if (!skill.paperOnly) {
-    const site =
-      globalThis.location?.protocol === 'https:'
-        ? location.origin
-        : 'https://aoslms-liard.vercel.app';
-    resources.push({
-      title: 'Learning Hub · ' + skill.code + ' · ' + skill.sub_strand.slice(0, 135),
-      url: site + '/#/learning-hub?lesson=' + encodeURIComponent(skill.id),
-    });
-  } else resources.push({ title: curriculumSources[1].title, url: curriculumSources[1].url });
-  return resources;
+  return [...new Map(all.map((r) => [r.url, r])).values()].slice(0, 12);
+}
+export function restoreLinks(lesson: Lesson) {
+  const saved = lesson.resources.filter((r) => r.title.trim() || r.url.trim());
+  const needed = suggestedLinks(planSkills(lesson)).filter(
+    (r) => !saved.some((old) => old.url.trim() === r.url),
+  );
+  return [...saved, ...needed].slice(0, 12);
 }
 
 export function createWeek(ctx: Context, slots: Skill[], week: number, date: string): Lesson {
@@ -100,7 +202,11 @@ export function createWeek(ctx: Context, slots: Skill[], week: number, date: str
   const plans = skills.map((skill) => {
     const count = slots.filter((s) => s.id === skill.id).length;
     const notes = scheduleNotes(skill, draftNotes(skill), count);
-    notes.days[0].visual = diagramFor(skill, notes.keywords);
+    notes.days.forEach((day, i) => enrichDay(skill, day, i, diagramFor(skill, notes.keywords)));
+    if (skill.subject === 'Mathematics' && !/\bmean\b/i.test(skill.objective || '')) {
+      for (const day of notes.days) if (day.visual?.chart) chartLesson(day, day.visual.chart);
+      chartOverview(notes);
+    }
     return { skill, notes };
   });
   const queue = new Map(plans.map(({ skill, notes }) => [skill.id, [...notes.days]]));
@@ -130,7 +236,7 @@ export function createWeek(ctx: Context, slots: Skill[], week: number, date: str
     minutes: 60,
     skillId: slots[0].id,
     notes,
-    resources: [...new Map(skills.flatMap(links).map((r) => [r.url, r])).values()],
+    resources: suggestedLinks(skills),
     questions: [...new Map(skills.flatMap(suggestQuestions).map((q) => [q.id, q])).values()],
   };
 }

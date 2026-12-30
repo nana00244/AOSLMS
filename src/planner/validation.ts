@@ -61,6 +61,8 @@ const twoDayNotes = originalNotes.extend({
 export type TwoDayNotes = z.infer<typeof twoDayNotes>;
 export const diagrams = [
   'Concept map',
+  'Worked steps',
+  'Data chart',
   'Keyboard',
   'Fraction strips',
   'Number line',
@@ -79,19 +81,46 @@ const visual = z
     kind: z.enum(diagrams),
     caption: text,
     terms: text,
+    chart: z
+      .object({
+        type: z.enum(['Bar', 'Line', 'Pie']),
+        title: label,
+        series: z.array(label).min(1).max(2),
+        rows: z
+          .array(
+            z
+              .object({
+                name: label,
+                values: z.array(z.number().int().min(0).max(100000)).min(1).max(2),
+              })
+              .strict(),
+          )
+          .min(2)
+          .max(6),
+      })
+      .strict()
+      .refine(
+        (c) =>
+          (c.type === 'Bar' || c.series.length === 1) &&
+          c.rows.every((r) => r.values.length === c.series.length) &&
+          c.rows.some((r) => r.values.some((v) => v > 0)),
+      )
+      .optional(),
     photo: z
       .string()
       .max(60000)
       .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/)
       .optional(),
   })
-  .strict();
+  .strict()
+  .refine((v) => v.kind !== 'Data chart' || !!v.chart, 'Provide the chart data.');
 export type Visual = z.infer<typeof visual>;
 const day = originalNotes.omit({ objective: true, materials: true }).extend({
   focus: text,
   board: text,
   skillId: label.optional(),
   visual: visual.optional(),
+  example: z.object({ task: text, method: text, answer: text, practice: text }).strict().optional(),
   additions: z
     .array(z.object({ title: z.string().trim().max(200), body: text }).strict())
     .max(10)
@@ -269,9 +298,10 @@ export function ready(l: Lesson) {
     Object.values(common).every((v) => v.trim()) &&
     days.length > 0 &&
     days.every(
-      ({ visual, additions, ...fields }) =>
+      ({ visual, example, additions, ...fields }) =>
         Object.values(fields).every((v) => v.trim()) &&
-        (!visual || visual.caption.trim()) &&
+        (!example || Object.values(example).every((v) => v.trim())) &&
+        (!visual || (visual.caption.trim() && (visual.kind !== 'Data chart' || visual.chart))) &&
         (!additions || additions.every((a) => a.title.trim() && a.body.trim())),
     )
   );

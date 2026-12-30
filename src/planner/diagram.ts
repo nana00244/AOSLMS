@@ -1,7 +1,7 @@
-import type { Visual } from './validation';
+import type { Day, Visual } from './validation';
 
 // Draw at twice the Word display size. The same PNG is embedded in both exports.
-export function diagram({ kind, terms, photo }: Visual) {
+export function diagram({ kind, terms, photo, chart }: Visual, example?: Day['example']) {
   if (photo) return photo;
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
@@ -51,6 +51,148 @@ export function diagram({ kind, terms, photo }: Visual) {
       line(w, h, w - 26 * Math.cos(a + offset), h - 26 * Math.sin(a + offset), blue, 7);
   }
   switch (kind) {
+    case 'Data chart': {
+      if (!chart) break;
+      const { rows, series, type, title } = chart;
+      const inks = [blue, mint, '#a45316', '#7444a2', '#a42b59', navy];
+      label(title, 600, 40, 36, navy, 1110);
+      if (type === 'Pie') {
+        const total = rows.reduce((a, r) => a + r.values[0], 0);
+        let start = -Math.PI / 2;
+        rows.forEach(({ name, values }, i) => {
+          const end = start + (2 * Math.PI * values[0]) / total;
+          c.beginPath();
+          c.moveTo(345, 266);
+          c.arc(345, 266, 185, start, end);
+          c.closePath();
+          c.fillStyle = inks[i];
+          c.fill();
+          c.strokeStyle = 'white';
+          c.lineWidth = 4;
+          c.stroke();
+          start = end;
+          const y = 270 + (i - (rows.length - 1) / 2) * 56;
+          rect(658, y - 16, 32, 32, inks[i], 6);
+          label(
+            name + ' · ' + values[0] + ' (' + Number(((100 * values[0]) / total).toFixed(1)) + '%)',
+            920,
+            y,
+            30,
+            navy,
+            420,
+          );
+        });
+        break;
+      }
+      series.forEach((name, i) => {
+        const x = 600 + (i - (series.length - 1) / 2) * 395;
+        rect(x - 145, 77, 28, 28, inks[i], 4);
+        label(name, x + 20, 92, 27, navy, 283);
+      });
+      const max = Math.max(...rows.flatMap((r) => r.values));
+      const step = Math.max(1, Math.ceil(max / 6));
+      const top = Math.ceil(max / step) * step;
+      const y = (v: number) => 405 - (251 * v) / top;
+      for (let v = 0; v <= top; v += step) {
+        line(94, y(v), 1150, y(v), v ? '#c0d1e0' : navy, 3);
+        label(String(v), 51, y(v), 26, navy, 76);
+      }
+      const spacing = 1040 / rows.length;
+      const width = Math.min(112, (spacing - 50) / series.length);
+      rows.forEach(({ name, values }, i) => {
+        const center = 100 + spacing * (i + 0.5);
+        label(name, center, 443, 29, navy, spacing - 10);
+        values.forEach((v, j) => {
+          const x = center + (j - (series.length - 1) / 2) * (width + 6);
+          if (type === 'Line') {
+            if (i) line(x - spacing, y(rows[i - 1].values[0]), x, y(v), blue, 7);
+            circle(x, y(v), 11, blue);
+          } else rect(x - width / 2, y(v), width, 405 - y(v), inks[j], 3);
+          label(String(v), x, y(v) - 23, 27, navy, width);
+        });
+      });
+      break;
+    }
+    case 'Worked steps': {
+      if (!example) break;
+      const lines = example.task.split('\n');
+      const choices = lines.at(-1)?.split(/\s{3}[B-F]\. /);
+      if (
+        choices &&
+        choices.length >= 2 &&
+        choices.length <= 4 &&
+        choices.every((c) => c.length < 48) &&
+        (lines.at(-2)?.length || 0) < 100
+      ) {
+        const width = 1140 / choices.length;
+        rect(35, 32, 1130, 130, navy, 24);
+        const prompt = lines.at(-2) || '';
+        const cut = prompt.length > 53 ? prompt.lastIndexOf(' ', 55) : -1;
+        if (cut > 0) {
+          label(prompt.slice(0, cut), 600, 77, 34, paper, 1060);
+          label(prompt.slice(cut + 1), 600, 119, 34, paper, 1060);
+        } else label(prompt, 600, 97, 35, paper, 1060);
+        line(600, 162, 600, 210);
+        line(30 + width / 2, 210, 1170 - width / 2, 210);
+        choices.forEach((part, j) => {
+          const x = 30 + (j + 0.5) * width;
+          const value = part.replace(/^A\. /, '');
+          const matches = value === example.answer;
+          arrow(x, 210, x, 265);
+          rect(x - width / 2 + 9, 275, width - 18, 164, matches ? mint : sky);
+          label(
+            String.fromCharCode(65 + j) + (matches ? ' · Match' : ''),
+            x,
+            311,
+            28,
+            matches ? paper : blue,
+            width - 34,
+          );
+          const split =
+            value.length > 17 ? value.lastIndexOf(' ', Math.ceil(value.length / 2) + 4) : -1;
+          if (split > 0) {
+            label(value.slice(0, split), x, 363, 28, matches ? paper : navy, width - 36);
+            label(value.slice(split + 1), x, 399, 28, matches ? paper : navy, width - 36);
+          } else label(value, x, 375, 30, matches ? paper : navy, width - 36);
+        });
+        break;
+      }
+      const steps = [
+        example.task
+          .split('\n')
+          .reverse()
+          .find((line) => !/^A\. /.test(line)) || example.task,
+        example.method,
+        example.answer,
+      ];
+      steps.forEach((step, i) => {
+        const y = 79 + i * 160;
+        const color = [blue, navy, mint][i];
+        rect(26, y - 59, 1148, 118, '#e4eef6', 18);
+        rect(26, y - 59, 224, 118, color, 18);
+        label(['Question', 'Reasoning', 'Result'][i], 138, y, 30, 'white', 211);
+        if (i < 2) arrow(138, y + 60, 138, y + 96);
+        const lines: string[] = [];
+        let size = 32;
+        for (; size >= 22; size -= 2) {
+          lines.length = 0;
+          c.font = 'bold ' + size + 'px Arial, sans-serif';
+          for (const word of step.trim().split(/\s+/)) {
+            const last = lines.at(-1);
+            if (last && c.measureText(last + ' ' + word).width <= 880)
+              lines[lines.length - 1] += ' ' + word;
+            else lines.push(word);
+          }
+          if (lines.length * (size + 4) <= 114) break;
+        }
+        const visible = lines.slice(0, 4);
+        if (lines.length > 4) visible[3] += '…';
+        visible.forEach((part, j) =>
+          label(part, 712, y + (j - (visible.length - 1) / 2) * (size + 4), size, navy, 876),
+        );
+      });
+      break;
+    }
     case 'Keyboard':
       rect(67, 38, 1066, 404, navy, 30);
       for (const [row, keys] of ['QWERTYUIOP', 'ASDFGHJKL;', 'ZXCVBNM'].entries()) {
@@ -207,6 +349,17 @@ export function diagram({ kind, terms, photo }: Visual) {
         .filter(Boolean)
         .slice(0, 5);
       const outer = words.slice(1);
+      if (outer.length === 2) {
+        [0, 1].forEach((i) => {
+          const x = 300 + 600 * i;
+          arrow(600, 168, x, 290);
+          rect(x - 250, 302, 500, 114, sky, 22);
+          label(outer[i], x, 359, 36, navy, 455);
+        });
+        rect(335, 40, 530, 122, navy, 24);
+        label(words[0], 600, 101, 42, paper, 476);
+        break;
+      }
       while (outer.length < 3) outer.push(['Example', 'Meaning', 'Connection'][outer.length]);
       outer.forEach((t, i) => {
         const x = i % 2 ? 969 : 231,

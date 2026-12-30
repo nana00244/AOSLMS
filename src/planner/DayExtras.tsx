@@ -18,12 +18,12 @@ export function DayExtras({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, warn] = useState('');
-  const { visual, additions = [] } = day;
+  const { visual, example, additions = [] } = day;
   const latest = useRef(change);
   latest.current = change;
   const src = useMemo(
-    () => (visual ? diagram(visual) : undefined),
-    [visual?.kind, visual?.terms, visual?.photo],
+    () => (visual ? diagram(visual, example) : undefined),
+    [visual?.kind, visual?.terms, visual?.photo, visual?.chart, example],
   );
   const label = 'Day ' + number + ' ';
   const fallback = () => diagramFor(skill, skill.sub_strand + ', ' + skill.strand);
@@ -32,6 +32,71 @@ export function DayExtras({
   }
   return (
     <>
+      {example && (
+        <div className="tp-example">
+          <h4>Worked example</h4>
+          <table className="lesson-info">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Class demonstration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  ['task', 'Question'],
+                  ['method', 'Reasoning'],
+                  ['answer', 'Result'],
+                  ['practice', 'Try it'],
+                ] as const
+              ).map(([key, title]) => (
+                <tr key={key}>
+                  <th scope="row">{title}</th>
+                  <td>
+                    {change ? (
+                      <textarea
+                        aria-label={label + 'example ' + key}
+                        maxLength={4000}
+                        value={example[key]}
+                        rows={Math.max(2, Math.ceil(example[key].length / 60))}
+                        onChange={(e) => change({ example: { ...example, [key]: e.target.value } })}
+                      />
+                    ) : (
+                      example[key]
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {visual?.kind === 'Data chart' && !visual.photo && visual.chart && (
+        <div className="tp-chart">
+          <h4>{visual.chart.title} · Sample data</h4>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                {visual.chart.series.map((name) => (
+                  <th key={name}>{name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visual.chart.rows.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row">{row.name}</th>
+                  {row.values.map((value, i) => (
+                    <td key={i}>{value}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {visual && (
         <figure className="tp-aid">
           <img src={src} alt={visual.caption || visual.kind} />
@@ -58,9 +123,15 @@ export function DayExtras({
               >
                 <option value="">No image</option>
                 {visual?.photo && <option value="Photo">Uploaded image</option>}
-                {diagrams.map((kind) => (
-                  <option key={kind}>{kind}</option>
-                ))}
+                {diagrams
+                  .filter(
+                    (kind) =>
+                      (kind !== 'Worked steps' || !!example) &&
+                      (kind !== 'Data chart' || !!visual?.chart),
+                  )
+                  .map((kind) => (
+                    <option key={kind}>{kind}</option>
+                  ))}
               </select>
             </label>
             <label>

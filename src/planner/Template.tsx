@@ -1,3 +1,4 @@
+import { Resources } from './Resources';
 import { DayExtras } from './DayExtras';
 import { planSkills } from './weeklyPlan';
 import { useState, type ReactNode } from 'react';
@@ -126,7 +127,7 @@ export function Template({
   }
   function dayField(
     d: number,
-    k: Exclude<keyof Day, 'visual' | 'additions' | 'skillId'>,
+    k: Exclude<keyof Day, 'example' | 'visual' | 'additions' | 'skillId'>,
     label: string,
     render?: (s: string) => ReactNode,
   ) {
@@ -215,6 +216,7 @@ export function Template({
         <p>
           <strong>Focus</strong> · {field('focus', 'Focus')}
         </p>
+        <Resources lesson={lesson} />
         <h3>1. Lesson information</h3>
         <table className="lesson-info">
           <thead>
@@ -254,6 +256,21 @@ export function Template({
               DAY {d + 1} · {multi && daySkill(d).code + ' · '}
               {title.toUpperCase()}
             </h4>
+            <DayExtras
+              key={d}
+              number={d + 1}
+              day={days[d]}
+              skill={daySkill(d)}
+              change={
+                edit
+                  ? (patch) =>
+                      edit({
+                        ...notes,
+                        days: days.map((day, i) => (i === d ? { ...day, ...patch } : day)),
+                      })
+                  : undefined
+              }
+            />
             <table className="lesson-phases">
               <thead>
                 <tr>
@@ -280,21 +297,6 @@ export function Template({
                 </tr>
               </tbody>
             </table>
-            <DayExtras
-              key={d}
-              number={d + 1}
-              day={days[d]}
-              skill={daySkill(d)}
-              change={
-                edit
-                  ? (patch) =>
-                      edit({
-                        ...notes,
-                        days: days.map((day, i) => (i === d ? { ...day, ...patch } : day)),
-                      })
-                  : undefined
-              }
-            />
           </div>
         ))}
         <h3 className="lesson-chapter">3. BOARD SUMMARY</h3>

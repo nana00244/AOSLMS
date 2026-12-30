@@ -1,3 +1,4 @@
+import { Resources } from './Resources';
 import { History, SubmitTerm, type Decision } from './TermReview';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, Save } from 'lucide-react';
@@ -309,6 +310,20 @@ export function TermPlanner({
                   </strong>
                   {lesson && (
                     <p>{'topic' in lesson.notes ? lesson.notes.focus : lesson.notes.objective}</p>
+                  )}
+                  {lesson && 'days' in lesson.notes && (
+                    <details>
+                      <summary>Examples and resources</summary>
+                      {lesson.notes.days.map(
+                        (d, i) =>
+                          d.example && (
+                            <p key={i}>
+                              <strong>Day {i + 1}</strong> · {d.example.task}
+                            </p>
+                          ),
+                      )}
+                      <Resources lesson={lesson} />
+                    </details>
                   )}
                   {!row.plan && teaches(w) && (
                     <small>

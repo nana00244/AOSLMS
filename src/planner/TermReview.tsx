@@ -112,11 +112,12 @@ function ReviewLesson({ plan, school }: { plan: Plan; school: string }) {
               </p>
             ))
           )}
-          {plan.resources.map((r, i) => (
-            <a key={i} href={r.url} target="_blank" rel="noreferrer">
-              {r.title}
-            </a>
-          ))}
+          {!('topic' in notes) &&
+            plan.resources.map((r, i) => (
+              <a key={i} href={r.url} target="_blank" rel="noreferrer">
+                {r.title}
+              </a>
+            ))}
           <h3>Assessment and marking guide</h3>
           {plan.questions.map((q, i) => (
             <div key={q.id}>

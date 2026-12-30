@@ -1,4 +1,4 @@
-import { createWeek } from './weeklyPlan';
+import { createWeek, restoreLinks } from './weeklyPlan';
 import type { Plan } from './types';
 import { createLesson, coverage } from './model';
 import { lessonSchema, ready } from './validation';
@@ -164,6 +164,8 @@ it('prepares one to five complete periods across the indicator bank', () => {
         n.days.length !== (plan === single ? 1 : 5) ||
         !lessonSchema.safeParse(plan).success ||
         !ready(plan) ||
+        !plan.resources.some((r) => r.url.endsWith('lesson=' + encodeURIComponent(skill.id))) ||
+        n.days.some((d) => !d.example || !d.visual || !d.example.answer.trim()) ||
         new Set(n.days.map((d) => d.teaching)).size !== n.days.length ||
         n.days.some(
           (d) =>
@@ -214,11 +216,40 @@ it('advances repeated indicators in their scheduled slots and counts each once',
   expect(ready(week)).toBe(true);
   expect(notes.days.map((d) => d.skillId)).toEqual([a.id, b.id, a.id, b.id, a.id]);
   expect(notes.days[2]).not.toEqual(notes.days[0]);
-  expect(notes.days.filter((d) => d.visual)).toHaveLength(2);
+  expect(notes.days.filter((d) => d.visual)).toHaveLength(5);
   expect(coverage([{ ...week, status: 'taught' } as Plan])).toEqual({
     planned: 2,
     taught: 2,
     percent: 100,
   });
   expect(new Set(week.resources.map((r) => r.url)).size).toBe(week.resources.length);
+});
+
+it('keeps data, worked answers and visual types together for the selected graph indicator', () => {
+  const skill = skills.find((s) => s.subject === math && s.code === 'B8.4.1.1.3')!;
+  const lesson = createLesson(
+    { classId: skill.level, year: '2026/2027', subject: math, term: 1 },
+    skill,
+    1,
+    '2026-09-08',
+    3,
+  );
+  const n = lesson.notes;
+  if (!('days' in n)) throw Error('Expected full lesson');
+  expect(n.days.map((d) => d.visual?.chart?.type)).toEqual(['Bar', 'Pie', 'Line']);
+  expect(n.days[0].example?.answer).toContain('8 − 4 = 4');
+  expect(n.days[0].board).toContain('English | 4');
+  expect(n.days[1].example?.answer).toContain('135°');
+  expect(n.days[1].teaching).toContain('360°');
+  expect(n.days[2].teaching).toContain('millimetres');
+  expect(n.days[2].visual?.chart?.rows.map((row) => row.values[0])).toEqual([4, 8, 6, 12]);
+  const custom = { url: 'https://example.org/teacher', title: 'My notes' };
+  const links = restoreLinks({
+    ...lesson,
+    resources: [custom, lesson.resources[0], { title: '', url: '' }],
+  });
+  expect(links).toEqual([custom, ...lesson.resources]);
+  expect(links.some((l) => l.url.endsWith('/data/pie-charts.html'))).toBe(true);
+  n.days[0].visual!.chart!.rows[0].values = [];
+  expect(lessonSchema.safeParse(lesson).success).toBe(false);
 });
