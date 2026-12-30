@@ -1,3 +1,5 @@
+import { createWeek, titleFor } from './weeklyPlan';
+import { indicatorIds } from './types';
 import { useState } from 'react';
 import { ArrowLeft, Plus, ChevronRight, Lightbulb, BookOpenCheck } from 'lucide-react';
 import { Button } from '../components/ui';
@@ -51,10 +53,22 @@ export function Schedule({
   const levels = [...new Set(options.map((s) => s.level))].sort(compareHubLevels);
   const [level, select] = useState(() => defaultLevel(ctx.classId, levels));
   const [query, search] = useState('');
-  const [chosen, choose] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [separate, setSeparate] = useState(false);
+  const [slots, setSlots] = useState<string[]>([]);
+  const combined = chosen.length > 1 && chosen.length <= 5 && !separate;
+  function choose(next: string[]) {
+    setChosen(next);
+    const retained = slots.filter((id) => next.includes(id));
+    const missing = next.filter((id) => !retained.includes(id));
+    const updated = [...retained, ...missing];
+    setSlots(updated.length <= 5 ? updated : next.slice(0, 5));
+  }
+  const missing = chosen.filter((id) => !slots.includes(id));
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [week, setWeek] = useState(() => nextSlot(plans).week);
   const [date, setDate] = useState(() => nextSlot(plans).date);
+  const lastWeek = combined ? week : week + chosen.length - 1;
   const available = options.filter(
     (s) =>
       s.level === level &&
@@ -63,9 +77,14 @@ export function Schedule({
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
-  const used = new Set(plans.map((p) => p.skillId));
+  const used = new Set(plans.flatMap(indicatorIds));
   const valid =
-    Number.isInteger(week) && week > 0 && !!date && chosen.length > 0 && week + chosen.length <= 53;
+    Number.isInteger(week) &&
+    week > 0 &&
+    !!date &&
+    chosen.length > 0 &&
+    lastWeek <= 52 &&
+    (!combined || !missing.length);
   return (
     <div className="tp-stack">
       <div>
@@ -128,10 +147,7 @@ export function Schedule({
           })}
           {!available.length && <p>No matching indicators at this level.</p>}
         </div>
-        <p>
-          Select one indicator for a lesson, or up to 12 in teaching order for consecutive weeks.
-          Suggested dates are editable.
-        </p>
+        <p>Choose up to five indicators for one week, or up to twelve for consecutive weeks.</p>
         <div className="tp-grid">
           <label>
             Starting week
@@ -153,53 +169,140 @@ export function Schedule({
             />
           </label>
         </div>
-        {chosen.map((id, i) => (
-          <div className="tp-row tp-line" key={id}>
-            <span>
-              <b>
-                Week {week + i} · {date && addDays(date, i * 7)}
-              </b>
-              <br />
-              {skillTitle(id)}
-            </span>
-            <PeriodCount
-              value={counts[id] ?? 2}
-              change={(n) => setCounts({ ...counts, [id]: n })}
-            />
-            <Button variant="ghost" onClick={() => choose(chosen.filter((s) => s !== id))}>
-              Remove
-            </Button>
+
+        {chosen.length > 1 && chosen.length <= 5 && (
+          <label>
+            Plan layout
+            <select
+              value={separate ? 'separate' : 'combined'}
+              onChange={(e) => setSeparate(e.target.value === 'separate')}
+            >
+              <option value="combined">One weekly plan</option>
+              <option value="separate">Separate weeks</option>
+            </select>
+          </label>
+        )}
+        {chosen.length > 5 && (
+          <p>More than five indicators will be scheduled in consecutive weeks.</p>
+        )}
+        {combined ? (
+          <div className="tp-stack">
+            <div className="tp-row">
+              <h3>Week {week} · Arrange periods</h3>
+              <label>
+                Number of periods
+                <select
+                  value={slots.length}
+                  onChange={(e) =>
+                    setSlots(
+                      Array.from(
+                        { length: Number(e.target.value) },
+                        (_, i) => slots[i] ?? chosen[i % chosen.length],
+                      ),
+                    )
+                  }
+                >
+                  {[2, 3, 4, 5]
+                    .filter((n) => n >= chosen.length)
+                    .map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            <p>
+              Use each selected indicator at least once. Repeat an indicator to continue it in
+              another period.
+            </p>
+            {slots.map((id, i) => (
+              <label key={i}>
+                Day {i + 1} or period {i + 1}
+                <select
+                  value={id}
+                  onChange={(e) => setSlots(slots.map((s, j) => (i === j ? e.target.value : s)))}
+                >
+                  {chosen.map((k) => {
+                    const skill = skillById.get(k)!;
+                    return (
+                      <option key={k} value={k}>
+                        {skill.code} · {skill.objective || skill.sub_strand}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            ))}
+            {!!missing.length && (
+              <p role="alert">
+                Assign a period to {missing.map((id) => skillById.get(id)?.code).join(', ')} or
+                clear the selection above.
+              </p>
+            )}
           </div>
-        ))}
+        ) : (
+          chosen.map((id, i) => (
+            <div className="tp-row tp-line" key={id}>
+              <span>
+                <b>
+                  Week {week + i} · {date && addDays(date, i * 7)}
+                </b>
+                <br />
+                {skillTitle(id)}
+              </span>
+              <PeriodCount
+                value={counts[id] ?? 2}
+                change={(n) => setCounts({ ...counts, [id]: n })}
+              />
+              <Button variant="ghost" onClick={() => choose(chosen.filter((s) => s !== id))}>
+                Remove
+              </Button>
+            </div>
+          ))
+        )}
         {chosen.length === 1 && (
           <small>
             Each period includes a starter, main activity, reflection and board summary.
           </small>
         )}
-        {chosen.length > 1 && (
+        {!combined && chosen.length > 1 && (
           <small>
             Each selected indicator becomes a saved draft with its own schedule, editable notes and
             assessment. No drafts will be submitted automatically.
           </small>
         )}
-        {week + chosen.length > 53 && <p role="alert">Select an earlier starting week.</p>}
+        {lastWeek > 52 && <p role="alert">Select an earlier starting week.</p>}
         <Button
           disabled={!valid}
           onClick={() =>
-            create(
-              chosen.map((id, i) =>
-                createLesson(
-                  ctx,
-                  skillById.get(id)!,
-                  week + i,
-                  addDays(date, 7 * i),
-                  counts[id] ?? 2,
-                ),
-              ),
-            )
+            combined
+              ? create([
+                  createWeek(
+                    ctx,
+                    slots.map((id) => skillById.get(id)!),
+                    week,
+                    date,
+                  ),
+                ])
+              : create(
+                  chosen.map((id, i) =>
+                    createLesson(
+                      ctx,
+                      skillById.get(id)!,
+                      week + i,
+                      addDays(date, 7 * i),
+                      counts[id] ?? 2,
+                    ),
+                  ),
+                )
           }
         >
-          {chosen.length > 1 ? 'Save ' + chosen.length + ' weekly drafts' : 'Prepare lesson'}
+          {combined
+            ? 'Prepare weekly plan'
+            : chosen.length > 1
+              ? 'Save ' + chosen.length + ' weekly drafts'
+              : 'Prepare lesson'}
         </Button>
       </section>
     </div>
@@ -224,7 +327,7 @@ export function Cards({
             <small>{p.date}</small>
           </span>
           <span>
-            <strong>{skillTitle(p.skillId)}</strong>
+            <strong>{titleFor(p)}</strong>
             <br />
             <small>
               {p.classId} · {p.subject} · {p.author} · {p.questions.length} questions
@@ -395,7 +498,7 @@ export function Exam({ plans, school, ctx }: { plans: Plan[]; school: string; ct
               )
             }
           />
-          Week {p.week} · {skillTitle(p.skillId)} · {p.questions.length} items
+          Week {p.week} · {titleFor(p)} · {p.questions.length} items
         </label>
       ))}
       {!!bank.length && (

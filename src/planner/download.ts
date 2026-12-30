@@ -1,7 +1,15 @@
 // Convert the read-only print surface, including unsaved edits, into native text and tables.
-type Line = { text: string; bold?: boolean; size?: number; center?: boolean; heading?: boolean };
+type Line = {
+  text: string;
+  link?: string;
+  bold?: boolean;
+  size?: number;
+  center?: boolean;
+  heading?: boolean;
+};
 type Grid = { widths: number[]; rows: Line[][][] };
-type Block = Line | Grid;
+type Picture = { image: string; width: number; height: number; alt: string };
+type Block = Line | Grid | Picture;
 const printable = (value: string) => value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 function paragraphs(node: Element, header = false): Line[] {
   const inner = Array.from(node.children).filter((n) => n.matches('b,p'));
@@ -36,6 +44,24 @@ function paragraphs(node: Element, header = false): Line[] {
 
 function blocks(root: HTMLElement): Block[] {
   return Array.from(root.children).flatMap<Block>((el) => {
+    if (el.matches('figure')) {
+      const img = el.querySelector('img');
+      if (!img || !img.naturalWidth) return [];
+      const ratio = Math.min(440 / img.naturalWidth, 230 / img.naturalHeight);
+      const alt = printable(img.alt);
+      return [
+        { image: img.src, alt, width: img.naturalWidth * ratio, height: img.naturalHeight * ratio },
+        { text: alt, center: true, size: 11 },
+      ];
+    }
+    const link = el.querySelector(':scope > a');
+    if (
+      link instanceof HTMLAnchorElement &&
+      link.protocol === 'https:' &&
+      !link.username &&
+      !link.password
+    )
+      return [{ text: printable(link.textContent), link: link.href }];
     if (el instanceof HTMLTableElement) {
       const rows = Array.from(el.rows, (row, i) =>
         Array.from(row.cells, (cell) => paragraphs(cell, i === 0)),
@@ -68,6 +94,8 @@ function shortRow(row: Line[][]) {
 async function word(content: Block[]) {
   const {
     Document,
+    ImageRun,
+    ExternalHyperlink,
     Packer,
     Paragraph,
     TextRun,
@@ -84,20 +112,45 @@ async function word(content: Block[]) {
       keepNext: p.heading,
       alignment: p.center ? AlignmentType.CENTER : AlignmentType.LEFT,
       spacing: { before: p.heading ? 180 : 0, after: p.heading ? 130 : 65, line: 300 },
-      children: p.text.split('\n').map(
-        (text, i) =>
-          new TextRun({
-            text,
-            break: i ? 1 : 0,
-            bold: p.bold,
-            size: 2 * (p.size ?? 12),
-            font: 'Arial',
-          }),
-      ),
+      children: p.link
+        ? [
+            new ExternalHyperlink({
+              link: p.link,
+              children: [new TextRun({ text: p.text, style: 'Hyperlink', size: 22 })],
+            }),
+          ]
+        : p.text.split('\n').map(
+            (text, i) =>
+              new TextRun({
+                text,
+                break: i ? 1 : 0,
+                bold: p.bold,
+                size: 2 * (p.size ?? 12),
+                font: 'Arial',
+              }),
+          ),
     });
   }
   const edge = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
   const children = content.map((b) => {
+    if ('image' in b) {
+      const data = Uint8Array.from(atob(b.image.split(',')[1]), (c) => c.charCodeAt(0));
+      return new Paragraph({
+        alignment: AlignmentType.CENTER,
+        keepNext: true,
+        children: [
+          new ImageRun({
+            data,
+            type: b.image.startsWith('data:image/jpeg') ? 'jpg' : 'png',
+            transformation: {
+              width: Math.round((b.width * 4) / 3),
+              height: Math.round((b.height * 4) / 3),
+            },
+            altText: { name: 'Lesson illustration', title: b.alt, description: b.alt },
+          }),
+        ],
+      });
+    }
     if (!('rows' in b)) return line(b);
     const columns = b.widths.map((w) => Math.round(w * 93.6));
     return new Table({
@@ -170,6 +223,8 @@ async function pdf(content: Block[]) {
     return {
       text,
       bold: p.bold,
+      link: p.link,
+      color: p.link ? '#164A83' : undefined,
       wordBreak: /\S{24}/.test(p.text) ? 'break-all' : 'normal',
       fontSize: p.size ?? 12,
       alignment: p.center ? 'center' : 'left',
@@ -183,7 +238,16 @@ async function pdf(content: Block[]) {
     defaultStyle: { fontSize: 12, lineHeight: 1.16 },
     pageBreakBefore: (node, ctx) =>
       node.headlineLevel === 1 && ctx.getFollowingNodesOnPage().length === 0,
-    content: content.map((b) => {
+    content: content.map((b): import('pdfmake/interfaces').Content => {
+      if ('image' in b)
+        return {
+          image: b.image,
+          headlineLevel: 1,
+          width: b.width,
+          height: b.height,
+          alignment: 'center',
+          margin: [0, 8, 0, 4],
+        };
       if (!('rows' in b)) return line(b);
       return {
         table: {
@@ -201,6 +265,7 @@ async function pdf(content: Block[]) {
 }
 
 export async function downloadPlan(article: HTMLElement, format: 'docx' | 'pdf', name: string) {
+  await Promise.all(Array.from(article.querySelectorAll('img'), (img) => img.decode()));
   const content = blocks(article);
   const blob = await (format === 'docx' ? word(content) : pdf(content));
   const link = document.createElement('a');

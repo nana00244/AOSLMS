@@ -62,3 +62,8 @@ export type Operation =
       feedback?: string;
       taughtOn?: string;
     };
+
+export function indicatorIds(lesson: Lesson) {
+  const days = 'days' in lesson.notes ? lesson.notes.days : [];
+  return [...new Set([lesson.skillId, ...days.map((day) => day.skillId ?? lesson.skillId)])];
+}

@@ -1,3 +1,4 @@
+import { planSkills } from './weeklyPlan';
 import { Template } from './Template';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Plus, Save, Send } from 'lucide-react';
@@ -35,7 +36,7 @@ export function Editor({
   change: (step: Step, feedback?: string, taughtOn?: string) => void;
   back: () => void;
   copy: (p: Plan) => void;
-  assign: (date: string) => void;
+  assign: (date: string, skillId: string) => void;
 }) {
   const [l, set] = useState(initial);
   const [feedback, comment] = useState('');
@@ -44,6 +45,11 @@ export function Editor({
   const [error, warn] = useState('');
   const [confirmed, check] = useState(false);
   const skill = skillById.get(l.skillId);
+  const skills = planSkills(l);
+  const practiceSkills = skills.filter((s) => !s.paperOnly);
+  const [practice, setPractice] = useState('');
+  const practiceSkill = practiceSkills.find((s) => s.id === practice) ?? practiceSkills[0];
+  const [bank, setBank] = useState('');
   const notes = l.notes;
   const mine = !plan || plan.owner === userId;
   const editable = mine && (!plan || plan.status === 'draft' || plan.status === 'returned');
@@ -103,13 +109,17 @@ export function Editor({
           <span className="tp-status">{plan ? stages[plan.status] : 'New draft'}</span>
         </div>
         <div>
-          <h2>
-            {skill.code} · {skill.sub_strand}
-          </h2>
-          <p>
-            {displayHubLevel(skill.level)} · {skill.strand}
-          </p>
-          {skill.content_standard && <p>{skill.content_standard}</p>}
+          {skills.map((skill) => (
+            <div key={skill.id}>
+              <h2>
+                {skill.code} · {skill.sub_strand}
+              </h2>
+              <p>
+                {displayHubLevel(skill.level)} · {skill.strand}
+              </p>
+              {skill.content_standard && <p>{skill.content_standard}</p>}
+            </div>
+          ))}
           <a href={source} target="_blank" rel="noreferrer">
             NaCCA curriculum ↗
           </a>
@@ -217,6 +227,12 @@ export function Editor({
             </Button>
           )}
         </div>
+        {editable && (
+          <small>
+            Use HTTPS links and images suitable for sharing with colleagues. Leave private pupil
+            information out.
+          </small>
+        )}
         {l.resources.map((r, i) =>
           editable ? (
             <div className="tp-fields" key={i}>
@@ -236,6 +252,11 @@ export function Editor({
                   />
                 </label>
               ))}
+              {/^https:\/\//i.test(r.url) && (
+                <a href={r.url} target="_blank" rel="noreferrer">
+                  Open resource ↗
+                </a>
+              )}
               <Button
                 variant="ghost"
                 onClick={() => patch({ resources: l.resources.filter((_, j) => j !== i) })}
@@ -253,11 +274,25 @@ export function Editor({
       </section>
       <section className="tp-panel tp-stack">
         {editable ? (
-          <Assessment
-            skill={skill}
-            questions={l.questions}
-            onChange={(questions) => patch({ questions })}
-          />
+          <>
+            {skills.length > 1 && (
+              <label>
+                Question bank indicator
+                <select value={bank || skill.id} onChange={(e) => setBank(e.target.value)}>
+                  {skills.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code} · {s.sub_strand}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <Assessment
+              skill={skills.find((s) => s.id === bank) ?? skill}
+              questions={l.questions}
+              onChange={(questions) => patch({ questions })}
+            />
+          </>
         ) : (
           <>
             <h2>Assessment and marking guide</h2>
@@ -369,14 +404,26 @@ export function Editor({
               </Button>
             </div>
           )}
-          {mine && !skill.paperOnly && (
+          {mine && practiceSkill && (
             <>
               <h3>Learning Hub practice</h3>
               <p>
-                Assign existing practice for {skill.code} to the whole class. The printed assessment
-                stays separate.
+                Assign existing practice for {practiceSkill.code} to the whole class. The printed
+                assessment stays separate.
               </p>
               <div className="tp-row">
+                {practiceSkills.length > 1 && (
+                  <label>
+                    Practice indicator
+                    <select value={practiceSkill.id} onChange={(e) => setPractice(e.target.value)}>
+                      {practiceSkills.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.code}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label>
                   Practice due
                   <input
@@ -386,7 +433,11 @@ export function Editor({
                     onChange={(e) => dueOn(e.target.value)}
                   />
                 </label>
-                <Button variant="secondary" disabled={due < today()} onClick={() => assign(due)}>
+                <Button
+                  variant="secondary"
+                  disabled={due < today()}
+                  onClick={() => assign(due, practiceSkill.id)}
+                >
                   Assign class practice
                 </Button>
               </div>

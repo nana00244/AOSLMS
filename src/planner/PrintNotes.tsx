@@ -1,3 +1,4 @@
+import { titleFor } from './weeklyPlan';
 import { weekly } from './schedule';
 import { Template } from './Template';
 import { useState, useRef } from 'react';
@@ -121,7 +122,13 @@ export function PrintNotes({
                 {!!lesson.resources.length && <h3>Resources</h3>}
                 {lesson.resources.map((r, i) => (
                   <p key={i}>
-                    {r.title} · {r.url}
+                    {/^https:\/\//i.test(r.url) ? (
+                      <a href={r.url}>
+                        {r.title} · {r.url}
+                      </a>
+                    ) : (
+                      r.title
+                    )}
                   </p>
                 ))}
                 <h3>Assessment</h3>
@@ -141,7 +148,7 @@ export function PrintNotes({
                     {'topic' in p.notes ? weekly(p.notes).days.length + ' × ' : ''}
                     {p.minutes} min · {stages[p.status]}
                   </h3>
-                  <b>{skillTitle(p.skillId)}</b>
+                  <b>{titleFor(p)}</b>
                   <p>{p.notes.objective}</p>
                   <p>Materials · {p.notes.materials}</p>
                   <p>

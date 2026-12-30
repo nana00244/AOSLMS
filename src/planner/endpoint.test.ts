@@ -127,6 +127,12 @@ it('prevents self approval, direct publishing, forged teacher subjects and unsaf
       })
     ).status,
   ).toBe(400);
+  if (!('days' in lesson.notes)) throw Error('Expected a weekly lesson');
+  const days = [lesson.notes.days[0], { ...lesson.notes.days[1], skillId: 'b7-science-matter' }];
+  expect(
+    (await send('teacher', { ...body, lesson: { ...lesson, notes: { ...lesson.notes, days } } }))
+      .status,
+  ).toBe(403);
   const p = await (await send('head', body)).json();
   expect((await change('head', p, 'share')).status).toBe(403);
   const submitted = await (await change('head', p, 'submit')).json();

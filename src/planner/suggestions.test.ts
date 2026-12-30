@@ -1,4 +1,6 @@
-import { createLesson } from './model';
+import { createWeek } from './weeklyPlan';
+import type { Plan } from './types';
+import { createLesson, coverage } from './model';
 import { lessonSchema, ready } from './validation';
 import { describe, it, expect } from 'vitest';
 import type { Student } from '../data';
@@ -196,4 +198,27 @@ it('keeps previously saved lessons readable and rejects invalid schedules', () =
     n.days[count - 1].board = ' ';
     expect(ready(lesson)).toBe(false);
   }
+});
+
+it('advances repeated indicators in their scheduled slots and counts each once', () => {
+  const a = skillById.get(skillId)!,
+    b = skillById.get('b7-math-fractions')!;
+  const week = createWeek(
+    { classId: 'JHS 1', subject: math, term: 1, year: '2026/2027' },
+    [a, b, a, b, a],
+    4,
+    '2026-10-05',
+  );
+  const { notes } = lessonSchema.parse(week);
+  if (!('days' in notes)) throw Error('Expected a weekly lesson');
+  expect(ready(week)).toBe(true);
+  expect(notes.days.map((d) => d.skillId)).toEqual([a.id, b.id, a.id, b.id, a.id]);
+  expect(notes.days[2]).not.toEqual(notes.days[0]);
+  expect(notes.days.filter((d) => d.visual)).toHaveLength(2);
+  expect(coverage([{ ...week, status: 'taught' } as Plan])).toEqual({
+    planned: 2,
+    taught: 2,
+    percent: 100,
+  });
+  expect(new Set(week.resources.map((r) => r.url)).size).toBe(week.resources.length);
 });

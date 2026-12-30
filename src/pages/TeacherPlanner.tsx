@@ -1,3 +1,4 @@
+import { titleFor } from '../planner/weeklyPlan';
 import { Weekly } from '../interventions/Weekly';
 import { PendingEvidence } from '../recovery/PendingEvidence';
 import { useEffect, useRef, useState } from 'react';
@@ -110,7 +111,7 @@ function Planner({ user }: { user: User }) {
     (p) =>
       p.shared &&
       p.subject === subject &&
-      [p.author, p.notes.objective, p.skillId, ...p.resources.map((r) => r.title)]
+      [p.author, p.notes.objective, titleFor(p), p.skillId, ...p.resources.map((r) => r.title)]
         .join(' ')
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
@@ -326,7 +327,7 @@ function Planner({ user }: { user: User }) {
                 ),
               );
             }}
-            assign={(date) =>
+            assign={(date, skillId) =>
               void run(async () => {
                 const lesson = editor.initial;
                 const studentIds = data.students
@@ -335,7 +336,7 @@ function Planner({ user }: { user: User }) {
                 if (!studentIds.length) throw Error('This class has no active learners.');
                 const clash = evidence?.hub.assignments.some(
                   (a) =>
-                    a.lessonId === lesson.skillId &&
+                    a.lessonId === skillId &&
                     a.classId === lesson.classId &&
                     (!a.studentIds.length || studentIds.every((id) => a.studentIds.includes(id))) &&
                     a.dueDate === date,
@@ -351,7 +352,7 @@ function Planner({ user }: { user: User }) {
                   'learning-hub',
                   {
                     action: 'assign',
-                    lessonId: lesson.skillId,
+                    lessonId: skillId,
                     classId: lesson.classId,
                     studentIds,
                     dueDate: date,

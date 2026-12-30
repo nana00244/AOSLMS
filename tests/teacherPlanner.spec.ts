@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { strFromU8, unzipSync } from 'fflate';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import { mockWorkspace } from './helpers/workspace';
 import { seed } from '../src/data';
 import { requestSchema } from '../src/planner/validation';
@@ -111,8 +111,8 @@ test('teacher approves a suggested skill, head reviews, then approved work power
   await expect(root.getByLabel('Teaching and learning materials')).not.toHaveValue('');
   await root.getByLabel('Extra support', { exact: true }).fill('Use folded strips.');
   await click('Add resource');
-  await root.getByLabel('Resource title').fill('Fractions');
-  await root.getByLabel('HTTPS link').fill('https://nacca.gov.gh/');
+  await root.getByLabel('Resource title').last().fill('Fractions');
+  await root.getByLabel('HTTPS link').last().fill('https://nacca.gov.gh/');
   await click('Print notes');
   await expect(page.locator('body')).toHaveAttribute('data-sheet', /Use folded strips/);
   await click('Save draft');
@@ -176,6 +176,7 @@ test('mobile scheme schedules multiple indicators and keeps them separate by ter
   const checkboxes = root.getByRole('checkbox');
   await checkboxes.nth(0).check();
   await checkboxes.nth(1).check();
+  await root.getByLabel('Plan layout').selectOption('separate');
   await root.getByLabel('Days or periods').nth(0).selectOption('1');
   await root.getByLabel('Days or periods').nth(1).selectOption('5');
   await root.getByLabel('First lesson date').fill('2026-10-05');
@@ -273,19 +274,7 @@ test('four English periods download as editable Word tables and searchable PDF w
     .fill('We describe a family together.\n\nPerson | Action\nMy sister | Reads a book');
   await root.getByLabel('Day 3 Extra support').fill('Build a sentence from two cards.');
   await root.getByLabel('Minutes per day').fill('45');
-  const files: Record<string, Buffer> = {};
-  for (const [name, ext] of [
-    ['Word', 'docx'],
-    ['PDF', 'pdf'],
-  ]) {
-    const pending = page.waitForEvent('download', { timeout: 45000 });
-    await click('Download ' + name);
-    const download = await pending;
-    expect(download.suggestedFilename()).toMatch(new RegExp('[.]' + ext + '$'));
-    const path = info.outputPath('English-4-periods.' + ext);
-    await download.saveAs(path);
-    files[ext] = await readFile(path);
-  }
+  const files = await downloadPlan(page, click, info, 'English-4-periods');
   const xml = strFromU8(unzipSync(files.docx)['word/document.xml']);
   expect(xml.match(/<w:tbl>/g)?.length).toBeGreaterThanOrEqual(8);
   expect(xml).toContain('<w:tblHeader');
@@ -319,4 +308,101 @@ test('four English periods download as editable Word tables and searchable PDF w
   await root.locator('.tp-list button').first().click();
   await expect(sheet.locator('.lesson-day')).toHaveCount(4);
   await expect(sheet).toContainText('We describe a family together.');
+});
+
+async function downloadPlan(
+  page: Page,
+  click: (name: string) => Promise<void>,
+  info: TestInfo,
+  filename: string,
+) {
+  const files: Record<string, Buffer> = {};
+  for (const [name, ext] of [
+    ['Word', 'docx'],
+    ['PDF', 'pdf'],
+  ]) {
+    const pending = page.waitForEvent('download', { timeout: 45000 });
+    await click('Download ' + name);
+    const download = await pending;
+    expect(download.suggestedFilename()).toMatch(new RegExp('[.]' + ext + '$'));
+    const path = info.outputPath(filename + '.' + ext);
+    await download.saveAs(path);
+    files[ext] = await readFile(path);
+  }
+  return files;
+}
+
+test('one weekly plan preserves the period order, teacher activities, images and links in both downloads', async ({
+  page,
+}, info) => {
+  test.setTimeout(150000);
+  const { root, click, records } = await school(page);
+  await root.getByRole('combobox', { name: 'Class', exact: true }).selectOption('Basic 4 - Blue');
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Computing');
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('Basic 4');
+  const a = 'B4.1.1.1.4',
+    b = 'B4.1.1.1.3';
+  for (const code of [a, b]) {
+    await root.getByLabel('Find an indicator').fill(code);
+    await root.getByRole('checkbox').first().check();
+  }
+  await root.getByLabel('Number of periods').selectOption('3');
+  await root.getByLabel('Day 2 or period 2').selectOption({ index: 0 });
+  await expect(root.getByRole('button', { name: 'Prepare weekly plan' })).toBeDisabled();
+  await root.getByLabel('Day 3 or period 3').selectOption({ index: 1 });
+  await click('Prepare weekly plan');
+  const days = root.locator('.lesson-day');
+  await expect(days).toHaveCount(3);
+  for (const [i, code] of [a, a, b].entries())
+    await expect(days.nth(i).locator('h4').first()).toContainText(code);
+  await expect(root.locator('.tp-aid img')).toHaveCount(2);
+  const picture = await root.locator('.tp-aid img').first().screenshot();
+  await click('Edit lesson notes');
+  await click('Add activity to day 1');
+  await root.getByLabel('Day 1 activity 1 title').fill('Partner challenge');
+  await root.getByLabel('Day 1 activity 1 notes').fill('Type a greeting and swap roles.');
+  await root.getByLabel('Day 1 image caption').fill('Locate the home row.');
+  await root
+    .getByLabel('Day 2 upload image')
+    .setInputFiles({ name: 'Practice keyboard.png', mimeType: 'image/png', buffer: picture });
+  await expect(root.getByLabel('Day 2 image caption')).toHaveValue('Practice keyboard');
+  await click('Save draft');
+  await root.locator('.tp-list button').first().click();
+  expect(records.size).toBe(1);
+  await expect(root.locator('.tp-aid img')).toHaveCount(3);
+  await expect(root.locator('.tp-addition')).toContainText('Type a greeting and swap roles.');
+  const files = await downloadPlan(page, click, info, 'Weekly-plan');
+  const word = unzipSync(files.docx),
+    xml = strFromU8(word['word/document.xml']);
+  expect(xml.match(/<w:drawing>/g)).toHaveLength(3);
+  const relationships = strFromU8(word['word/_rels/document.xml.rels']);
+  expect(relationships).toContain('https://nacca.gov.gh/');
+  expect(relationships).toContain('https://aoslms-liard.vercel.app/');
+  expect(xml).toContain('w:anchor="/learning-hub?lesson=nacca-computing-b4-1-1-1-4"');
+  expect(xml).toContain('w:anchor="/learning-hub?lesson=nacca-computing-b4-1-1-1-3"');
+  const pdf = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const loading = pdf.getDocument({ data: new Uint8Array(files.pdf) });
+  const doc = await loading.promise;
+  let text = '',
+    links: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const sheet = await doc.getPage(i);
+    text +=
+      (await sheet.getTextContent()).items.map((t) => ('str' in t ? t.str : '')).join(' ') + ' ';
+    links.push(...(await sheet.getAnnotations()).map((a) => a.url));
+  }
+  await loading.destroy();
+  expect(links.join(' ')).toContain('learning-hub');
+  for (const phrase of [
+    a,
+    b,
+    'Partner challenge',
+    'Type a greeting and swap roles.',
+    'Locate the home row.',
+    'Practice keyboard',
+  ]) {
+    expect(xml).toContain(phrase);
+    expect(text.replace(/\s+/g, ' ')).toContain(phrase);
+  }
 });

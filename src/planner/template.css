@@ -207,3 +207,33 @@
     box-decoration-break: clone;
   }
 }
+
+.lesson-template .tp-aid {
+  margin: 1.25em auto;
+  max-width: 44rem;
+  text-align: center;
+  break-inside: avoid;
+}
+.lesson-template .tp-aid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 20rem;
+  object-fit: contain;
+}
+.lesson-template .tp-aid figcaption {
+  margin-top: 0.5em;
+  font-size: 0.94em;
+  line-height: 1.45;
+}
+.lesson-template .tp-aid-editor {
+  padding: 1em 0;
+}
+.tp .tp-aid-editor input[type='file'] {
+  max-width: 100%;
+}
+@media print {
+  .tp-document .lesson-template .tp-aid img {
+    max-height: 3in;
+  }
+}

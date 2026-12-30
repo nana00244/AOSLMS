@@ -1,3 +1,4 @@
+import { indicatorIds } from '../../../src/planner/types.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { User } from '../../../src/data.ts';
 import { ready, requestSchema } from '../../../src/planner/validation.ts';
@@ -86,7 +87,11 @@ export async function plannerRequest(
   let patch: Record<string, unknown> = {};
   if (input.action === 'planner-save') {
     const l = input.lesson;
-    if (!manages(user, l.classId, l.subject) || skills.get(l.skillId)?.subject !== l.subject)
+    if (
+      !manages(user, l.classId, l.subject) ||
+      indicatorIds(l).some((id) => skills.get(id)?.subject !== l.subject) ||
+      ('days' in l.notes && l.notes.days[0].skillId && l.notes.days[0].skillId !== l.skillId)
+    )
       return denied();
     if (
       current &&

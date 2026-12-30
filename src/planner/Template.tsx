@@ -1,3 +1,5 @@
+import { DayExtras } from './DayExtras';
+import { planSkills } from './weeklyPlan';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/ui';
 import { displayHubLevel } from '../learningHub/displayOrder';
@@ -88,7 +90,12 @@ export function Template({
   const { days } = notes;
   const count = days.length;
   const skill = skillById.get(lesson.skillId)!;
-  const level = displayHubLevel(skill.level);
+  const skills = planSkills(lesson);
+  const multi = skills.length > 1;
+  const level = [...new Set(skills.map((s) => displayHubLevel(s.level)))].join(', ');
+  const daySkill = (d: number) => skillById.get(days[d].skillId ?? lesson.skillId) ?? skill;
+  const distinct = (field: 'strand' | 'sub_strand' | 'content_standard') =>
+    [...new Set(skills.map((s) => s[field]))].join('\n');
   const minutes = lesson.minutes || 0;
   const side = Math.round(minutes / 6);
   const times = [side, minutes - 2 * side, side];
@@ -104,7 +111,7 @@ export function Template({
       <textarea
         aria-label={label}
         rows={Math.min(14, Math.ceil(value.length / 55) || 1)}
-        maxLength={4000}
+        maxLength={label === 'Learning objectives' ? 12000 : 4000}
         value={value}
         onChange={(e) => change(e.target.value)}
       />
@@ -117,7 +124,12 @@ export function Template({
   ) {
     return input(notes[k], label, (value) => onEdit?.({ ...notes, [k]: value }), render);
   }
-  function dayField(d: number, k: keyof Day, label: string, render?: (s: string) => ReactNode) {
+  function dayField(
+    d: number,
+    k: Exclude<keyof Day, 'visual' | 'additions' | 'skillId'>,
+    label: string,
+    render?: (s: string) => ReactNode,
+  ) {
     return input(
       days[d][k],
       label,
@@ -134,16 +146,19 @@ export function Template({
     ['Class', lesson.classId === level ? level : lesson.classId + ' · Curriculum level ' + level],
     [
       'Strand',
-      /^strand/i.test(skill.strand) || !strandNumber
-        ? skill.strand
-        : 'Strand ' + strandNumber + ' · ' + skill.strand,
+      multi
+        ? distinct('strand')
+        : /^strand/i.test(skill.strand) || !strandNumber
+          ? skill.strand
+          : 'Strand ' + strandNumber + ' · ' + skill.strand,
     ],
-    ['Sub-strand', skill.sub_strand],
-    ['Content Standard', skill.content_standard],
+    ['Sub-strand', distinct('sub_strand')],
+    ['Content Standard', distinct('content_standard')],
     [
       'Indicator',
       <>
-        {skill.code} · {field('objective', 'Learning objective')}
+        {!multi && skill.code + ' · '}
+        {field('objective', 'Learning objective')}
       </>,
     ],
     [
@@ -155,7 +170,13 @@ export function Template({
     ['Topic', notes.topic],
     ...days.map((_, i): [string, ReactNode] => {
       const label = 'Day ' + (i + 1) + ' focus';
-      return [label, dayField(i, 'focus', label)];
+      return [
+        label,
+        <>
+          {multi && <strong>{daySkill(i).code} · </strong>}
+          {dayField(i, 'focus', label)}
+        </>,
+      ];
     }),
     ['Performance Indicators', field('performance', 'Performance indicators')],
     ['Core Competencies', field('competencies', 'Core competencies')],
@@ -168,8 +189,7 @@ export function Template({
         ' Curriculum · ' +
         level +
         ' · ' +
-        skill.code +
-        (skill.source_page ? ' · p. ' + skill.source_page : ''),
+        skills.map((s) => s.code + (s.source_page ? ' · p. ' + s.source_page : '')).join(', '),
     ],
   ];
   return (
@@ -182,7 +202,7 @@ export function Template({
           <span>
             {editing
               ? 'Separate activities with a blank line. Put each objective on a new line.'
-              : 'Review the plan before submitting for approval.'}
+              : 'Edit the notes to add activities, replace images or change any phase.'}
           </span>
         </div>
       )}
@@ -231,7 +251,8 @@ export function Template({
         {days.map(({ focus: title }, d) => (
           <div className="lesson-day" key={d}>
             <h4>
-              DAY {d + 1} · {title.toUpperCase()}
+              DAY {d + 1} · {multi && daySkill(d).code + ' · '}
+              {title.toUpperCase()}
             </h4>
             <table className="lesson-phases">
               <thead>
@@ -259,13 +280,29 @@ export function Template({
                 </tr>
               </tbody>
             </table>
+            <DayExtras
+              key={d}
+              number={d + 1}
+              day={days[d]}
+              skill={daySkill(d)}
+              change={
+                edit
+                  ? (patch) =>
+                      edit({
+                        ...notes,
+                        days: days.map((day, i) => (i === d ? { ...day, ...patch } : day)),
+                      })
+                  : undefined
+              }
+            />
           </div>
         ))}
         <h3 className="lesson-chapter">3. BOARD SUMMARY</h3>
         {days.map(({ focus: title }, i) => (
           <div className="lesson-board" key={i}>
             <h4>
-              DAY {i + 1} · {title.toUpperCase()}
+              DAY {i + 1} · {multi && daySkill(i).code + ' · '}
+              {title.toUpperCase()}
             </h4>
             {dayField(i, 'board', 'Day ' + (i + 1) + ' board summary', board)}
           </div>

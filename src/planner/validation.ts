@@ -59,9 +59,44 @@ const twoDayNotes = originalNotes.extend({
   secondExtension: text,
 });
 export type TwoDayNotes = z.infer<typeof twoDayNotes>;
-const day = originalNotes
-  .omit({ objective: true, materials: true })
-  .extend({ focus: text, board: text });
+export const diagrams = [
+  'Concept map',
+  'Keyboard',
+  'Fraction strips',
+  'Number line',
+  'Clock',
+  'Shapes',
+  'Computer',
+  'Computer memory',
+  'Plant',
+  'Water cycle',
+  'Story sequence',
+  'Timeline',
+  'Colour wheel',
+] as const;
+const visual = z
+  .object({
+    kind: z.enum(diagrams),
+    caption: text,
+    terms: text,
+    photo: z
+      .string()
+      .max(60000)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/)
+      .optional(),
+  })
+  .strict();
+export type Visual = z.infer<typeof visual>;
+const day = originalNotes.omit({ objective: true, materials: true }).extend({
+  focus: text,
+  board: text,
+  skillId: label.optional(),
+  visual: visual.optional(),
+  additions: z
+    .array(z.object({ title: z.string().trim().max(200), body: text }).strict())
+    .max(10)
+    .optional(),
+});
 const weeklyNotes = twoDayNotes
   .pick({
     objective: true,
@@ -73,7 +108,7 @@ const weeklyNotes = twoDayNotes
     keywords: true,
     objectives: true,
   })
-  .extend({ days: z.array(day).min(1).max(5) });
+  .extend({ objectives: z.string().trim().max(12000), days: z.array(day).min(1).max(5) });
 export type Day = z.infer<typeof day>;
 export type WeeklyNotes = z.infer<typeof weeklyNotes>;
 export const lessonSchema = z
@@ -117,7 +152,7 @@ export const lessonSchema = z
     'Remove repeated questions.',
   )
   .refine(
-    (l) => JSON.stringify(l).length <= 150000,
+    (l) => JSON.stringify(l).length <= 480000,
     'This lesson is too large. Split it into two lessons.',
   );
 export const requestSchema = z.discriminatedUnion('action', [
@@ -153,12 +188,18 @@ export const requestSchema = z.discriminatedUnion('action', [
     .strict(),
 ]);
 export function ready(l: Lesson) {
+  if (!l.questions.length) return false;
+  const notes = l.notes;
+  if (!('days' in notes)) return Object.values(notes).every((v) => v.trim());
+  const { days, ...common } = notes;
   return (
-    l.questions.length > 0 &&
-    Object.values(l.notes).every((value) =>
-      Array.isArray(value)
-        ? value.length > 0 && value.every((day: Day) => Object.values(day).every((s) => s.trim()))
-        : !!value.trim(),
+    Object.values(common).every((v) => v.trim()) &&
+    days.length > 0 &&
+    days.every(
+      ({ visual, additions, ...fields }) =>
+        Object.values(fields).every((v) => v.trim()) &&
+        (!visual || visual.caption.trim()) &&
+        (!additions || additions.every((a) => a.title.trim() && a.body.trim())),
     )
   );
 }

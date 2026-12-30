@@ -1,8 +1,7 @@
-import { scheduleNotes } from './schedule';
+import { createWeek } from './weeklyPlan';
+import { indicatorIds } from './types';
 import { skillById, type Skill } from '../recovery/content';
 import type { Lesson, Plan, Question, Notes } from './types';
-import { draftNotes } from './suggestions';
-import { suggestQuestions } from './paper';
 import { addDays } from '../recovery/model';
 export const stages: Record<Plan['status'], string> = {
   draft: 'Draft',
@@ -35,16 +34,12 @@ export function createLesson(
   date: string,
   days = 2,
 ): Lesson {
-  return {
-    ...ctx,
+  return createWeek(
+    ctx,
+    Array.from({ length: days }, () => skill),
     week,
     date,
-    minutes: 60,
-    skillId: skill.id,
-    notes: scheduleNotes(skill, draftNotes(skill), days),
-    resources: [],
-    questions: suggestQuestions(skill),
-  };
+  );
 }
 export function copyLesson(p: Plan, ctx: Context, week = p.week, date = p.date): Lesson {
   const { minutes, skillId, notes, questions, resources } = p;
@@ -71,8 +66,8 @@ export function nextSlot(plans: Plan[]) {
   };
 }
 export function coverage(plans: Plan[]) {
-  const planned = new Set(plans.map((p) => p.skillId)).size;
-  const taught = new Set(plans.filter((p) => p.status === 'taught').map((p) => p.skillId)).size;
+  const planned = new Set(plans.flatMap(indicatorIds)).size;
+  const taught = new Set(plans.filter((p) => p.status === 'taught').flatMap(indicatorIds)).size;
   return { planned, taught, percent: planned ? Math.round((100 * taught) / planned) : 0 };
 }
 export function combine(plans: Plan[]) {
