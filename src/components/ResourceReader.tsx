@@ -1,5 +1,7 @@
+import { ReadingProgress, useBookmark } from './ReadingProgress';
+import { YouTubeVideo, RecordedMedia } from './ResourceVideo';
 import { PreviewFrame, usePreviewZoom, MediaPreview } from './PreviewFrame';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, useLayoutEffect, useRef } from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import { downloadLearningFile, previewLearningFile } from '../backend';
 import type { Resource } from '../data';
@@ -11,11 +13,28 @@ import './resource-reader.css';
 
 const PdfPreview = lazy(() => import('./PdfPreview'));
 
-function Handout({ text }: { text: string }) {
-  const zoom = usePreviewZoom(0.75, 3);
+function Handout({ text, part = 'text' }: { text: string; part?: 'text' | 'plain' | 'file' }) {
+  const zoom = usePreviewZoom(0.75, 3, part);
+  const mark = useBookmark(part);
+  const viewport = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = viewport.current!;
+    el.scrollTop = mark.y * (el.scrollHeight - el.clientHeight);
+  }, [mark]);
+
   return (
     <PreviewFrame className="handout" label="Text preview" zoom={zoom}>
-      <div className="preview-viewport" tabIndex={0} aria-label="Reading area">
+      <div
+        className="preview-viewport"
+        tabIndex={0}
+        aria-label="Reading area"
+        ref={viewport}
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          const max = el.scrollHeight - el.clientHeight;
+          if (max > 0) mark.save({ y: Math.max(0, Math.min(1, el.scrollTop / max)) });
+        }}
+      >
         <article dir="auto" style={{ fontSize: 18 * zoom.scale }}>
           {text}
         </article>
@@ -51,7 +70,7 @@ function OfficeAttachment({ blob, ext }: { blob: Blob; ext: string }) {
         <Button type="button" variant="secondary" onClick={() => setText(undefined)}>
           Formatted view
         </Button>
-        <Handout text={text} />
+        <Handout text={text} part="plain" />
       </>
     );
   return (
@@ -146,7 +165,7 @@ export function Attachment({
     return (
       <>
         {ext === 'csv' && <p>CSV preview</p>}
-        <Handout text={preview.text} />
+        <Handout text={preview.text} part="file" />
       </>
     );
   const loading = <p role="status">Opening attachment…</p>;
@@ -167,10 +186,10 @@ export function Attachment({
         />
       </MediaPreview>
     );
-  if (kind === 'audio') return <audio controls src={preview.url} onError={failed} />;
+  if (kind === 'audio') return <RecordedMedia audio src={preview.url} onError={failed} />;
   return (
     <MediaPreview label="Video preview">
-      <video controls playsInline src={preview.url} onError={failed} />
+      <RecordedMedia src={preview.url} onError={failed} />
     </MediaPreview>
   );
 }
@@ -182,97 +201,94 @@ export function ResourceReader({
   resource: Resource;
   onClose: () => void;
 }) {
-  const { notify } = useStore();
+  const { notify, user } = useStore();
   const embed = youtubeEmbed(r.url);
   const link = webLink(r.url);
   const attached = r.storagePath || r.url?.startsWith('data:');
   return (
     <Modal wide title={r.title} onClose={onClose}>
-      <div className="resource-reader">
-        <div className="reader-row">
-          <Badge tone="blue">{r.category}</Badge>
-          <strong>{r.subject}</strong>
-          <span>{r.date}</span>
-        </div>
-        {r.description && <p>{r.description}</p>}
-        {link && (
-          <MediaPreview
-            web={!embed}
-            label={embed ? 'Video preview' : 'Web page preview'}
-            tools={
-              <a
-                className="btn btn-secondary"
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {embed ? 'Watch on YouTube' : 'Open link'} <ExternalLink size={16} />
-              </a>
-            }
-          >
-            {embed ? (
-              <iframe
-                title={r.title}
-                src={embed}
-                allow="fullscreen; encrypted-media; picture-in-picture"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            ) : (
-              <iframe
-                title={r.title}
-                src={link.href.replace(/^http:/, 'https:')}
-                sandbox="allow-scripts"
-                referrerPolicy="no-referrer"
-              />
-            )}
-          </MediaPreview>
-        )}
-        {link && !embed && (
-          <small>
-            {link.hostname} · If this site blocks previews, use Open link to view it in a new tab.
-          </small>
-        )}
-        {attached && (
-          <>
-            <div className="reader-row">
-              <strong>{r.filename || 'Attachment'}</strong>
-              {r.storagePath ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() =>
-                    void downloadLearningFile(r.storagePath!, { resourceId: r.id }).catch((e) =>
-                      notify(e.message),
-                    )
-                  }
+      <ReadingProgress resource={r} userId={user?.id}>
+        <div className="resource-reader">
+          <div className="reader-row">
+            <Badge tone="blue">{r.category}</Badge>
+            <strong>{r.subject}</strong>
+            <span>{r.date}</span>
+          </div>
+          {r.description && <p>{r.description}</p>}
+          {link && (
+            <MediaPreview
+              part="link"
+              web={!embed}
+              label={embed ? 'Video preview' : 'Web page preview'}
+              tools={
+                <a
+                  className="btn btn-secondary"
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  <Download size={16} />
-                  Download file
-                </Button>
-              ) : (
-                <a className="btn btn-secondary" download={r.filename || r.title} href={r.url}>
-                  Download file
+                  {embed ? 'Watch on YouTube' : 'Open link'} <ExternalLink size={16} />
                 </a>
-              )}
-            </div>
-            <Attachment key={r.storagePath || r.filename} resource={r} />
-          </>
-        )}
-        {r.content && (
-          <>
-            <Handout text={r.content} />
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => download(r.title + '.txt', r.content)}
+              }
             >
-              <Download size={16} />
-              Download text
-            </Button>
-          </>
-        )}
-      </div>
+              {embed ? (
+                <YouTubeVideo title={r.title} embed={embed} />
+              ) : (
+                <iframe
+                  title={r.title}
+                  src={link.href.replace(/^http:/, 'https:')}
+                  sandbox="allow-scripts"
+                  referrerPolicy="no-referrer"
+                />
+              )}
+            </MediaPreview>
+          )}
+          {link && !embed && (
+            <small>
+              {link.hostname} · If this site blocks previews, use Open link to view it in a new tab.
+            </small>
+          )}
+          {attached && (
+            <>
+              <div className="reader-row">
+                <strong>{r.filename || 'Attachment'}</strong>
+                {r.storagePath ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      void downloadLearningFile(r.storagePath!, { resourceId: r.id }).catch((e) =>
+                        notify(e.message),
+                      )
+                    }
+                  >
+                    <Download size={16} />
+                    Download file
+                  </Button>
+                ) : (
+                  <a className="btn btn-secondary" download={r.filename || r.title} href={r.url}>
+                    Download file
+                  </a>
+                )}
+              </div>
+              <Attachment key={r.storagePath || r.filename} resource={r} />
+            </>
+          )}
+          {r.content && (
+            <>
+              <Handout text={r.content} />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => download(r.title + '.txt', r.content)}
+              >
+                <Download size={16} />
+                Download text
+              </Button>
+            </>
+          )}
+        </div>
+      </ReadingProgress>
     </Modal>
   );
 }

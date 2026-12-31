@@ -1,3 +1,4 @@
+import { useBookmark } from './ReadingProgress';
 import { useEffect, useRef, useState } from 'react';
 import { PreviewFrame } from './PreviewFrame';
 import { Button } from './ui';
@@ -16,6 +17,7 @@ export function OfficePreview({
   ext: string;
   showText: () => void;
 }) {
+  const mark = useBookmark();
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | undefined>(undefined);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -25,7 +27,8 @@ export function OfficePreview({
   const legacy = ext.length === 3;
   useEffect(() => {
     const container = host.current!;
-    let closed = false;
+    let closed = false,
+      restored = false;
     function failed() {
       if (!closed) {
         setStatus('failed');
@@ -33,6 +36,7 @@ export function OfficePreview({
     }
     function reportPosition(label: string) {
       return (index: number, count: number) => {
+        if (!closed && restored) mark.save({ page: index + 1 });
         if (!closed) setPosition(label + ' ' + (index + 1) + ' of ' + count);
       };
     }
@@ -88,6 +92,9 @@ export function OfficePreview({
           ...options,
           legacyXls,
           showZoomSlider: false,
+          onViewportChange: ({ x, y }) => {
+            if (!closed && restored) mark.save({ x: Math.max(0, x), y: Math.max(0, y) });
+          },
           onSheetChange: reportPosition('Sheet'),
         });
       }
@@ -95,6 +102,24 @@ export function OfficePreview({
       const bytes = await blob.arrayBuffer();
       if (closed) return;
       await current.load(bytes);
+      if (closed) return;
+      try {
+        if ('goToSheet' in current && mark.page > 1)
+          await current.goToSheet(Math.min(mark.page, current.sheetCount) - 1);
+        if (closed) return;
+        if (mark.zoom) current.setScale(mark.zoom);
+        if ('scrollToPage' in current && mark.page > 1) {
+          if (!current.layoutComplete) await current.waitUntilLayoutComplete();
+          if (!closed)
+            current.scrollToPage(Math.min(mark.page, current.pageCount) - 1, { behavior: 'auto' });
+        } else if ('scrollToSlide' in current && mark.page > 1)
+          current.scrollToSlide(Math.min(mark.page, current.slideCount) - 1, { behavior: 'auto' });
+        else if ('setViewportOffset' in current && (mark.x || mark.y))
+          await current.setViewportOffset({ x: mark.x, y: mark.y });
+      } catch {
+        /* A revised file may no longer have this page or sheet. */
+      }
+      restored = true;
       if (!closed) {
         setScale(current.getScale());
         setStatus((previous) => (previous === 'failed' ? 'failed' : 'ready'));
@@ -107,7 +132,7 @@ export function OfficePreview({
       viewer.current = undefined;
       container.replaceChildren();
     };
-  }, [blob, ext, legacy]);
+  }, [blob, ext, legacy, mark]);
 
   const ready = status === 'ready';
   return (
@@ -116,7 +141,15 @@ export function OfficePreview({
       className="office-preview"
       zoom={
         ready
-          ? { scale, min: 0.1, max: 4, change: (value) => viewer.current?.setScale(value) }
+          ? {
+              scale,
+              min: 0.1,
+              max: 4,
+              change: (value) => {
+                viewer.current?.setScale(value);
+                mark.setZoom(value);
+              },
+            }
           : undefined
       }
       tools={
@@ -124,7 +157,14 @@ export function OfficePreview({
           {ready && (
             <>
               <span>{position}</span>
-              <Button type="button" variant="secondary" onClick={() => viewer.current?.fitWidth()}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  viewer.current?.fitWidth();
+                  mark.setZoom(0);
+                }}
+              >
                 Fit width
               </Button>
             </>

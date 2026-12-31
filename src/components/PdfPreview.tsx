@@ -1,3 +1,4 @@
+import { useBookmark } from './ReadingProgress';
 import { PreviewFrame, usePreviewZoom } from './PreviewFrame';
 import { useEffect, useRef, useState } from 'react';
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist';
@@ -7,7 +8,14 @@ import { Button } from './ui';
 GlobalWorkerOptions.workerSrc = worker;
 
 export default function PdfPreview({ blob }: { blob: Blob }) {
-  const [page, setPage] = useState(1);
+  const mark = useBookmark();
+  const [page, setPage] = useState(mark.page);
+  const restore = useRef(true);
+  function turn(next: number) {
+    restore.current = false;
+    mark.save({ page: next, x: 0, y: 0 });
+    setPage(next);
+  }
   const zoom = usePreviewZoom();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
@@ -33,7 +41,10 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
         if (closed) return;
         task = getDocument({ data, useWasm: false, maxImageSize: 32000000 });
         const pdf = await task.promise;
-        if (!closed) setDoc(pdf);
+        if (!closed) {
+          setPage(Math.min(mark.page, pdf.numPages));
+          setDoc(pdf);
+        }
       })
       .catch(() => {
         if (!closed) setError(true);
@@ -42,7 +53,7 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
       closed = true;
       void task?.destroy();
     };
-  }, [blob]);
+  }, [blob, mark]);
   useEffect(() => {
     if (!doc || !available) return;
     let closed = false;
@@ -68,7 +79,17 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
         const render = sheet.render({ canvas: target, viewport });
         cancel = () => render.cancel();
         await render.promise;
-        if (!closed) setLoading(false);
+        if (!closed) {
+          const el = viewportRef.current;
+          if (restore.current && el) {
+            restore.current = false;
+            el.scrollTo(
+              mark.x * (el.scrollWidth - el.clientWidth),
+              mark.y * (el.scrollHeight - el.clientHeight),
+            );
+          }
+          setLoading(false);
+        }
       })
       .catch(() => {
         if (!closed) setError(true);
@@ -95,7 +116,7 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
               type="button"
               variant="secondary"
               disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
+              onClick={() => turn(page - 1)}
             >
               Previous
             </Button>
@@ -106,7 +127,7 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
               type="button"
               variant="secondary"
               disabled={page >= doc.numPages}
-              onClick={() => setPage(page + 1)}
+              onClick={() => turn(page + 1)}
             >
               Next
             </Button>
@@ -119,6 +140,15 @@ export default function PdfPreview({ blob }: { blob: Blob }) {
         className="preview-viewport"
         tabIndex={0}
         aria-label="PDF pages"
+        onScroll={(e) => {
+          if (restore.current || loading) return;
+          const el = e.currentTarget;
+          mark.save({
+            page,
+            x: Math.max(0, el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth)),
+            y: Math.max(0, el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)),
+          });
+        }}
         aria-busy={loading}
       >
         {loading && !doc && <p role="status">Opening page…</p>}

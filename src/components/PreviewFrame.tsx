@@ -1,3 +1,4 @@
+import { useBookmark, type Part } from './ReadingProgress';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import { Button } from './ui';
@@ -10,8 +11,13 @@ type Zoom = {
   step?: number;
 };
 
-export function usePreviewZoom(min = 0.5, max = 3): Zoom {
-  const [scale, change] = useState(1);
+export function usePreviewZoom(min = 0.5, max = 3, part: Part = 'file'): Zoom {
+  const mark = useBookmark(part);
+  const [scale, set] = useState(() => Math.min(max, Math.max(min, mark.zoom || 1)));
+  function change(value: number) {
+    set(value);
+    mark.setZoom(value);
+  }
   return { scale, change, min, max, step: 0.25 };
 }
 
@@ -152,13 +158,15 @@ export function MediaPreview({
   children,
   tools,
   web = false,
+  part = 'file',
 }: {
   label: string;
   children: ReactNode;
   tools?: ReactNode;
   web?: boolean;
+  part?: Part;
 }) {
-  const zoom = usePreviewZoom();
+  const zoom = usePreviewZoom(0.5, 3, part);
   const viewport = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (zoom.scale <= 1) viewport.current?.scrollTo(0, 0);

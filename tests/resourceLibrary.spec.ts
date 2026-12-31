@@ -8,6 +8,19 @@ test('library staff create a category and view a video alongside a readable hand
   page,
 }) => {
   const workspace = await mockWorkspace(page);
+  await page.route('https://www.youtube.com/iframe_api', (r) =>
+    r.fulfill({
+      contentType: 'application/javascript',
+      body: `
+ window.YT={Player:class{
+ constructor(frame,options){this.options=options;window.pauseVideo=()=>{options.events.onStateChange({data:1});options.events.onStateChange({data:2})}}
+ getCurrentTime(){return 88.4}
+ destroy(){}
+ }};
+ window.onYouTubeIframeAPIReady();
+ `,
+    }),
+  );
   await page.route('https://www.youtube-nocookie.com/**', (r) =>
     r.fulfill({ contentType: 'text/html', body: 'Test player' }),
   );
@@ -22,7 +35,8 @@ test('library staff create a category and view a video alongside a readable hand
   await page.getByLabel('View Angles').click();
   await expect(page.locator('iframe')).toHaveAttribute(
     'src',
-    'https://www.youtube-nocookie.com/embed/abc123XYZ_0?start=60',
+    'https://www.youtube-nocookie.com/embed/abc123XYZ_0?start=60&enablejsapi=1&origin=' +
+      encodeURIComponent(new URL(page.url()).origin),
   );
 
   const player = page.getByRole('region', { name: 'Video preview' });
@@ -44,6 +58,12 @@ test('library staff create a category and view a video alongside a readable hand
   await expect(article).toHaveCSS('font-size', '18px');
   await text.getByRole('button', { name: 'Exit full screen' }).click();
   await expect(text.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
+  await page.waitForFunction(() => typeof (window as any).pauseVideo === 'function');
+  await page.evaluate(() => (window as any).pauseVideo());
+  await page.keyboard.press('Escape');
+  await page.getByLabel('View Angles').click();
+  await expect(page.locator('iframe')).toHaveAttribute('src', /start=88&/);
+  await expect(player.getByText('125%')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect
     .poll(() => workspace.state().resources.find((r) => r.title === 'Angles')?.category)
@@ -126,6 +146,12 @@ test('library student opens a private PDF in the stream without a download', asy
   await expect(reader.getByText('Page 2 of 2')).toBeVisible();
   await reader.getByLabel('Zoom out').click();
   await expect(reader.getByText('100%')).toBeVisible();
+  await reader.getByLabel('Zoom in').click();
+  await page.getByRole('button', { name: 'Close dialog' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'View resource' }).click();
+  await expect(reader.getByText('Page 2 of 2')).toBeVisible();
+  await expect(reader.getByText('125%')).toBeVisible();
   expect(downloaded).toBe(false);
 });
 
@@ -252,6 +278,24 @@ for (const ext of ['docx', 'xlsx', 'pptx']) {
       await expect(preview.getByText('100%', { exact: true }).first()).toBeVisible();
       await preview.getByRole('button', { name: 'Exit full screen' }).click();
       await expect(preview.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
+      if (ext === 'xlsx') await preview.getByText('Notes', { exact: true }).click();
+      else {
+        await preview.locator('.office-surface').evaluate((el) => {
+          const scroll = [el, ...Array.from(el.querySelectorAll('*'))].find(
+            (node) =>
+              node.scrollHeight > node.clientHeight + 20 &&
+              /scroll|auto/.test(getComputedStyle(node).overflowY),
+          );
+          if (!scroll) throw Error('Missing scroll surface');
+          scroll.scrollTop = scroll.scrollHeight;
+        });
+      }
+      const second = (ext === 'docx' ? 'Page' : ext === 'xlsx' ? 'Sheet' : 'Slide') + ' 2 of 2';
+      await expect(preview.getByText(second)).toBeVisible();
+      await page.getByRole('button', { name: 'Close dialog' }).click();
+      await page.getByLabel('View Reading club').click();
+      await expect(preview.getByText(second)).toBeVisible({ timeout: 15000 });
+      await expect(preview.getByText('100%', { exact: true }).first()).toBeVisible();
       await preview.getByText('Text view').click();
       await expect(page.locator('.handout article')).toContainText('Reading club');
       expect(downloaded).toBe(false);
@@ -400,4 +444,148 @@ test('web page preview zooms without reloading and Escape restores the on-page v
   expect(loads).toBe(1);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('reading progress follows the signed-in reader across devices and resets for replaced content', async ({
+  page,
+}) => {
+  const state = seed();
+  const item = {
+    ...state.resources[0],
+    title: 'Field notes',
+    targetClassIds: ['all'],
+    content: 'An observation from the field.\n'.repeat(150),
+  };
+  state.resources = [item];
+  const workspace = await mockWorkspace(page, state, 'Teacher');
+  const rows = new Map<string, any>();
+  await page.route('**/rest/v1/resource_reading_progress*', (route) => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      for (const row of request.postDataJSON()) rows.set(row.user_id + ':' + row.item_key, row);
+      return route.fulfill({ status: 201, body: '' });
+    }
+    const owner = new URL(request.url()).searchParams.get('user_id')?.slice(3);
+    return route.fulfill({ json: [...rows.values()].filter((r) => r.user_id === owner) });
+  });
+  const open = async () => {
+    await page.goto('/#/resources');
+    await page.getByLabel('View Field notes').click();
+  };
+  await open();
+  const area = page.getByLabel('Reading area');
+  const offset = () => area.evaluate((el) => el.scrollTop);
+  await page.getByLabel('Zoom in').click();
+  await area.evaluate((el) => {
+    el.scrollTop = 820;
+  });
+  await expect.poll(offset).toBeGreaterThan(800);
+  await page.getByLabel('Close dialog').click();
+  await expect.poll(() => rows.size).toBe(2);
+  expect(JSON.stringify([...rows.values()])).not.toContain('observation');
+  await page.evaluate(() => {
+    for (const k of Object.keys(localStorage))
+      if (k.includes(':reading:v1:')) localStorage.removeItem(k);
+  });
+  await page.reload();
+  await open();
+  await expect(page.getByText('125%', { exact: true })).toBeVisible();
+  await expect.poll(offset).toBeGreaterThan(790);
+  await page.getByLabel('Close dialog').click();
+  await workspace.login('Administrator');
+  await open();
+  await expect(page.getByText('100%', { exact: true })).toBeVisible();
+  expect(await offset()).toBe(0);
+  await page.getByLabel('Close dialog').click();
+  workspace.replace({ ...state, resources: [{ ...item, content: 'New chapter\n'.repeat(180) }] });
+  await workspace.login('Teacher');
+  await open();
+  await expect(page.getByText('125%', { exact: true })).toBeVisible();
+  expect(await offset()).toBe(0);
+});
+
+test('uploaded video resumes at the paused time and starts over after completion', async ({
+  page,
+}) => {
+  const state = seed();
+  const data = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 240;
+    canvas.height = 160;
+    const stream = canvas.captureStream(15);
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    const chunks: Blob[] = [];
+    const done = new Promise<string>((resolve) => {
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = () => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.readAsDataURL(new Blob(chunks, { type: 'video/webm' }));
+      };
+    });
+    recorder.start();
+    for (let i = 0; i < 36; i++) {
+      const c = canvas.getContext('2d')!;
+      c.fillStyle = 'white';
+      c.fillRect(0, 0, 240, 160);
+      c.fillStyle = 'blue';
+      c.fillRect(0, 0, 20 + i * 10, 64);
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    recorder.stop();
+    stream.getTracks().forEach((t) => t.stop());
+    return done;
+  });
+  state.resources = [
+    {
+      ...state.resources[0],
+      title: 'Movie',
+      filename: 'demo.webm',
+      storagePath: 'owner/demo.webm',
+      content: '',
+      type: 'WEBM',
+    },
+  ];
+  await mockWorkspace(page, state, 'Teacher');
+  const url = 'https://itqfnzqksuacbeemrqok.supabase.co/storage/v1/object/sign/demo.webm';
+  await page.route('**/functions/v1/workspace*', (r) =>
+    r.request().postDataJSON()?.action === 'file-url' ? r.fulfill({ json: { url } }) : r.fallback(),
+  );
+  await page.route(url, (r) =>
+    r.fulfill({ contentType: 'video/webm', body: Buffer.from(data.split(',')[1], 'base64') }),
+  );
+  await page.goto('/#/resources');
+  await page.getByLabel('View Movie').click();
+  const player = page.locator('video');
+  await expect.poll(() => player.evaluate((e: HTMLVideoElement) => e.videoWidth)).toBe(240);
+  await page.getByLabel('Zoom in').click();
+  await player.evaluate((el: HTMLVideoElement) => {
+    el.muted = true;
+    return el.play();
+  });
+  await expect
+    .poll(() => player.evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeGreaterThan(0.25);
+  await player.evaluate((el: HTMLVideoElement) => el.pause());
+  const seconds = await player.evaluate((el: HTMLVideoElement) => el.currentTime);
+
+  await page.getByLabel('Close dialog').click();
+  await page.getByLabel('View Movie').click();
+  await expect
+    .poll(() => player.evaluate((el: HTMLVideoElement) => el.currentTime))
+    .toBeCloseTo(seconds, 1);
+  await expect(page.getByText('125%', { exact: true })).toBeVisible();
+  await player.evaluate((el: HTMLVideoElement) => {
+    el.muted = true;
+    return el.play();
+  });
+  await expect
+    .poll(() => player.evaluate((el: HTMLVideoElement) => el.ended), { timeout: 12000 })
+    .toBe(true);
+  await page.getByLabel('Close dialog').click();
+  await page.getByLabel('View Movie').click();
+  await expect
+    .poll(() => player.evaluate((el: HTMLVideoElement) => el.readyState))
+    .toBeGreaterThan(0);
+  expect(await player.evaluate((el: HTMLVideoElement) => el.currentTime)).toBe(0);
 });
