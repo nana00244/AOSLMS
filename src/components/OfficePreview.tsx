@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus, Minimize2 } from 'lucide-react';
+import { PreviewFrame } from './PreviewFrame';
 import { Button } from './ui';
 import type { DocxScrollViewer } from '@silurus/ooxml/docx';
 import type { PptxScrollViewer } from '@silurus/ooxml/pptx';
@@ -21,7 +21,6 @@ export function OfficePreview({
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState('');
-  const [expanded, setExpanded] = useState(false);
   const [partial, setPartial] = useState(false);
   const legacy = ext.length === 3;
   useEffect(() => {
@@ -29,7 +28,6 @@ export function OfficePreview({
     let closed = false;
     function failed() {
       if (!closed) {
-        setExpanded(false);
         setStatus('failed');
       }
     }
@@ -113,52 +111,32 @@ export function OfficePreview({
 
   const ready = status === 'ready';
   return (
-    <section
-      aria-label="Office preview"
-      className={'office-preview' + (expanded ? ' office-expanded' : '')}
+    <PreviewFrame
+      label="Office preview"
+      className="office-preview"
+      zoom={
+        ready
+          ? { scale, min: 0.1, max: 4, change: (value) => viewer.current?.setScale(value) }
+          : undefined
+      }
+      tools={
+        <>
+          {ready && (
+            <>
+              <span>{position}</span>
+              <Button type="button" variant="secondary" onClick={() => viewer.current?.fitWidth()}>
+                Fit width
+              </Button>
+            </>
+          )}
+          {!legacy && (
+            <Button type="button" variant="ghost" onClick={showText}>
+              Text view
+            </Button>
+          )}
+        </>
+      }
     >
-      <div className="reader-row">
-        {ready && (
-          <>
-            <span>{position}</span>
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label="Zoom out"
-              disabled={scale <= 0.1}
-              onClick={() => viewer.current?.setScale(scale / 1.25)}
-            >
-              <Minus size={16} />
-            </Button>
-            <span aria-live="polite">{Math.round(scale * 100)}%</span>
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label="Zoom in"
-              disabled={scale >= 4}
-              onClick={() => viewer.current?.setScale(scale * 1.25)}
-            >
-              <Plus size={16} />
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => viewer.current?.fitWidth()}>
-              Fit width
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label={expanded ? 'Restore preview' : 'Expand preview'}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            </Button>
-          </>
-        )}
-        {!legacy && (
-          <Button type="button" variant="ghost" className="office-text-button" onClick={showText}>
-            Text view
-          </Button>
-        )}
-      </div>
       {status === 'loading' && <p role="status">Preparing formatted preview…</p>}
       {status === 'failed' && (
         <p role="alert">
@@ -180,6 +158,6 @@ export function OfficePreview({
         hidden={status === 'failed'}
         aria-busy={!ready}
       />
-    </section>
+    </PreviewFrame>
   );
 }

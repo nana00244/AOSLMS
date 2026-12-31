@@ -24,10 +24,26 @@ test('library staff create a category and view a video alongside a readable hand
     'src',
     'https://www.youtube-nocookie.com/embed/abc123XYZ_0?start=60',
   );
+
+  const player = page.getByRole('region', { name: 'Video preview' });
+  await player.getByRole('button', { name: 'Full screen' }).click();
+  await expect(player.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+  await player.getByLabel('Zoom in').click();
+  await expect(player.getByText('125%')).toBeVisible();
+  await player.getByRole('button', { name: 'Exit full screen' }).click();
+  await expect(player.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
   const article = page.locator('.handout article');
   await expect(article).toContainText('Second line');
-  await page.getByLabel('Increase text size').click();
-  await expect(article).toHaveCSS('font-size', '20px');
+
+  const text = page.getByRole('region', { name: 'Text preview' });
+  await text.getByLabel('Zoom in').click();
+  await expect(article).toHaveCSS('font-size', '22.5px');
+  await text.getByRole('button', { name: 'Full screen' }).click();
+  await expect(text.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+  await text.getByLabel('Reset zoom').click();
+  await expect(article).toHaveCSS('font-size', '18px');
+  await text.getByRole('button', { name: 'Exit full screen' }).click();
+  await expect(text.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect
     .poll(() => workspace.state().resources.find((r) => r.title === 'Angles')?.category)
@@ -63,6 +79,7 @@ test('library teacher edits and deletes another uploader’s handout on a phone'
   await expect.poll(() => backend.state().resources.some((r) => r.id === original.id)).toBe(false);
 });
 test('library student opens a private PDF in the stream without a download', async ({ page }) => {
+  await page.setContent('<div>Page one</div><div style="break-before:page">Second page</div>');
   const pdf = await page.pdf();
   const state = seed();
   state.resources = [
@@ -94,6 +111,21 @@ test('library student opens a private PDF in the stream without a download', asy
   await page.goto('/#/student/stream');
   await page.getByRole('button', { name: 'View resource' }).click();
   await expect(page.getByLabel('PDF page 1')).toBeVisible({ timeout: 15000 });
+  const reader = page.getByRole('region', { name: 'PDF preview' });
+  await reader.getByText('Next').click();
+  await reader.getByRole('button', { name: 'Full screen' }).click();
+  await reader.getByLabel('Zoom in').click();
+  await expect(reader.getByText('125%')).toBeVisible();
+  await expect(reader.getByLabel('PDF pages')).toHaveAttribute('aria-busy', 'false');
+  await expect
+    .poll(() =>
+      reader.locator('canvas').evaluate((c) => c.clientWidth > c.parentElement!.clientWidth),
+    )
+    .toBe(true);
+  await reader.getByRole('button', { name: 'Exit full screen' }).click();
+  await expect(reader.getByText('Page 2 of 2')).toBeVisible();
+  await reader.getByLabel('Zoom out').click();
+  await expect(reader.getByText('100%')).toBeVisible();
   expect(downloaded).toBe(false);
 });
 
@@ -206,8 +238,20 @@ for (const ext of ['docx', 'xlsx', 'pptx']) {
         .toBe(true);
       await preview.getByLabel('Zoom in').click();
       await preview.getByText('Fit width').click();
-      await preview.getByLabel('Expand preview').click();
-      await expect(preview.getByLabel('Restore preview')).toBeVisible();
+      await preview.getByRole('button', { name: 'Full screen' }).click();
+      await expect(preview.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+      await expect
+        .poll(() =>
+          preview.evaluate(
+            (el) =>
+              el.clientWidth >= window.innerWidth - 2 && el.clientHeight >= window.innerHeight - 2,
+          ),
+        )
+        .toBe(true);
+      await preview.getByLabel('Reset zoom').click();
+      await expect(preview.getByText('100%', { exact: true }).first()).toBeVisible();
+      await preview.getByRole('button', { name: 'Exit full screen' }).click();
+      await expect(preview.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
       await preview.getByText('Text view').click();
       await expect(page.locator('.handout article')).toContainText('Reading club');
       expect(downloaded).toBe(false);
@@ -313,4 +357,47 @@ test('coursework files can be published, opened and replaced by a teacher', asyn
   await expect.poll(() => current()?.filename).toBe('club.docx');
   await card.getByText('View assignment file').click();
   await expect(dialog.getByText('Page 1 of 2')).toBeVisible({ timeout: 15000 });
+});
+
+test('web page preview zooms without reloading and Escape restores the on-page view on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() =>
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false }),
+  );
+  const state = seed();
+  const url = 'https://example.org/lesson';
+  state.resources = [
+    { ...state.resources[0], title: 'Learning site', content: '', url, type: 'Link' },
+  ];
+  await mockWorkspace(page, state, 'Teacher');
+  let loads = 0;
+  await page.route(url, (route) => {
+    loads++;
+    return route.fulfill({ contentType: 'text/html', body: '<p>Read this page</p>' });
+  });
+  await page.goto('/#/resources');
+  await page.getByLabel('View Learning site').click();
+  const reader = page.getByRole('region', { name: 'Web page preview' });
+  await expect(reader.frameLocator('iframe').getByText('Read this page')).toBeVisible();
+  await expect(reader.getByRole('link', { name: 'Open link' })).toHaveAttribute('href', url);
+  await expect(reader.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
+  await reader.getByRole('button', { name: 'Full screen' }).click();
+  await expect(reader.getByRole('button', { name: 'Exit full screen' })).toBeVisible();
+  await expect
+    .poll(() => reader.evaluate((el) => Math.round(el.getBoundingClientRect().height)))
+    .toBe(740);
+  await expect.poll(() => reader.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const width = await reader.locator('iframe').evaluate((el) => el.getBoundingClientRect().width);
+  await reader.getByLabel('Zoom in').click();
+  await expect
+    .poll(() => reader.locator('iframe').evaluate((el) => el.getBoundingClientRect().width))
+    .toBeGreaterThan(width * 1.2);
+  await page.keyboard.press('Escape');
+  await expect(reader.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
+  await expect(reader.getByText('125%')).toBeVisible();
+  expect(loads).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

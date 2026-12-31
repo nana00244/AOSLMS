@@ -1,3 +1,4 @@
+import { PreviewFrame, usePreviewZoom, MediaPreview } from './PreviewFrame';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Download, ExternalLink } from 'lucide-react';
 import { downloadLearningFile, previewLearningFile } from '../backend';
@@ -11,35 +12,15 @@ import './resource-reader.css';
 const PdfPreview = lazy(() => import('./PdfPreview'));
 
 function Handout({ text }: { text: string }) {
-  const [size, setSize] = useState(18);
+  const zoom = usePreviewZoom(0.75, 3);
   return (
-    <section className="handout">
-      <div className="reader-row">
-        <span>Text size</span>
-        <Button
-          type="button"
-          variant="secondary"
-          aria-label="Decrease text size"
-          disabled={size <= 16}
-          onClick={() => setSize(size - 2)}
-        >
-          A−
-        </Button>
-        <span aria-live="polite">{size} px</span>
-        <Button
-          type="button"
-          variant="secondary"
-          aria-label="Increase text size"
-          disabled={size >= 28}
-          onClick={() => setSize(size + 2)}
-        >
-          A+
-        </Button>
+    <PreviewFrame className="handout" label="Text preview" zoom={zoom}>
+      <div className="preview-viewport" tabIndex={0} aria-label="Reading area">
+        <article dir="auto" style={{ fontSize: 18 * zoom.scale }}>
+          {text}
+        </article>
       </div>
-      <article dir="auto" style={{ fontSize: size }}>
-        {text}
-      </article>
-    </section>
+    </PreviewFrame>
   );
 }
 
@@ -178,14 +159,20 @@ export function Attachment({
   if (!preview.url) return loading;
   if (kind === 'image')
     return (
-      <img
-        src={preview.url}
-        alt={r.title || r.filename || file?.name || 'Attachment'}
-        onError={failed}
-      />
+      <MediaPreview label="Image preview">
+        <img
+          src={preview.url}
+          alt={r.title || r.filename || file?.name || 'Attachment'}
+          onError={failed}
+        />
+      </MediaPreview>
     );
   if (kind === 'audio') return <audio controls src={preview.url} onError={failed} />;
-  return <video controls playsInline src={preview.url} onError={failed} />;
+  return (
+    <MediaPreview label="Video preview">
+      <video controls playsInline src={preview.url} onError={failed} />
+    </MediaPreview>
+  );
 }
 
 export function ResourceReader({
@@ -208,24 +195,43 @@ export function ResourceReader({
           <span>{r.date}</span>
         </div>
         {r.description && <p>{r.description}</p>}
-        {embed && (
-          <iframe
-            title={r.title}
-            src={embed}
-            allow="fullscreen; encrypted-media; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        )}
         {link && (
-          <a
-            className="btn btn-secondary"
-            href={link.href}
-            target="_blank"
-            rel="noopener noreferrer"
+          <MediaPreview
+            web={!embed}
+            label={embed ? 'Video preview' : 'Web page preview'}
+            tools={
+              <a
+                className="btn btn-secondary"
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {embed ? 'Watch on YouTube' : 'Open link'} <ExternalLink size={16} />
+              </a>
+            }
           >
-            {embed ? 'Watch on YouTube' : 'Open link'} <ExternalLink size={16} />
-          </a>
+            {embed ? (
+              <iframe
+                title={r.title}
+                src={embed}
+                allow="fullscreen; encrypted-media; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            ) : (
+              <iframe
+                title={r.title}
+                src={link.href.replace(/^http:/, 'https:')}
+                sandbox="allow-scripts"
+                referrerPolicy="no-referrer"
+              />
+            )}
+          </MediaPreview>
+        )}
+        {link && !embed && (
+          <small>
+            {link.hostname} · If this site blocks previews, use Open link to view it in a new tab.
+          </small>
         )}
         {attached && (
           <>
