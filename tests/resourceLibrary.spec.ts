@@ -4,10 +4,7 @@ import { seed } from '../src/data';
 
 test.setTimeout(75000);
 
-test('library staff create a category and view a video alongside a readable handout', async ({
-  page,
-}) => {
-  const workspace = await mockWorkspace(page);
+async function mockYouTube(page: import('@playwright/test').Page) {
   await page.route('https://www.youtube.com/iframe_api', (r) =>
     r.fulfill({
       contentType: 'application/javascript',
@@ -24,6 +21,13 @@ test('library staff create a category and view a video alongside a readable hand
   await page.route('https://www.youtube-nocookie.com/**', (r) =>
     r.fulfill({ contentType: 'text/html', body: 'Test player' }),
   );
+}
+
+test('library staff create a category and view a video alongside a readable handout', async ({
+  page,
+}) => {
+  const workspace = await mockWorkspace(page);
+  await mockYouTube(page);
   await page.goto('/#/resources');
   await page.getByText('Add resource', { exact: true }).click();
   await page.getByLabel('Resource title').fill('Angles');
@@ -280,15 +284,7 @@ for (const ext of ['docx', 'xlsx', 'pptx']) {
       await expect(preview.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
       if (ext === 'xlsx') await preview.getByText('Notes', { exact: true }).click();
       else {
-        await preview.locator('.office-surface').evaluate((el) => {
-          const scroll = [el, ...Array.from(el.querySelectorAll('*'))].find(
-            (node) =>
-              node.scrollHeight > node.clientHeight + 20 &&
-              /scroll|auto/.test(getComputedStyle(node).overflowY),
-          );
-          if (!scroll) throw Error('Missing scroll surface');
-          scroll.scrollTop = scroll.scrollHeight;
-        });
+        await scrollOfficeToEnd(preview);
       }
       const second = (ext === 'docx' ? 'Page' : ext === 'xlsx' ? 'Sheet' : 'Slide') + ' 2 of 2';
       await expect(preview.getByText(second)).toBeVisible();
@@ -301,6 +297,18 @@ for (const ext of ['docx', 'xlsx', 'pptx']) {
       expect(downloaded).toBe(false);
     },
   );
+}
+
+async function scrollOfficeToEnd(preview: import('@playwright/test').Locator) {
+  await preview.locator('.office-surface').evaluate((el) => {
+    const scroll = [el, ...Array.from(el.querySelectorAll('*'))].find(
+      (node) =>
+        node.scrollHeight > node.clientHeight + 20 &&
+        /scroll|auto/.test(getComputedStyle(node).overflowY),
+    );
+    if (!scroll) throw Error('Missing scroll surface');
+    scroll.scrollTop = scroll.scrollHeight;
+  });
 }
 
 async function courseworkFiles(page: import('@playwright/test').Page, role: 'Student' | 'Teacher') {
@@ -338,12 +346,28 @@ test('coursework files let students read an assignment and preview a submission 
   await page.goto('/#/student/assignments/a2');
   await page.getByText('View assignment file', { exact: true }).click();
   await expect(page.getByText('Page 1 of 2')).toBeVisible({ timeout: 15000 });
+
+  const office = page.getByRole('region', { name: 'Office preview' });
+  await office.getByLabel('Reset zoom').click();
+  await scrollOfficeToEnd(office);
+  await expect(office.getByText('Page 2 of 2')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.getByText('View assignment file', { exact: true }).click();
+  await expect(office.getByText('Page 2 of 2')).toBeVisible({ timeout: 15000 });
+  await expect(office.getByText('100%', { exact: true }).first()).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByLabel('Your response').fill('Reading club slides');
   await page.getByLabel('Document (optional)').setInputFiles('tests/fixtures/office/club.pptx');
   await page.getByText('Preview selected file').click();
   await expect(page.getByText('Slide 1 of 2')).toBeVisible({ timeout: 15000 });
-  await page.getByLabel('Zoom in').click();
+
+  await office.getByLabel('Reset zoom').click();
+  await scrollOfficeToEnd(office);
+  await expect(office.getByText('Slide 2 of 2')).toBeVisible();
+  await page.getByText('Hide preview', { exact: true }).click();
+  await page.getByText('Preview selected file', { exact: true }).click();
+  await expect(office.getByText('Slide 2 of 2')).toBeVisible({ timeout: 15000 });
   expect(backend.saves()).toBe(0);
   await page.getByText('Submit assignment', { exact: true }).click();
   await expect
@@ -351,6 +375,13 @@ test('coursework files let students read an assignment and preview a submission 
     .toBe('club.pptx');
   await page.getByText('View submitted file', { exact: true }).click();
   await expect(page.getByText('Slide 1 of 2')).toBeVisible({ timeout: 15000 });
+
+  await expect(office.getByText('100%', { exact: true }).first()).toBeVisible();
+  await scrollOfficeToEnd(office);
+  await expect(office.getByText('Slide 2 of 2')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByText('View submitted file', { exact: true }).click();
+  await expect(office.getByText('Slide 2 of 2')).toBeVisible({ timeout: 15000 });
   await page.keyboard.press('Escape');
   await page.getByLabel('Your response').fill('Corrected answer');
   await page.getByText('Update submission', { exact: true }).click();
@@ -371,6 +402,12 @@ test('coursework files let a teacher inspect a spreadsheet while grading without
   await expect(dialog.getByText('Sheet 1 of 2')).toBeVisible({ timeout: 15000 });
   await dialog.getByText('Notes', { exact: true }).click();
   await expect(dialog.getByText('Sheet 2 of 2')).toBeVisible();
+  await dialog.getByLabel('Zoom in').click();
+  const zoom = await dialog.getByLabel('Reset zoom').textContent();
+  await dialog.getByText('Hide submitted file').click();
+  await dialog.getByText('View submitted file', { exact: true }).click();
+  await expect(dialog.getByText('Sheet 2 of 2')).toBeVisible({ timeout: 15000 });
+  await expect(dialog.getByLabel('Reset zoom')).toHaveText(zoom!);
   await dialog.getByText('Hide submitted file').click();
   await expect(dialog.getByLabel('Feedback')).toHaveValue('Correct totals');
   await dialog.getByText('Save grade').click();
@@ -504,10 +541,7 @@ test('reading progress follows the signed-in reader across devices and resets fo
   expect(await offset()).toBe(0);
 });
 
-test('uploaded video resumes at the paused time and starts over after completion', async ({
-  page,
-}) => {
-  const state = seed();
+async function mockUploadedVideo(page: import('@playwright/test').Page) {
   const data = await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
     canvas.width = 240;
@@ -536,6 +570,19 @@ test('uploaded video resumes at the paused time and starts over after completion
     stream.getTracks().forEach((t) => t.stop());
     return done;
   });
+
+  const url = 'https://itqfnzqksuacbeemrqok.supabase.co/storage/v1/object/sign/demo.webm';
+  await page.route('**/functions/v1/workspace*', (r) =>
+    r.request().postDataJSON()?.action === 'file-url' ? r.fulfill({ json: { url } }) : r.fallback(),
+  );
+  await page.route(url, (r) =>
+    r.fulfill({ contentType: 'video/webm', body: Buffer.from(data.split(',')[1], 'base64') }),
+  );
+}
+test('uploaded video resumes at the paused time and starts over after completion', async ({
+  page,
+}) => {
+  const state = seed();
   state.resources = [
     {
       ...state.resources[0],
@@ -547,13 +594,7 @@ test('uploaded video resumes at the paused time and starts over after completion
     },
   ];
   await mockWorkspace(page, state, 'Teacher');
-  const url = 'https://itqfnzqksuacbeemrqok.supabase.co/storage/v1/object/sign/demo.webm';
-  await page.route('**/functions/v1/workspace*', (r) =>
-    r.request().postDataJSON()?.action === 'file-url' ? r.fulfill({ json: { url } }) : r.fallback(),
-  );
-  await page.route(url, (r) =>
-    r.fulfill({ contentType: 'video/webm', body: Buffer.from(data.split(',')[1], 'base64') }),
-  );
+  await mockUploadedVideo(page);
   await page.goto('/#/resources');
   await page.getByLabel('View Movie').click();
   const player = page.locator('video');
@@ -588,4 +629,99 @@ test('uploaded video resumes at the paused time and starts over after completion
     .poll(() => player.evaluate((el: HTMLVideoElement) => el.readyState))
     .toBeGreaterThan(0);
   expect(await player.evaluate((el: HTMLVideoElement) => el.currentTime)).toBe(0);
+});
+
+test('coursework instructions and linked submission videos resume independently for the teacher and student', async ({
+  page,
+}) => {
+  const state = seed();
+  const url = 'https://youtu.be/abc123XYZ_0?t=30';
+  state.assignments[0].description =
+    'Observe the plant. ' + url + '\n' + 'Record your observations.\n'.repeat(60);
+  state.submissions[0].link = url;
+  const app = await mockWorkspace(page, state, 'Student');
+  await mockYouTube(page);
+  await page.goto('/#/student/assignments/a1');
+  const dialog = page.getByRole('dialog');
+  const player = dialog.locator('iframe');
+  await page.getByText('Read instructions', { exact: true }).click();
+  await expect(player).toHaveAttribute('src', /start=30&/);
+  const area = dialog.getByLabel('Reading area');
+  await dialog.getByRole('region', { name: 'Text preview' }).getByLabel('Zoom in').click();
+  await area.evaluate((el) => {
+    el.scrollTop = 440;
+  });
+  await expect.poll(() => area.evaluate((el) => el.scrollTop)).toBeGreaterThan(400);
+  await page.waitForFunction(() => typeof (window as any).pauseVideo === 'function');
+  await page.evaluate(() => (window as any).pauseVideo());
+  await page.keyboard.press('Escape');
+  await page.getByText('Read instructions', { exact: true }).click();
+  await expect(player).toHaveAttribute('src', /start=88&/);
+  await expect.poll(() => area.evaluate((el) => el.scrollTop)).toBeGreaterThan(400);
+  await page.keyboard.press('Escape');
+  await page.getByText('Read submission', { exact: true }).click();
+  await expect(player).toHaveAttribute('src', /start=30&/);
+  await dialog.getByRole('region', { name: 'Video preview' }).getByLabel('Zoom in').click();
+  await page.evaluate(() => (window as any).pauseVideo());
+  await page.keyboard.press('Escape');
+  await page.getByText('Read submission', { exact: true }).click();
+  await expect(player).toHaveAttribute('src', /start=88&/);
+  await page.keyboard.press('Escape');
+  await app.login('Teacher');
+  await page.goto('/#/coursework');
+  await page.getByRole('button', { name: 'Review', exact: true }).first().click();
+  await dialog.getByText('Read submission', { exact: true }).click();
+  await expect(player).toHaveAttribute('src', /start=30&/);
+  const video = dialog.getByRole('region', { name: 'Video preview' });
+  await expect(video.getByText('100%')).toBeVisible();
+  await page.waitForFunction(() => typeof (window as any).pauseVideo === 'function');
+  await page.evaluate(() => (window as any).pauseVideo());
+  await dialog.getByText('Hide submission', { exact: true }).click();
+  await dialog.getByText('Read submission', { exact: true }).click();
+  await expect(player).toHaveAttribute('src', /start=88&/);
+  expect(app.saves()).toBe(0);
+});
+
+test('coursework videos keep separate positions when the same file is assigned, submitted or replaced', async ({
+  page,
+}) => {
+  const state = seed();
+  const file = { filename: 'demo.webm', storagePath: 'owner/demo.webm' };
+  Object.assign(state.assignments[0], file);
+  Object.assign(state.submissions[0], file);
+  const workspace = await mockWorkspace(page, state, 'Student');
+  await mockUploadedVideo(page);
+  await page.goto('/#/student/assignments/a1');
+  const video = page.locator('video');
+  const open = async (label: string) => {
+    await page.getByText(label, { exact: true }).click();
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState))
+      .toBeGreaterThan(0);
+  };
+  const time = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  const close = () => page.getByLabel('Close dialog').click();
+  await open('View assignment file');
+  await page.getByLabel('Zoom in').click();
+  await video.evaluate((v: HTMLVideoElement) => {
+    v.muted = true;
+    return v.play();
+  });
+  await expect.poll(time).toBeGreaterThan(0.25);
+  await video.evaluate((v: HTMLVideoElement) => v.pause());
+  const saved = await time();
+  await close();
+  await open('View submitted file');
+  expect(await time()).toBe(0);
+  await expect(page.getByText('125%', { exact: true })).toBeVisible();
+  await close();
+  await open('View assignment file');
+  await expect.poll(time).toBeCloseTo(saved, 1);
+  await close();
+  state.assignments[0].storagePath = 'owner/replaced.webm';
+  workspace.replace(state);
+  await page.reload();
+  await open('View assignment file');
+  expect(await time()).toBe(0);
+  await expect(page.getByText('125%', { exact: true })).toBeVisible();
 });

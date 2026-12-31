@@ -338,7 +338,7 @@ export function Coursework() {
   function assignmentFiles(assignment: Assignment) {
     return (
       <div className="reader-row coursework-files">
-        {assignment.storagePath && <CourseworkFile item={assignment} />}
+        <CourseworkFile item={assignment} />
         {canManageCoursework && (
           <>
             <Button type="button" variant="ghost" onClick={() => setEditFile(assignment)}>

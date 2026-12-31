@@ -13,7 +13,13 @@ import './resource-reader.css';
 
 const PdfPreview = lazy(() => import('./PdfPreview'));
 
-function Handout({ text, part = 'text' }: { text: string; part?: 'text' | 'plain' | 'file' }) {
+export function Handout({
+  text,
+  part = 'text',
+}: {
+  text: string;
+  part?: 'text' | 'plain' | 'file';
+}) {
   const zoom = usePreviewZoom(0.75, 3, part);
   const mark = useBookmark(part);
   const viewport = useRef<HTMLDivElement>(null);
@@ -194,6 +200,48 @@ export function Attachment({
   );
 }
 
+export function LinkedPreview({ url, title }: { url?: string; title: string }) {
+  const link = webLink(url);
+  const embed = youtubeEmbed(url);
+  return (
+    <>
+      {' '}
+      {link && (
+        <MediaPreview
+          part="link"
+          web={!embed}
+          label={embed ? 'Video preview' : 'Web page preview'}
+          tools={
+            <a
+              className="btn btn-secondary"
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {embed ? 'Watch on YouTube' : 'Open link'} <ExternalLink size={16} />
+            </a>
+          }
+        >
+          {embed ? (
+            <YouTubeVideo title={title} embed={embed} />
+          ) : (
+            <iframe
+              title={title}
+              src={link.href.replace(/^http:/, 'https:')}
+              sandbox="allow-scripts"
+              referrerPolicy="no-referrer"
+            />
+          )}
+        </MediaPreview>
+      )}
+      {link && !embed && (
+        <small>
+          {link.hostname} · If this site blocks previews, use Open link to view it in a new tab.
+        </small>
+      )}
+    </>
+  );
+}
 export function ResourceReader({
   resource: r,
   onClose,
@@ -202,8 +250,7 @@ export function ResourceReader({
   onClose: () => void;
 }) {
   const { notify, user } = useStore();
-  const embed = youtubeEmbed(r.url);
-  const link = webLink(r.url);
+
   const attached = r.storagePath || r.url?.startsWith('data:');
   return (
     <Modal wide title={r.title} onClose={onClose}>
@@ -215,39 +262,7 @@ export function ResourceReader({
             <span>{r.date}</span>
           </div>
           {r.description && <p>{r.description}</p>}
-          {link && (
-            <MediaPreview
-              part="link"
-              web={!embed}
-              label={embed ? 'Video preview' : 'Web page preview'}
-              tools={
-                <a
-                  className="btn btn-secondary"
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {embed ? 'Watch on YouTube' : 'Open link'} <ExternalLink size={16} />
-                </a>
-              }
-            >
-              {embed ? (
-                <YouTubeVideo title={r.title} embed={embed} />
-              ) : (
-                <iframe
-                  title={r.title}
-                  src={link.href.replace(/^http:/, 'https:')}
-                  sandbox="allow-scripts"
-                  referrerPolicy="no-referrer"
-                />
-              )}
-            </MediaPreview>
-          )}
-          {link && !embed && (
-            <small>
-              {link.hostname} · If this site blocks previews, use Open link to view it in a new tab.
-            </small>
-          )}
+          <LinkedPreview url={r.url} title={r.title} />
           {attached && (
             <>
               <div className="reader-row">

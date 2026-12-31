@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Download, Paperclip } from 'lucide-react';
+import { BookOpen, Download, Paperclip } from 'lucide-react';
 import type { Assignment, Submission } from '../data';
 import { downloadLearningFile, uploadLearningFile } from '../backend';
-import { resourceFileError, resourceFormats, resourceLimitMB } from '../services/resourceMedia';
+import {
+  resourceFileError,
+  resourceFormats,
+  resourceLimitMB,
+  webLink,
+  youtubeEmbed,
+} from '../services/resourceMedia';
 import { useStore } from '../store';
 import { Button, Field, Modal } from './ui';
-import { Attachment } from './ResourceReader';
+import { Attachment, Handout, LinkedPreview } from './ResourceReader';
+import { ReadingProgress } from './ReadingProgress';
 
 export function CourseworkFile({
   item,
@@ -14,63 +21,102 @@ export function CourseworkFile({
   item: Assignment | Submission;
   inline?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const { notify } = useStore();
-  if (!item.storagePath) return item.filename ? <p>{item.filename} (file unavailable)</p> : null;
+  const [view, setView] = useState<'file' | 'reading'>();
+  const { notify, user } = useStore();
   const submission = 'assignmentId' in item;
   const kind = submission ? 'submission' : 'assignment';
   const label = submission ? 'submitted file' : 'assignment file';
-  const name = item.filename || item.storagePath.split('/').pop() || label;
-  const content = (
-    <div className="resource-reader coursework-preview">
-      <div className="reader-row">
-        <strong>{name}</strong>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() =>
-            void downloadLearningFile(
-              item.storagePath!,
-              submission ? { submissionId: item.id } : { assignmentId: item.id },
-            ).catch((e) => notify(e.message))
-          }
-        >
-          <Download size={16} />
-          Download {label}
-        </Button>
+  const name = item.filename || item.storagePath?.split('/').pop() || label;
+  const title = submission ? 'Submitted work' : item.title;
+  const text = (submission ? item.text : item.description) || '';
+  const linkedVideo = text
+    .match(/https?:\/\/[^\s<>"']+/gi)
+    ?.map((value) => value.replace(/[.,;!?)\]]+$/, ''))
+    .find((value) => youtubeEmbed(value));
+  const url = (submission ? webLink(item.link)?.href : undefined) || linkedVideo;
+  const readingLabel = submission ? 'submission' : 'instructions';
+  const reading = view === 'reading';
+  const toggle = (next: 'file' | 'reading') => setView(view === next ? undefined : next);
+  const preview = view && (
+    <ReadingProgress
+      scope={kind}
+      userId={user?.id}
+      resource={
+        reading
+          ? { id: item.id, content: text, url }
+          : { id: item.id, storagePath: item.storagePath, filename: item.filename }
+      }
+    >
+      <div className="resource-reader coursework-preview">
+        {reading ? (
+          <>
+            <LinkedPreview title={title} url={url} />
+            {text.trim() && <Handout text={text} />}
+          </>
+        ) : (
+          <>
+            <div className="reader-row">
+              <strong>{name}</strong>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  void downloadLearningFile(
+                    item.storagePath!,
+                    submission ? { submissionId: item.id } : { assignmentId: item.id },
+                  ).catch((e) => notify(e.message))
+                }
+              >
+                <Download size={16} />
+                Download {label}
+              </Button>
+            </div>
+            <Attachment key={item.storagePath} resource={item} kind={kind} />
+          </>
+        )}
       </div>
-      <Attachment key={item.storagePath} resource={item} kind={kind} />
-    </div>
+    </ReadingProgress>
   );
   return (
     <>
-      <Button
-        variant="secondary"
-        type="button"
-        className="coursework-file"
-        title={name}
-        aria-expanded={inline ? open : undefined}
-        onClick={() => setOpen(!open)}
-      >
-        <Paperclip size={16} />
-        {inline && open ? 'Hide' : 'View'} {label}
-      </Button>
-      {open &&
+      {item.storagePath ? (
+        <Button
+          variant="secondary"
+          type="button"
+          className="coursework-file"
+          title={name}
+          aria-expanded={inline ? view === 'file' : undefined}
+          onClick={() => toggle('file')}
+        >
+          <Paperclip size={16} />
+          {inline && view === 'file' ? 'Hide' : 'View'} {label}
+        </Button>
+      ) : item.filename ? (
+        <p>{item.filename} (file unavailable)</p>
+      ) : null}
+      {(!!text.trim() || url) && (
+        <Button
+          variant="ghost"
+          type="button"
+          className="coursework-file"
+          aria-expanded={inline ? reading : undefined}
+          onClick={() => toggle('reading')}
+        >
+          <BookOpen size={16} />
+          {inline && reading ? 'Hide' : 'Read'} {readingLabel}
+        </Button>
+      )}
+      {preview &&
         (inline ? (
-          content
+          preview
         ) : (
-          <Modal
-            wide
-            title={submission ? 'Submitted work' : item.title}
-            onClose={() => setOpen(false)}
-          >
-            {content}
+          <Modal wide title={title} onClose={() => setView(undefined)}>
+            {preview}
           </Modal>
         ))}
     </>
   );
 }
-
 export function CourseworkUpload({
   assignment = false,
   disabled = false,
@@ -80,6 +126,7 @@ export function CourseworkUpload({
   disabled?: boolean;
   required?: boolean;
 }) {
+  const { user } = useStore();
   const [file, setFile] = useState<File>();
   const [error, setError] = useState('');
   const [show, setShow] = useState(false);
@@ -123,7 +170,16 @@ export function CourseworkUpload({
           >
             {show ? 'Hide preview' : 'Preview selected file'}
           </Button>
-          {show && <Attachment resource={{ id: 'local', filename: file.name }} file={file} />}
+          {show && (
+            <ReadingProgress
+              userId={user?.id}
+              scope={assignment ? 'assignment' : 'submission'}
+              draft={file}
+              resource={{ id: 'local', filename: file.name }}
+            >
+              <Attachment resource={{ id: 'local', filename: file.name }} file={file} />
+            </ReadingProgress>
+          )}
         </div>
       )}
     </>

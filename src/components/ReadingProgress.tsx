@@ -40,14 +40,25 @@ function fingerprint(value: string) {
   }
   return [a, b].map((h) => (h >>> 0).toString(16).padStart(8, '0')).join('');
 }
-export function readingKeys(r: Resource) {
-  const file = r.storagePath || (r.url?.startsWith('data:') ? r.url : undefined);
+type ReadingItem = Pick<Resource, 'id' | 'filename' | 'storagePath' | 'url'> &
+  Partial<Pick<Resource, 'content' | 'type'>>;
+type Scope = 'resource' | 'assignment' | 'submission';
+
+export function readingKeys(r: ReadingItem, scope: Scope = 'resource', draft?: File) {
+  const file = draft ? 'draft' : r.storagePath || (r.url?.startsWith('data:') ? r.url : undefined);
   const link = r.url && !r.url.startsWith('data:') ? r.url : undefined;
-  const ext = extension(r.filename || r.storagePath || r.type);
+  const ext = extension(r.filename || r.storagePath || r.type || '');
   const keys: Partial<Record<Part, { place: string; scale: string }>> = {};
   function add(part: Part, version: string, format: string) {
     keys[part] = {
-      place: fingerprint(schoolKey(JSON.stringify([r.id, part, version]))),
+      // Preserve existing library keys. Coursework IDs can overlap with one another.
+      place: fingerprint(
+        schoolKey(
+          JSON.stringify(
+            scope === 'resource' ? [r.id, part, version] : [scope, r.id, part, version],
+          ),
+        ),
+      ),
       scale: fingerprint(schoolKey('zoom:' + format)),
     };
   }
@@ -66,8 +77,14 @@ export function readingKeys(r: Resource) {
 }
 
 const table = 'resource_reading_progress';
-async function openReader(owner: string, keys: ReturnType<typeof readingKeys>) {
-  const ids = [...new Set(Object.values(keys).flatMap((k) => [k.place, k.scale]))];
+// A selected file has no permanent ID yet. Only its format preference can sync.
+const draftPositions = new WeakMap<File, Map<string, Position>>();
+async function openReader(owner: string, keys: ReturnType<typeof readingKeys>, draft?: File) {
+  const positions = draft ? (draftPositions.get(draft) ?? new Map<string, Position>()) : undefined;
+  if (draft && positions) draftPositions.set(draft, positions);
+  const ids = [
+    ...new Set(Object.values(keys).flatMap((k) => (draft ? [k.scale] : [k.place, k.scale]))),
+  ];
   const local = (id: string) => schoolKey('reading:v1:' + owner + ':' + id);
   const rows = new Map<string, Row>();
   const dirty = new Set<string>();
@@ -155,11 +172,15 @@ async function openReader(owner: string, keys: ReturnType<typeof readingKeys>) {
   const marks: Partial<Record<Part, Bookmark>> = {};
   for (const part of Object.keys(keys) as Part[]) {
     const { place, scale } = keys[part]!;
+    const draftKey = owner + ':' + part;
     marks[part] = {
       ...empty,
-      ...rows.get(place),
+      ...(positions ? positions.get(draftKey) : rows.get(place)),
       zoom: rows.get(scale)?.zoom || 0,
-      save: (patch) => update(place, patch),
+      save: (patch) => {
+        if (positions) positions.set(draftKey, { ...empty, ...positions.get(draftKey), ...patch });
+        else update(place, patch);
+      },
       setZoom: (zoom) => update(scale, { zoom }),
       flush,
     };
@@ -170,15 +191,21 @@ async function openReader(owner: string, keys: ReturnType<typeof readingKeys>) {
 export function ReadingProgress({
   userId,
   resource,
+  scope = 'resource',
+  draft,
   children,
 }: {
   userId?: string;
-  resource: Resource;
+  resource: ReadingItem;
+  scope?: Scope;
+  draft?: File;
   children: ReactNode;
 }) {
   const keys = useMemo(
-    () => readingKeys(resource),
+    () => readingKeys(resource, scope, draft),
     [
+      scope,
+      draft,
       resource.id,
       resource.filename,
       resource.type,
@@ -196,7 +223,7 @@ export function ReadingProgress({
     if (!userId) return;
     let closed = false;
     let close = noop;
-    void openReader(userId, keys).then((session) => {
+    void openReader(userId, keys, draft).then((session) => {
       if (closed) return;
       set({ owner: userId, keys, session });
       const flush = session.flush;
@@ -217,9 +244,9 @@ export function ReadingProgress({
       closed = true;
       close();
     };
-  }, [userId, keys]);
+  }, [userId, keys, draft]);
   if (!userId) return children;
   if (!state || state.owner !== userId || state.keys !== keys)
-    return <p role="status">Opening resource…</p>;
+    return <p role="status">{scope === 'resource' ? 'Opening resource…' : 'Opening preview…'}</p>;
   return <ReadingContext.Provider value={state.session.marks}>{children}</ReadingContext.Provider>;
 }
