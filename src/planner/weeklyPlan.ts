@@ -1,7 +1,10 @@
 import { chartLesson, chartOverview } from './chartLesson';
 import { generateAid } from './teachingAids';
 import { curriculumSources } from '../learningHub/sources';
-import { skillById, type Skill } from '../recovery/content';
+import { planSkill, topicNotes, topicQuestions } from './topic';
+import { readTopic } from './topicId';
+import type { Reading } from './validation';
+import { type Skill } from '../recovery/content';
 import { suggestQuestions } from './paper';
 import { scheduleNotes } from './schedule';
 import { draftNotes } from './suggestions';
@@ -11,7 +14,7 @@ import type { Context } from './model';
 
 export function planSkills(lesson: Lesson) {
   return indicatorIds(lesson)
-    .map((id) => skillById.get(id))
+    .map((id) => planSkill(id, lesson.subject))
     .filter((s): s is Skill => !!s);
 }
 
@@ -170,10 +173,12 @@ export function suggestedLinks(skills: Skill[]): Lesson['resources'] {
     globalThis.location?.protocol === 'https:'
       ? location.origin
       : 'https://aoslms-liard.vercel.app';
-  const lessons = skills.map((s) => ({
-    title: 'Learning Hub · ' + s.code + ' · ' + (s.objective || s.sub_strand).slice(0, 132),
-    url: site + '/#/learning-hub?lesson=' + encodeURIComponent(s.id),
-  }));
+  const lessons = skills
+    .filter((s) => !readTopic(s.id))
+    .map((s) => ({
+      title: 'Learning Hub · ' + s.code + ' · ' + (s.objective || s.sub_strand).slice(0, 132),
+      url: site + '/#/learning-hub?lesson=' + encodeURIComponent(s.id),
+    }));
   const topics = skills.map((s) =>
     (activities[s.subject] ?? [])
       .filter(([pattern]) => pattern.test(s.objective || s.sub_strand))
@@ -195,12 +200,28 @@ export function restoreLinks(lesson: Lesson) {
   return [...saved, ...needed].slice(0, 12);
 }
 
-export function createWeek(ctx: Context, slots: Skill[], week: number, date: string): Lesson {
+export function createWeek(
+  ctx: Context,
+  slots: Skill[],
+  week: number,
+  date: string,
+  readings: Map<string, Reading> = new Map(),
+): Lesson {
   if (!slots.length || slots.length > 5 || slots.some((s) => s.subject !== ctx.subject))
     throw Error('Choose one to five periods for the selected subject.');
   const skills = [...new Map(slots.map((s) => [s.id, s])).values()];
   const plans = skills.map((skill) => {
     const count = slots.filter((s) => s.id === skill.id).length;
+    if (readTopic(skill.id))
+      return {
+        skill,
+        notes: topicNotes(
+          skill,
+          count,
+          diagramFor(skill, skill.sub_strand),
+          readings.get(skill.id),
+        ),
+      };
     const notes = scheduleNotes(skill, draftNotes(skill), count);
     const base = diagramFor(skill, notes.keywords);
     notes.days = notes.days.map((day, i) => ({ ...day, ...generateAid(skill, i, base) }));
@@ -210,6 +231,10 @@ export function createWeek(ctx: Context, slots: Skill[], week: number, date: str
     }
     return { skill, notes };
   });
+  for (const { skill, notes } of plans) {
+    const reading = readings.get(skill.id);
+    if (reading) notes.days[0].reading = reading;
+  }
   const queue = new Map(plans.map(({ skill, notes }) => [skill.id, [...notes.days]]));
   const days: Day[] = slots.map((s) => ({ ...queue.get(s.id)!.shift()!, skillId: s.id }));
   const join = (key: Exclude<keyof WeeklyNotes, 'days'>, delimiter = '\n') =>
@@ -238,6 +263,14 @@ export function createWeek(ctx: Context, slots: Skill[], week: number, date: str
     skillId: slots[0].id,
     notes,
     resources: suggestedLinks(skills),
-    questions: [...new Map(skills.flatMap(suggestQuestions).map((q) => [q.id, q])).values()],
+    questions: [
+      ...new Map(
+        skills
+          .flatMap((s) =>
+            readTopic(s.id) ? topicQuestions(s, readings.get(s.id)) : suggestQuestions(s),
+          )
+          .map((q) => [q.id, q]),
+      ).values(),
+    ],
   };
 }

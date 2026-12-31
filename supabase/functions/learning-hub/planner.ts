@@ -1,3 +1,4 @@
+import { readTopic } from '../../../src/planner/topicId.ts';
 import { indicatorIds } from '../../../src/planner/types.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { User } from '../../../src/data.ts';
@@ -118,6 +119,9 @@ export async function plannerRequest(
   raw: unknown,
   skills: Map<string, { subject: string }>,
 ) {
+  const valid = (id: string, subject: string) =>
+    skills.get(id)?.subject === subject ||
+    (!!readTopic(id) && Array.from(skills.values()).some((s) => s.subject === subject));
   if (!user.active || (!isHead(user) && user.role !== 'Teacher')) return denied();
   const input = requestSchema.parse(raw);
   const table = () => client.from('teaching_plans');
@@ -200,8 +204,7 @@ export async function plannerRequest(
     const result = (row: typeof prior) => json(row ? schemeView(row) : null);
     if (!scheme) return result(prior);
     if (prior?.updated_at !== updatedAt) return stale();
-    if (scheme.weeks.some((w) => w.slots.some((k) => k && skills.get(k)?.subject !== subject)))
-      return denied();
+    if (scheme.weeks.some((w) => w.slots.some((k) => k && !valid(k, subject)))) return denied();
     const classes = await client.from('workspace_entries').select('value').eq('section', 'classes');
     if (classes.error) throw classes.error;
     if (!classes.data.some((c) => c.value === classId))
@@ -267,7 +270,7 @@ export async function plannerRequest(
     const l = input.lesson;
     if (
       !manages(user, l.classId, l.subject) ||
-      indicatorIds(l).some((id) => skills.get(id)?.subject !== l.subject) ||
+      indicatorIds(l).some((id) => !valid(id, l.subject)) ||
       ('days' in l.notes && l.notes.days[0].skillId && l.notes.days[0].skillId !== l.skillId)
     )
       return denied();

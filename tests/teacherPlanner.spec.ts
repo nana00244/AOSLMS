@@ -815,3 +815,79 @@ test('regenerate a saved lesson keeps teacher edits, previews new aids and prote
   expect(records.get(saved.id)).toEqual(approved);
   expect([...records.values()].find((p) => p.id !== saved.id)?.status).toBe('draft');
 });
+
+test('custom topics use online sources, keep edits and export images and YouTube links', async ({
+  page,
+}, info) => {
+  test.setTimeout(240000);
+  const { root, click, records } = await school(page);
+  const requests: string[] = [];
+  await page.route('**/functions/v1/learning-hub', async (route) => {
+    const raw = route.request().postDataJSON();
+    if (raw.action !== 'lesson-research') return route.fallback();
+    requests.push(raw.topic);
+    expect(Object.keys(raw).sort()).toEqual([
+      'action',
+      'classId',
+      'goal',
+      'id',
+      'level',
+      'standard',
+      'subject',
+      'topic',
+    ]);
+    if (requests.length === 2) return route.fulfill({ json: { reading: null } });
+    return route.fulfill({
+      json: {
+        reading: {
+          explanation: 'Each pixel stores a colour. Together pixels form the image.',
+          example: 'Colour two squares blue and two yellow in a row of four pixels.',
+          activity: 'Create a small image using a grid.',
+          question: 'What does one pixel store?',
+          answer: 'A colour.',
+          keywords: ['colour', 'pixel'],
+          video: { id: 'abcdefghijk', title: 'Make pixel art' },
+          sources: [{ title: 'Pixel art lesson', url: 'https://example.org/pixels' }],
+        },
+        image: {
+          credit: 'Pixel grid · Example · CC0',
+          url: 'https://example.org/grid',
+          photo:
+            'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        },
+      },
+    });
+  });
+  await root.getByRole('combobox', { name: 'Subject' }).selectOption('Computing');
+  await click('New lesson');
+  await root.getByLabel('NaCCA level').selectOption('Basic 4');
+  for (const title of ['Pixel art', 'Digital images']) {
+    await root.getByLabel('Add a topic').fill(title);
+    await click('Add topic');
+  }
+  await click('Prepare weekly plan');
+  await expect(root.locator('.lesson-reading').first()).toContainText('Each pixel stores');
+  expect(requests.sort()).toEqual(['Digital images', 'Pixel art']);
+  await expect(root.locator('.lesson-reading img').first()).toHaveAttribute(
+    'src',
+    /^data:image\/jpeg/,
+  );
+  await expect(root.getByText(/Search YouTube for Digital images/).first()).toBeVisible();
+  await click('Edit lesson notes');
+  await root.getByLabel('Day 1 board summary').fill('Keep the teacher drawing.');
+  await click('Search online');
+  await expect(root.getByRole('button', { name: 'Search online' })).toHaveCount(0);
+  await expect(root.getByLabel('Day 1 board summary')).toHaveValue('Keep the teacher drawing.');
+  const files = await downloadPlan(page, click, info, 'research');
+  const archive = unzipSync(files.docx);
+  const links = strFromU8(archive['word/_rels/document.xml.rels']);
+  expect(links).toContain('example.org/pixels');
+  expect(links).toContain('youtube.com/watch?v=abcdefghijk');
+  expect(strFromU8(archive['word/document.xml'])).toContain('Keep the teacher drawing.');
+  expect(files.pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await click('Save draft');
+  await expect.poll(() => records.size).toBe(1);
+  const saved = [...records.values()][0];
+  expect(saved.skillId).toEqual('topic:B4:Pixel art');
+  expect(JSON.stringify(saved.notes)).toContain('Pixel grid');
+});

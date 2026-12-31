@@ -76,6 +76,46 @@ export const diagrams = [
   'Timeline',
   'Colour wheel',
 ] as const;
+const httpsUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(2000)
+  .refine((value) => {
+    try {
+      const u = new URL(value);
+      return u.protocol === 'https:' && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  }, 'Provide an HTTPS link without credentials.');
+const jpeg = z
+  .string()
+  .max(60000)
+  .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/);
+export const lessonSource = z.object({ title: label, url: httpsUrl }).strict();
+export const researchText = z
+  .object({
+    explanation: required(650),
+    example: required(450),
+    activity: required(420),
+    question: required(300),
+    answer: required(360),
+    keywords: z.array(required(50)).min(2).max(4),
+  })
+  .strict();
+export const readingSchema = researchText.extend({
+  sources: z.array(lessonSource).min(1).max(3),
+  video: z
+    .object({ id: z.string().regex(/^[a-zA-Z0-9_-]{11}$/), title: label })
+    .strict()
+    .optional(),
+  image: z
+    .object({ photo: jpeg, credit: required(380), url: httpsUrl })
+    .strict()
+    .optional(),
+});
+export type Reading = z.infer<typeof readingSchema>;
 const visual = z
   .object({
     kind: z.enum(diagrams),
@@ -106,11 +146,7 @@ const visual = z
           c.rows.some((r) => r.values.some((v) => v > 0)),
       )
       .optional(),
-    photo: z
-      .string()
-      .max(60000)
-      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/)
-      .optional(),
+    photo: jpeg.optional(),
   })
   .strict()
   .refine((v) => v.kind !== 'Data chart' || !!v.chart, 'Provide the chart data.');
@@ -131,6 +167,7 @@ const day = originalNotes.omit({ objective: true, materials: true }).extend({
   skillId: label.optional(),
   visual: visual.optional(),
   example: example.optional(),
+  reading: readingSchema.optional(),
   supplements: z.array(aid).min(1).max(maxSupplements).optional(),
   additions: z
     .array(z.object({ title: z.string().trim().max(200), body: text }).strict())
@@ -167,19 +204,7 @@ export const lessonSchema = z
         z
           .object({
             title: label,
-            url: z
-              .string()
-              .trim()
-              .url()
-              .max(2000)
-              .refine((value) => {
-                try {
-                  const u = new URL(value);
-                  return u.protocol === 'https:' && !u.username && !u.password;
-                } catch {
-                  return false;
-                }
-              }, 'Provide an HTTPS link without credentials.'),
+            url: httpsUrl,
           })
           .strict(),
       )
@@ -315,7 +340,7 @@ export function ready(l: Lesson) {
     Object.values(common).every((v) => v.trim()) &&
     days.length > 0 &&
     days.every(
-      ({ visual, example, supplements, additions, ...fields }) =>
+      ({ visual, example, supplements, reading, additions, ...fields }) =>
         Object.values(fields).every((v) => v.trim()) &&
         completeAid({ example, visual }) &&
         (!supplements || supplements.every(completeAid)) &&

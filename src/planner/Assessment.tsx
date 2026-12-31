@@ -1,3 +1,4 @@
+import { readTopic } from './topicId';
 import { useMemo, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { ArrowUp, ArrowDown, Plus, Printer, Trash2 } from 'lucide-react';
@@ -82,7 +83,7 @@ export function Assessment({
       )}
       {!full && (
         <div className="tp-tools">
-          {!questions.length && (
+          {!questions.length && !readTopic(skill.id) && (
             <Button
               type="button"
               variant="secondary"

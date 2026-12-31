@@ -1,9 +1,12 @@
+import { TopicEntry, disclosure } from './TopicEntry';
+import { planSkill } from './topic';
+import { readTopic } from './topicId';
 import { Resources } from './Resources';
 import { History, SubmitTerm, type Decision } from './TermReview';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, Save } from 'lucide-react';
 import { Button } from '../components/ui';
-import { skills, skillById } from '../recovery/content';
+import { skills } from '../recovery/content';
 import { compareHubLevels, displayHubLevel } from '../learningHub/displayOrder';
 import { addDays } from '../recovery/model';
 import { defaultLevel, stages, type Context } from './model';
@@ -208,9 +211,9 @@ export function TermPlanner({
           </label>
         </div>
         <p>
-          Choose a starting indicator to fill empty weeks in curriculum code order. Each week starts
-          with one indicator across its periods. Change any period below. The sequence is a
-          suggestion and repeats if it reaches the end.
+          {disclosure} Choose a starting indicator to fill empty weeks in curriculum code order.
+          Each week starts with one indicator across its periods. Change any period below. The
+          sequence is a suggestion and repeats if it reaches the end.
         </p>
         <label>
           Start with indicator
@@ -255,8 +258,8 @@ export function TermPlanner({
         )}
         {missing.length > 0 && (
           <p>
-            Choose indicators for weeks {missing.map((r) => r.week).join(', ')} or reserve them for
-            assessment or a break.
+            Choose topics or indicators for weeks {missing.map((r) => r.week).join(', ')} or reserve
+            them for assessment or a break.
           </p>
         )}
         {complete &&
@@ -289,7 +292,11 @@ export function TermPlanner({
           const inWeek = rows.filter((r) => r.week === week),
             row = inWeek[0];
           const codes = [
-            ...new Set(w.slots.map((k) => skillById.get(k)?.code).filter(Boolean)),
+            ...new Set(
+              w.slots
+                .map((k) => readTopic(k)?.topic ?? planSkill(k, ctx.subject)?.code)
+                .filter(Boolean),
+            ),
           ].join(' · ');
           const prefix = 'Week ' + week + ' ';
           const lesson = row.lesson;
@@ -399,7 +406,7 @@ export function TermPlanner({
                       </label>
                       {!matches.length && <p>No matches at this level. Try another search.</p>}
                       {w.slots.map((k, j) => {
-                        const current = skillById.get(k);
+                        const current = planSkill(k, ctx.subject);
                         const pool =
                           current && !matches.includes(current) ? [current, ...matches] : matches;
                         return (
@@ -422,6 +429,13 @@ export function TermPlanner({
                                 ))}
                               </select>
                             </label>
+                            <TopicEntry
+                              label={prefix + 'custom topic for period ' + (j + 1)}
+                              level={scheme.level}
+                              add={(value) =>
+                                update(i, { slots: w.slots.map((id, n) => (j === n ? value : id)) })
+                              }
+                            />
                             {current && (
                               <p>
                                 {current.strand} · {current.objective}

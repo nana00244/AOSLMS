@@ -275,3 +275,30 @@
     width: 31%;
   }
 }
+
+.lesson-reading {
+  border-left: 3px solid var(--rule);
+  padding: 0.4rem 1rem;
+  margin: 1rem 0;
+  line-height: 1.55;
+}
+.lesson-reading p {
+  margin: 0.45em 0;
+}
+.lesson-reading a {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.lesson-reading figure {
+  margin: 0.75rem 0;
+  break-inside: avoid;
+}
+.lesson-reading button {
+  margin: 0.25rem 0.65rem 0.25rem 0;
+}
+@media print {
+  .lesson-reading iframe,
+  .lesson-reading button {
+    display: none;
+  }
+}

@@ -1,10 +1,11 @@
+import { ReadingPanel } from './ReadingPanel';
 import { Resources } from './Resources';
 import { DayExtras } from './DayExtras';
 import { planSkills } from './weeklyPlan';
 import { useState, type ReactNode } from 'react';
 import { Button } from '../components/ui';
 import { displayHubLevel } from '../learningHub/displayOrder';
-import { skillById } from '../recovery/content';
+import { readTopic } from './topicId';
 import type { Lesson } from './types';
 import { weekly } from './schedule';
 import type { Day, TwoDayNotes, WeeklyNotes } from './validation';
@@ -90,11 +91,13 @@ export function Template({
   const notes = weekly(original);
   const { days } = notes;
   const count = days.length;
-  const skill = skillById.get(lesson.skillId)!;
   const skills = planSkills(lesson);
+  const skill = skills[0];
+  const custom = skills.some((s) => readTopic(s.id));
   const multi = skills.length > 1;
   const level = [...new Set(skills.map((s) => displayHubLevel(s.level)))].join(', ');
-  const daySkill = (d: number) => skillById.get(days[d].skillId ?? lesson.skillId) ?? skill;
+  const daySkill = (d: number) =>
+    skills.find((s) => s.id === (days[d].skillId ?? lesson.skillId)) ?? skill;
   const distinct = (field: 'strand' | 'sub_strand' | 'content_standard') =>
     [...new Set(skills.map((s) => s[field]))].join('\n');
   const minutes = lesson.minutes || 0;
@@ -127,7 +130,10 @@ export function Template({
   }
   function dayField(
     d: number,
-    k: Exclude<keyof Day, 'supplements' | 'example' | 'visual' | 'additions' | 'skillId'>,
+    k: Exclude<
+      keyof Day,
+      'reading' | 'supplements' | 'example' | 'visual' | 'additions' | 'skillId'
+    >,
     label: string,
     render?: (s: string) => ReactNode,
   ) {
@@ -156,7 +162,7 @@ export function Template({
     ['Sub-strand', distinct('sub_strand')],
     ['Content Standard', distinct('content_standard')],
     [
-      'Indicator',
+      custom ? 'Learning goal' : 'Indicator',
       <>
         {!multi && skill.code + ' · '}
         {field('objective', 'Learning objective')}
@@ -185,7 +191,7 @@ export function Template({
     ['TLMs', field('materials', 'Teaching and learning materials')],
     [
       'Reference',
-      'NaCCA ' +
+      (skills.every((s) => readTopic(s.id)) ? 'Teacher-selected topics · ' : 'NaCCA ') +
         lesson.subject +
         ' Curriculum · ' +
         level +
@@ -256,6 +262,25 @@ export function Template({
               DAY {d + 1} · {multi && daySkill(d).code + ' · '}
               {title.toUpperCase()}
             </h4>
+            {(days[d].reading ||
+              days.findIndex((_, i) => daySkill(i).id === daySkill(d).id) === d) && (
+              <ReadingPanel
+                reading={days[d].reading}
+                skill={daySkill(d)}
+                interactive={!!onEdit}
+                remove={
+                  edit
+                    ? () =>
+                        edit({
+                          ...notes,
+                          days: days.map((day, i) =>
+                            i === d ? { ...day, reading: undefined } : day,
+                          ),
+                        })
+                    : undefined
+                }
+              />
+            )}
             <DayExtras
               key={d}
               number={d + 1}

@@ -11,7 +11,7 @@ import { Download, Printer } from 'lucide-react';
 import { Button } from '../components/ui';
 import { keys, labels, skillTitle, stages } from './model';
 import type { Lesson, Plan } from './types';
-import { skillById } from '../recovery/content';
+import { planSkill } from './topic';
 export function PrintNotes({
   school,
   lesson,
@@ -66,7 +66,7 @@ export function PrintNotes({
               lesson.classId,
               lesson.subject,
               'Week ' + lesson.week,
-              skillById.get(lesson.skillId)?.code,
+              planSkill(lesson.skillId, lesson.subject)?.code,
             ].join(' - ')
           : [first.classId, first.subject, first.year, 'Term ' + first.term, title].join(' - '),
       );
@@ -145,7 +145,7 @@ export function PrintNotes({
 }
 
 function LessonSheet({ lesson, school }: { lesson: Lesson; school: string }) {
-  const skill = skillById.get(lesson.skillId);
+  const skill = planSkill(lesson.skillId, lesson.subject);
   const original = !('topic' in lesson.notes) ? lesson.notes : undefined;
   return (
     <>
@@ -204,7 +204,7 @@ function WeekTable({ row }: { row: SchemeRow }) {
                   i +
                   1 +
                   '. ' +
-                  (skillById.get(d.skillId ?? lesson.skillId)?.code ?? '') +
+                  (planSkill(d.skillId ?? lesson.skillId, lesson.subject)?.code ?? '') +
                   ' · ' +
                   d.focus,
               )

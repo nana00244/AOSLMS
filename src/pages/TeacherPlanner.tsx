@@ -1,3 +1,4 @@
+import { researchLessons, missingSources } from '../planner/research';
 import { useSearchParams } from 'react-router-dom';
 import { ReviewQueue, SubmittedTerm, type Decision } from '../planner/TermReview';
 import { TermPlanner } from '../planner/TermPlanner';
@@ -65,6 +66,7 @@ function Planner({ user }: { user: User }) {
   const [revision, refresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, reject] = useState('');
+  const [progress, report] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState('');
   const [evidence, results] = useState<{ hub: OfflineHubSnapshot; checks: PlanRecord[] }>();
@@ -190,15 +192,22 @@ function Planner({ user }: { user: User }) {
       fail(message(e));
       scroll();
     } finally {
+      report('');
       setBusy(false);
     }
   }
+  function researchNotice(lessons: Lesson[]) {
+    return lessons.some((l) => missingSources(l).length)
+      ? ' Some topics have no online sources. Open the draft to retry.'
+      : '';
+  }
   async function create(lessons: Lesson[]) {
-    if (lessons.length === 1) {
-      newLesson(lessons[0]);
-      return;
-    }
     await run(async () => {
+      lessons = await researchLessons(lessons, user.id, report);
+      if (lessons.length === 1) {
+        newLesson(lessons[0]);
+        return;
+      }
       let count = 0;
       try {
         for (const lesson of lessons) {
@@ -207,7 +216,7 @@ function Planner({ user }: { user: User }) {
           count++;
         }
         back();
-        notify('Saved ' + count + ' weekly drafts.');
+        notify('Saved ' + count + ' weekly drafts.' + researchNotice(lessons));
       } catch (e) {
         if (count) {
           back();
@@ -325,6 +334,7 @@ function Planner({ user }: { user: User }) {
         return;
       }
       let saved = 0;
+      lessons = await researchLessons(lessons, user.id, report);
       for (const lesson of lessons) {
         try {
           const plan: Plan = await call({
@@ -347,7 +357,11 @@ function Planner({ user }: { user: User }) {
       }
       notify(
         saved
-          ? 'Saved ' + saved + ' weekly ' + (saved === 1 ? 'draft.' : 'drafts.')
+          ? 'Saved ' +
+              saved +
+              ' weekly ' +
+              (saved === 1 ? 'draft.' : 'drafts.') +
+              researchNotice(lessons)
           : 'Term scheme saved.',
       );
     });
@@ -407,7 +421,7 @@ function Planner({ user }: { user: User }) {
       {error && <div role="alert">{error}</div>}
       {busy && (
         <div className="tp-saving" role="status">
-          Saving changes…
+          {progress || 'Saving changes…'}
         </div>
       )}
       <fieldset className="tp-stack" disabled={busy}>
@@ -417,6 +431,12 @@ function Planner({ user }: { user: User }) {
             {...editor}
             {...{ school, head, back, save, change }}
             userId={user.id}
+            research={(lesson, finish) =>
+              void run(async () => {
+                const [next] = await researchLessons([lesson], user.id, report, false);
+                finish(next);
+              })
+            }
             copy={(p) => {
               const target =
                 allowedClasses.find(
@@ -638,7 +658,7 @@ function Planner({ user }: { user: User }) {
                   scroll();
                 }}
                 reteach={(r, days) =>
-                  newLesson(createLesson(ctx, r.skill, slot.week, slot.date, days))
+                  void create([createLesson(ctx, r.skill, slot.week, slot.date, days)])
                 }
               />
             )}

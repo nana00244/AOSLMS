@@ -1,3 +1,4 @@
+import { readTopic } from './topicId';
 import { createWeek } from './weeklyPlan';
 import { indicatorIds } from './types';
 import { skillById, type Skill } from '../recovery/content';
@@ -23,6 +24,8 @@ export const labels: Record<keyof Notes, string> = {
 export const keys = Object.keys(labels) as (keyof Notes)[];
 export const fixed = (p: Plan) => p.status === 'approved' || p.status === 'taught';
 export const skillTitle = (id: string) => {
+  const topic = readTopic(id);
+  if (topic) return 'Teacher topic · ' + topic.topic;
   const s = skillById.get(id);
   return s ? s.code + ' · ' + s.sub_strand : id;
 };
@@ -66,8 +69,13 @@ export function nextSlot(plans: Plan[]) {
   };
 }
 export function coverage(plans: Plan[]) {
-  const planned = new Set(plans.flatMap(indicatorIds)).size;
-  const taught = new Set(plans.filter((p) => p.status === 'taught').flatMap(indicatorIds)).size;
+  const planned = new Set(plans.flatMap(indicatorIds).filter((id) => !readTopic(id))).size;
+  const taught = new Set(
+    plans
+      .filter((p) => p.status === 'taught')
+      .flatMap(indicatorIds)
+      .filter((id) => !readTopic(id)),
+  ).size;
   return { planned, taught, percent: planned ? Math.round((100 * taught) / planned) : 0 };
 }
 export function combine(plans: Plan[]) {

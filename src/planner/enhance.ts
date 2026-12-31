@@ -1,4 +1,6 @@
-import { skillById, type Skill } from '../recovery/content';
+import { planSkill } from './topic';
+import { readTopic } from './topicId';
+import { type Skill } from '../recovery/content';
 import type { Lesson } from './types';
 import { weekly } from './schedule';
 import { generateAid } from './teachingAids';
@@ -76,9 +78,21 @@ export function enhancements(lesson: Lesson) {
     'days' in old
       ? old.days.map((d) => d.skillId ?? lesson.skillId)
       : Array<string>('topic' in old ? 2 : 1).fill(lesson.skillId);
-  const slots = ids.map((id) => skillById.get(id));
+  const slots = ids.map((id) => planSkill(id, lesson.subject));
   if (!slots.every((s): s is Skill => !!s && s.subject === lesson.subject)) return;
-  const fresh = createWeek(lesson, slots, lesson.week, lesson.date);
+  const fresh = createWeek(
+    lesson,
+    slots,
+    lesson.week,
+    lesson.date,
+    new Map(
+      'days' in old
+        ? old.days.flatMap((d) =>
+            d.reading ? [[d.skillId ?? lesson.skillId, d.reading] as const] : [],
+          )
+        : [],
+    ),
+  );
   if (!('days' in fresh.notes)) return;
   const notes = periods(lesson, fresh.notes);
   const existing = new Set(lesson.resources.map((r) => linkKey(r.url)));
@@ -92,7 +106,7 @@ export function enhancements(lesson: Lesson) {
       day = notes.days[i];
     if ((day.supplements?.length ?? 0) >= maxSupplements) return { skill };
     const aid = missing(day, { example: d.example!, visual: d.visual! });
-    if (aid) return { skill, aid };
+    if (aid || readTopic(skill.id)) return { skill, aid };
     // A plan already using the latest aids can still take another demonstration.
     // Skip examples in other periods, even when indicators are interleaved.
     const base = diagramFor(skill, notes.keywords);

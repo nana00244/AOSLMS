@@ -1,10 +1,13 @@
+import { TopicEntry, disclosure } from './TopicEntry';
+import { planSkill } from './topic';
+import { readTopic } from './topicId';
 import { createWeek, titleFor } from './weeklyPlan';
 import { indicatorIds } from './types';
 import { useState } from 'react';
 import { ArrowLeft, Plus, ChevronRight, Lightbulb, BookOpenCheck } from 'lucide-react';
 import { Button } from '../components/ui';
 import { compareHubLevels, displayHubLevel } from '../learningHub/displayOrder';
-import { skills, skillById } from '../recovery/content';
+import { skills } from '../recovery/content';
 import { addDays } from '../recovery/model';
 import { PrintNotes } from './PrintNotes';
 import { PrintExam } from './Assessment';
@@ -59,6 +62,7 @@ export function Schedule({
   const combined = chosen.length > 1 && chosen.length <= 5 && !separate;
   function choose(next: string[]) {
     setChosen(next);
+    if (next.length === 12) setPending(false);
     const retained = slots.filter((id) => next.includes(id));
     const missing = next.filter((id) => !retained.includes(id));
     const updated = [...retained, ...missing];
@@ -78,7 +82,9 @@ export function Schedule({
         .includes(query.trim().toLowerCase()),
   );
   const used = new Set(plans.flatMap(indicatorIds));
+  const [pending, setPending] = useState(false);
   const valid =
+    !pending &&
     Number.isInteger(week) &&
     week > 0 &&
     !!date &&
@@ -95,7 +101,7 @@ export function Schedule({
       </div>
       <section className="tp-panel tp-stack">
         <div>
-          <h2>Plan from the curriculum</h2>
+          <h2>Plan a lesson</h2>
           <p>
             {ctx.classId} · {ctx.subject} · Term {ctx.term} · {ctx.year}
           </p>
@@ -120,6 +126,28 @@ export function Schedule({
               onChange={(e) => search(e.target.value)}
             />
           </label>
+        </div>
+        <div className="tp-callout tp-stack">
+          <p>Write your own topics, select curriculum indicators or combine both.</p>
+          {chosen.length < 12 && (
+            <TopicEntry
+              level={level}
+              selected={chosen}
+              pending={setPending}
+              add={(id) => choose([...chosen, id])}
+            />
+          )}
+          {chosen
+            .filter((id) => readTopic(id))
+            .map((id) => (
+              <div className="tp-row" key={id}>
+                <strong>{readTopic(id)?.topic}</strong>
+                <button type="button" onClick={() => choose(chosen.filter((k) => k !== id))}>
+                  Remove topic
+                </button>
+              </div>
+            ))}
+          <small>{disclosure}</small>
         </div>
         <div className="tp-pool" role="group" aria-label="Curriculum indicators">
           {available.map((s) => {
@@ -147,7 +175,10 @@ export function Schedule({
           })}
           {!available.length && <p>No matching indicators at this level.</p>}
         </div>
-        <p>Choose up to five indicators for one week, or up to twelve for consecutive weeks.</p>
+        <p>
+          Choose up to five topics or indicators for one week, or up to twelve for consecutive
+          weeks.
+        </p>
         <div className="tp-grid">
           <label>
             Starting week
@@ -183,7 +214,7 @@ export function Schedule({
           </label>
         )}
         {chosen.length > 5 && (
-          <p>More than five indicators will be scheduled in consecutive weeks.</p>
+          <p>More than five selections will be scheduled in consecutive weeks.</p>
         )}
         {combined ? (
           <div className="tp-stack">
@@ -224,7 +255,7 @@ export function Schedule({
                   onChange={(e) => setSlots(slots.map((s, j) => (i === j ? e.target.value : s)))}
                 >
                   {chosen.map((k) => {
-                    const skill = skillById.get(k)!;
+                    const skill = planSkill(k, ctx.subject)!;
                     return (
                       <option key={k} value={k}>
                         {skill.code} · {skill.objective || skill.sub_strand}
@@ -236,8 +267,11 @@ export function Schedule({
             ))}
             {!!missing.length && (
               <p role="alert">
-                Assign a period to {missing.map((id) => skillById.get(id)?.code).join(', ')} or
-                clear the selection above.
+                Assign a period to{' '}
+                {missing
+                  .map((id) => readTopic(id)?.topic ?? planSkill(id, ctx.subject)?.code)
+                  .join(', ')}{' '}
+                or clear the selection above.
               </p>
             )}
           </div>
@@ -268,7 +302,7 @@ export function Schedule({
         )}
         {!combined && chosen.length > 1 && (
           <small>
-            Each selected indicator becomes a saved draft with its own schedule, editable notes and
+            Each selection becomes a saved draft with its own schedule, editable notes and
             assessment. No drafts will be submitted automatically.
           </small>
         )}
@@ -280,7 +314,7 @@ export function Schedule({
               ? create([
                   createWeek(
                     ctx,
-                    slots.map((id) => skillById.get(id)!),
+                    slots.map((id) => planSkill(id, ctx.subject)!),
                     week,
                     date,
                   ),
@@ -289,7 +323,7 @@ export function Schedule({
                   chosen.map((id, i) =>
                     createLesson(
                       ctx,
-                      skillById.get(id)!,
+                      planSkill(id, ctx.subject)!,
                       week + i,
                       addDays(date, 7 * i),
                       counts[id] ?? 2,
@@ -471,7 +505,7 @@ export function Scheme({
           </>
         ) : (
           <div className="tp-row">
-            <p>Choose one indicator or schedule a sequence of weekly drafts.</p>
+            <p>Choose a topic or indicator or schedule a sequence of weekly drafts.</p>
             <Button variant="secondary" onClick={add}>
               <Plus size={16} />
               Plan from NaCCA

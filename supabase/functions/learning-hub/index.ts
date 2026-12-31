@@ -1,3 +1,4 @@
+import { researchRequest } from './research.ts';
 import { authenticate, json, serveApi, readJson, errorResponse } from '../_shared/http.ts';
 import type { HubLesson } from '../../../src/learningHub/types.ts';
 import catalog from './lesson-catalog.json' with { type: 'json' };
@@ -70,6 +71,8 @@ serveApi(async (request) => {
       return json({ error: 'Learning Hub access is unavailable for this role' }, 403);
     const raw = await readJson(request, 1024 * 1024);
     const school = authUser?.app_metadata?.aos_school;
+    if (raw?.action === 'lesson-research')
+      return await researchRequest(user, raw, recoveryIndicators);
     if (raw?.action === 'exam-forms') return await examReview(user, school, raw);
     if (raw?.action === 'impact-history') return await outcomes(user, school, raw, client);
     if (raw?.action === 'save-impact' && user.role !== 'Administrator')

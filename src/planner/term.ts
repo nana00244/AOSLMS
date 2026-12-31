@@ -1,4 +1,5 @@
-import { skillById, type Skill } from '../recovery/content';
+import { planSkill } from './topic';
+import { type Skill } from '../recovery/content';
 import { addDays } from '../recovery/model';
 import { createWeek } from './weeklyPlan';
 import type { Context } from './model';
@@ -53,11 +54,15 @@ export function termRows(ctx: Context, s: TermScheme, plans: Plan[]): SchemeRow[
     const existing = plans.filter((p) => p.week === week);
     if (existing.length)
       return existing.map((plan) => ({ ...base, date: plan.date, plan, lesson: plan }));
-    if (!teaches(w) || !date || w.slots.some((id) => skillById.get(id)?.subject !== ctx.subject))
+    if (
+      !teaches(w) ||
+      !date ||
+      w.slots.some((id) => planSkill(id, ctx.subject)?.subject !== ctx.subject)
+    )
       return [base];
     const lesson = createWeek(
       ctx,
-      w.slots.map((k) => skillById.get(k)!),
+      w.slots.map((k) => planSkill(k, ctx.subject)!),
       week,
       date,
     );

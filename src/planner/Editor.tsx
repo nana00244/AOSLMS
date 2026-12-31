@@ -1,3 +1,5 @@
+import { missingSources } from './research';
+import { disclosure } from './TopicEntry';
 import { EnhanceLesson } from './EnhanceLesson';
 import { planSkills, restoreLinks } from './weeklyPlan';
 import { Template } from './Template';
@@ -5,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Plus, Save, Send } from 'lucide-react';
 import { Button } from '../components/ui';
 import { today } from '../data';
-import { skillById } from '../recovery/content';
+
 import { curriculumSources } from '../learningHub/sources';
 import { displayHubLevel } from '../learningHub/displayOrder';
 import { Assessment, PrintExam } from './Assessment';
@@ -17,6 +19,7 @@ import type { Lesson, Plan, Operation } from './types';
 
 type Step = Extract<Operation, { action: 'planner-change' }>['transition'];
 export function Editor({
+  research,
   initial,
   plan,
   school,
@@ -28,6 +31,7 @@ export function Editor({
   copy,
   assign,
 }: {
+  research: (lesson: Lesson, finish: (next: Lesson) => void) => void;
   initial: Lesson;
   plan?: Plan;
   school: string;
@@ -47,12 +51,14 @@ export function Editor({
   const [due, dueOn] = useState(today);
   const [error, warn] = useState('');
   const [confirmed, check] = useState(false);
-  const skill = skillById.get(l.skillId);
   const skills = planSkills(l);
+  const skill = skills[0];
   const practiceSkills = skills.filter((s) => !s.paperOnly);
   const [practice, setPractice] = useState('');
   const practiceSkill = practiceSkills.find((s) => s.id === practice) ?? practiceSkills[0];
   const [bank, setBank] = useState('');
+  const [retry, setRetry] = useState(false);
+  const missing = missingSources(l);
   const notes = l.notes;
   const mine = !plan || plan.owner === userId;
   const editable = mine && (!plan || plan.status === 'draft' || plan.status === 'returned');
@@ -136,6 +142,34 @@ export function Editor({
               : ''}
             {plan.taughtOn ? ' · Taught ' + plan.taughtOn : ''}
           </p>
+        )}
+        {editable && missing.length > 0 && (
+          <div className="tp-callout tp-stack">
+            <strong>
+              Online materials missing for {missing.map((s) => s.sub_strand).join(', ')}
+            </strong>
+            <small>{disclosure}</small>
+            <div>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() =>
+                  research(l, (next) => {
+                    setRetry(missingSources(next).length === missing.length);
+                    if (missingSources(next).length < missing.length) patch({ notes: next.notes });
+                  })
+                }
+              >
+                Search online
+              </Button>
+            </div>
+            {retry && (
+              <p role="status">
+                No new sources added. Try again later or add a resource link below. Very large
+                drafts may need more space.
+              </p>
+            )}
+          </div>
         )}
         {plan && mine && (
           <div className="tp-stack">
